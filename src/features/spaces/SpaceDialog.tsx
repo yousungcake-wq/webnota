@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { ws } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
+import { loadShareMessages, sh } from './i18n'
 import { createSpace, deleteSpace, listSpaces, moveSpace, updateSpace, type IconValue } from '@/core/model/views'
 import { setCurrentSpace } from '@/core/store/prefs'
 import { useSync } from '@/core/store/sync'
@@ -13,6 +14,7 @@ const EMOJIS = ['', '🏠', '💼', '📚', '🎯', '🚀', '💡', '🧪', '�
 
 /** Create (spaceId null) or edit a space: name, icon, color, private, order, delete (WS-02). Lazy. */
 export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | null; onClose: () => void }) {
+  use(loadShareMessages()) // M9: shared space strings
   const doc = ws()
   const spaces = listSpaces(doc)
   const existing = spaces.find((s) => s.id === spaceId) ?? null
@@ -37,7 +39,7 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
         setCurrentSpace(await createSharedSpace({ name: trimmed, icon, color }))
       } catch (e) {
         setBusy(false)
-        toast(t('space.createFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
+        toast(sh('space.createFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
         return
       }
     } else setCurrentSpace(createSpace(doc, { name: trimmed, icon, color, visibility }))
@@ -54,7 +56,7 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
             {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={busy} onClick={() => void save()}>
-            {busy ? t('space.creating') : existing ? t('common.save') : t('space.create')}
+            {busy ? sh('space.creating') : existing ? t('common.save') : t('space.create')}
           </Button>
         </>
       }
@@ -108,8 +110,8 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
             checked={shared}
             onChange={setShared}
             disabled={!connected}
-            label={t('space.shared')}
-            description={connected ? t('space.sharedHint') : t('space.sharedNeedsGithub')}
+            label={sh('space.shared')}
+            description={connected ? sh('space.sharedHint') : sh('space.sharedNeedsGithub')}
           />
         )}
         {!shared && !existing?.repo && (

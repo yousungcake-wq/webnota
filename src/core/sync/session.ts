@@ -14,6 +14,8 @@ import { removeFiles } from './cleanup'
 import { fileRefsInDoc, orphanFiles, orphanRowBodies } from '../files/refs'
 import { getFile } from '../files/db'
 import { listSpaces } from '../model/views'
+import { readSpaceDocMeta } from '../model/space'
+import * as Y from 'yjs'
 import { FILES_DIRTY, type PendingFile } from './engine'
 import type { SyncOutcome } from './schedule'
 import { scopeStore, SPACE_ROOT_PATH, targetKey, type SyncTarget } from './targets'
@@ -175,7 +177,8 @@ export async function runSession(account: Account, token: string): Promise<SyncO
       try {
         const r = await syncOnce(new GitHubGitApi(gh, t.owner, t.repo, t.branch), spaceStore(t, releases), {
           deviceName: deviceLabel(),
-          canPush: () => !isReadOnly(),
+          // a guest (read-only collaborator) only pulls (M9-05)
+          canPush: () => !isReadOnly() && !guestSpaces().includes(t.spaceId!),
           rootPath: SPACE_ROOT_PATH,
         })
         result.pulled += r.pulled
@@ -304,4 +307,62 @@ export async function createSpaceRepository(token: string, name: string, id: str
   for (let i = 0; i < 5 && !(await api.getHead()); i++) await new Promise((r) => setTimeout(r, 600 * (i + 1)))
   localStorage.setItem(`webnota:branch:${user.login}/${repoName}`, branch)
   return { owner: user.login, repo: repoName, branch }
+}
+
+export interface SharedSpaceOffer {
+  repo: string
+  /** A pending invitation to accept first. */
+  invitationId: number | null
+  inviter: string | null
+  canPush: boolean
+}
+
+/**
+ * Shared spaces this account could add (M9-05, SH-02): pending invitations to repositories
+ * and repositories tagged `webnota-space` it already collaborates on.
+ */
+export async function sharedSpaceOffers(token: string): Promise<SharedSpaceOffer[]> {
+  const gh = new GitHubClient(token)
+  const [invites, repos] = await Promise.all([gh.myInvitations().catch(() => []), gh.myRepos()])
+  const out: SharedSpaceOffer[] = invites.map((i) => ({
+    repo: i.repository.full_name,
+    invitationId: i.id,
+    inviter: i.inviter?.login ?? null,
+    canPush: true,
+  }))
+  for (const r of repos)
+    if (r.topics?.includes('webnota-space') && !out.some((o) => o.repo === r.full_name))
+      out.push({ repo: r.full_name, invitationId: null, inviter: null, canPush: r.permissions?.push !== false })
+  return out
+}
+
+/**
+ * Accepts the invitation if there is one, then reads the space's own document from its
+ * repository (`data/space.yjs`) for its id, name and look, and remembers the branch and
+ * whether this account may write there.
+ */
+export async function joinSharedSpace(token: string, offer: SharedSpaceOffer) {
+  const gh = new GitHubClient(token)
+  if (offer.invitationId) await gh.acceptInvitation(offer.invitationId)
+  const [owner, repo] = offer.repo.split('/', 2) as [string, string]
+  const info = await gh.getRepo(owner, repo)
+  if (!info) throw new Error(t('sync.err.repoNotFound', { repo: offer.repo }))
+  const branch = info.default_branch || 'main'
+  localStorage.setItem(`webnota:branch:${offer.repo}`, branch)
+  const bytes = await gh.getRaw(owner, repo, SPACE_ROOT_PATH, branch)
+  if (!bytes) throw new Error('not-a-space')
+  const doc = new Y.Doc()
+  Y.applyUpdate(doc, bytes)
+  const meta = readSpaceDocMeta(doc)
+  if (!meta) throw new Error('not-a-space')
+  return { meta, canPush: offer.canPush }
+}
+
+/** Shared spaces this device may only read (kept by the spaces feature, M9-05). */
+function guestSpaces(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem('webnota:space-readonly') || '[]') as string[]
+  } catch {
+    return []
+  }
 }

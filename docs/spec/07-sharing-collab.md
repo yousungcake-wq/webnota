@@ -33,6 +33,7 @@ GitHub 권한은 저장소 단위라서 "페이지 하나만 특정 사람에게
 - **멤버 = 그 저장소의 GitHub 협업자.** 초대: GitHub 사용자 이름 → `PUT /repos/{o}/{r}/collaborators/{user}`. 목록: `GET .../collaborators` + 대기 중 `GET .../invitations`. 내보내기: `DELETE .../collaborators/{user}`.
 - 구현(M9-04): 공유 스페이스의 스페이스 설정 대화상자와 설정 → "멤버" 카드에 `SpaceMembers` — 협업자 목록(소유자·멤버·게스트), 대기 중 초대(취소), GitHub 사용자 이름으로 초대(조직 저장소면 역할 선택, 개인 저장소는 멤버만 — 안내 문구), 내보내기(확인). 소유자만 초대·내보내기. 멤버 수는 기기에 기억해 사이드바 사람 표시 옆에 보임.
 - **초대받은 쪽**: GitHub 초대 수락 → WebNota "공유받은 스페이스 추가"(`GET /user/repos?affiliation=collaborator,organization_member` 중 topic `webnota-space`) → 고르면 내 홈 워크스페이스 문서에 `spaces[id] = { repo, … }` 링크가 생기고 사이드바에 나타남. 초대 수락 전이면 `GET /user/repository_invitations`로 보여 주고 앱에서 수락(`PATCH`).
+- 구현(M9-05): 스페이스 메뉴 → "공유받은 스페이스 추가"(lazy `JoinSpaceDialog`) — 대기 중 초대(초대한 사람 표시, "수락하고 추가")와 이미 협업 중인 `webnota-space` 저장소 목록. 고르면 저장소의 `data/space.yjs`를 받아 스페이스 id를 확인(아니면 "WebNota 스페이스가 아님")하고 홈 워크스페이스에 `spaces[id].repo` 링크 → 동기화로 페이지가 내려옴. 저장소 push 권한이 없으면 이 기기에서 게스트(읽기 전용: 편집기 끔, 동기화는 풀만, `webnota:space-readonly`). 공유 문구는 `features/spaces/i18n` 지연 사전.
 - **역할** (스페이스마다):
 
 | WebNota | GitHub 권한 | 가능한 작업 |

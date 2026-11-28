@@ -1,7 +1,7 @@
 import { UserMinus, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { use, useCallback, useEffect, useState } from 'react'
 import { freshToken } from '@/core/auth/auth'
-import { t } from '@/core/i18n'
+import { loadShareMessages, sh } from './i18n'
 import { useSync } from '@/core/store/sync'
 import { Button, confirmDialog, Input, toast } from '@/ui'
 import { COUNT_KEY } from './memberCount'
@@ -29,7 +29,7 @@ async function fetchMembers(owner: string, name: string): Promise<{ list: Member
 
 async function client() {
   const token = await freshToken()
-  if (!token) throw new Error(t('space.membersOffline'))
+  if (!token) throw new Error(sh('space.membersOffline'))
   const { GitHubClient } = await import('@/core/sync/remote')
   return new GitHubClient(token)
 }
@@ -41,6 +41,7 @@ async function client() {
  * collaborators, which the role choice says.
  */
 export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string }) {
+  use(loadShareMessages())
   const [owner, name] = repo.split('/') as [string, string]
   const me = useSync().account?.login
   const personal = owner === me
@@ -80,20 +81,20 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
     setBusy(true)
     try {
       await (await client()).addCollaborator(owner, name, who, personal ? 'push' : role)
-      toast(t('space.invited', { login: who }))
+      toast(sh('space.invited', { login: who }))
       setLogin('')
       await load()
     } catch (e) {
-      toast(t('space.inviteFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
+      toast(sh('space.inviteFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
     } finally {
       setBusy(false)
     }
   }
   const remove = async (who: string) => {
     const ok = await confirmDialog({
-      title: t('space.removeMember'),
-      message: t('space.removeMemberConfirm', { login: who }),
-      confirmLabel: t('space.removeMember'),
+      title: sh('space.removeMember'),
+      message: sh('space.removeMemberConfirm', { login: who }),
+      confirmLabel: sh('space.removeMember'),
       danger: true,
     })
     if (!ok) return
@@ -105,14 +106,14 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
     await load()
   }
   const roleLabel = (r: Role) =>
-    r === 'admin' ? t('space.roleOwner') : r === 'pull' ? t('space.roleGuest') : t('space.roleMember')
+    r === 'admin' ? sh('space.roleOwner') : r === 'pull' ? sh('space.roleGuest') : sh('space.roleMember')
   const iAmOwner = me === owner
 
   return (
     <fieldset className="space-members" data-space-members>
-      <legend>{t('space.members')}</legend>
+      <legend>{sh('space.members')}</legend>
       {error && <p className="error small">{error}</p>}
-      {!members && !error && <p className="muted small">{t('space.loading')}</p>}
+      {!members && !error && <p className="muted small">{sh('space.loading')}</p>}
       {members && (
         <ul className="space-member-list">
           {members.map((m) => (
@@ -123,7 +124,7 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
                 <button
                   type="button"
                   className="icon-btn sm"
-                  aria-label={t('space.removeMemberOf', { login: m.login })}
+                  aria-label={sh('space.removeMemberOf', { login: m.login })}
                   onClick={() => void remove(m.login)}
                 >
                   <UserMinus size={14} aria-hidden />
@@ -134,12 +135,12 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
           {invites.map((i) => (
             <li key={i.id} className="is-pending">
               <span className="space-member-name">@{i.login}</span>
-              <span className="muted small">{t('space.pending')}</span>
+              <span className="muted small">{sh('space.pending')}</span>
               {iAmOwner && (
                 <button
                   type="button"
                   className="icon-btn sm"
-                  aria-label={t('space.cancelInvite', { login: i.login })}
+                  aria-label={sh('space.cancelInvite', { login: i.login })}
                   onClick={() => void cancel(i.id)}
                 >
                   <X size={14} aria-hidden />
@@ -152,7 +153,7 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
       {iAmOwner && (
         <div className="space-invite">
           <Input
-            label={t('space.inviteLabel')}
+            label={sh('space.inviteLabel')}
             value={login}
             placeholder="octocat"
             autoCapitalize="none"
@@ -168,21 +169,21 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
           {!personal && (
             <select
               className="space-role"
-              aria-label={t('space.role')}
+              aria-label={sh('space.role')}
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
             >
-              <option value="push">{t('space.roleMember')}</option>
-              <option value="pull">{t('space.roleGuest')}</option>
-              <option value="admin">{t('space.roleOwner')}</option>
+              <option value="push">{sh('space.roleMember')}</option>
+              <option value="pull">{sh('space.roleGuest')}</option>
+              <option value="admin">{sh('space.roleOwner')}</option>
             </select>
           )}
           <Button variant="primary" disabled={busy || !login.trim()} onClick={() => void invite()}>
-            {t('space.invite')}
+            {sh('space.invite')}
           </Button>
         </div>
       )}
-      <p className="muted small">{personal ? t('space.personalRepoNote') : t('space.inviteNote')}</p>
+      <p className="muted small">{personal ? sh('space.personalRepoNote') : sh('space.inviteNote')}</p>
     </fieldset>
   )
 }

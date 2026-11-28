@@ -38,7 +38,7 @@ import { SyncLog } from './SyncLog'
 import { loadSettingsMessages, st, stParts } from './i18n'
 import { canVibrate, haptic, hapticsOn, setHapticsOn } from '@/platform/haptics'
 import { loadInstall } from '@/features/install'
-import { loadSpaceMembers } from '@/features/spaces'
+import { loadShareMessages, loadSpaceMembers, sh } from '@/features/spaces'
 import { useSpaces } from '@/core/store/views'
 
 // settings strings are a lazy dictionary (M7-00): loaded with this chunk
@@ -272,7 +272,9 @@ export function SettingsView() {
         </section>
       )}
 
-      <SharedSpacesCard />
+      <Suspense fallback={null}>
+        <SharedSpacesCard />
+      </Suspense>
 
       <DeviceData connected={!!sync.account} />
 
@@ -535,9 +537,13 @@ function DeviceData({ connected }: { connected: boolean }) {
 function SharedSpacesCard() {
   const shared = useSpaces().filter((s) => s.repo)
   if (!shared.length) return null
+  return <SharedSpacesList shared={shared} />
+}
+function SharedSpacesList({ shared }: { shared: ReturnType<typeof useSpaces> }) {
+  use(loadShareMessages())
   return (
     <section className="card" data-shared-spaces>
-      <h2>{t('space.members')}</h2>
+      <h2>{sh('space.members')}</h2>
       {shared.map((s) => (
         <details key={s.id}>
           <summary>

@@ -20,6 +20,8 @@ import { setCover } from '@/core/model/page'
 import { coverBackground, usePageMeta } from './pageMeta'
 import { SyncBadge } from '@/features/sync'
 import { useLayout } from '@/platform/layout'
+import { readOnlySpacesStore } from '@/features/spaces'
+import { spaceOfView } from '@/core/docs/route'
 import { Button, confirmDialog, EmptyState, ErrorBoundary, IconButton, LinkButton, Menu, Skeleton } from '@/ui'
 import { collapseCrumbs } from './crumbs'
 import { useEdgeBack } from './edgeBack'
@@ -103,7 +105,9 @@ export function PageView({
     window.addEventListener('webnota:page-style', open)
     return () => window.removeEventListener('webnota:page-style', open)
   }, [])
-  const readOnly = useStore(schemaStore).readOnly || !!page?.locked || inTrash
+  // a guest's shared space (M9-05): read only
+  const guest = useStore(readOnlySpacesStore).includes(spaceOfView(id) ?? '')
+  const readOnly = useStore(schemaStore).readOnly || !!page?.locked || inTrash || guest
 
   if (!page) {
     return (
@@ -249,7 +253,7 @@ export function PageView({
                   pageId={id}
                   focusBlock={block}
                   onReady={onReady}
-                  locked={page.locked || inTrash}
+                  locked={page.locked || inTrash || guest}
                 />
               </ErrorBoundary>
               {!readOnly && <TemplateStrip doc={doc} viewId={id} />}
@@ -277,7 +281,8 @@ function PageHead({
   const [title, setTitle] = useState(page.title)
   const focused = useRef(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
-  const readOnly = useStore(schemaStore).readOnly || page.locked || inTrash
+  const guest = useStore(readOnlySpacesStore).includes(spaceOfView(page.id) ?? '')
+  const readOnly = useStore(schemaStore).readOnly || page.locked || inTrash || guest
   const renaming = useStore(renameStore, (r) => r?.id === page.id && r.where === 'page')
   useEffect(() => {
     if (!renaming) return

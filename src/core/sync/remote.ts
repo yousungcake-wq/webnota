@@ -7,6 +7,8 @@ export {
   connectAccount,
   createSpaceRepository,
   downloadRepoFile,
+  joinSharedSpace,
+  sharedSpaceOffers,
   repoSize,
   runSession,
   squashHistory,

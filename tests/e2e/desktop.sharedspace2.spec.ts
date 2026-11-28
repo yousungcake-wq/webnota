@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test'
+import { failOnConsoleErrors, newPageFromSidebar, openApp, pickDocument, waitForNewPage } from './helpers'
+import { connectFake, FakeGithub, FakeServer } from './fakeGithub'
+
+const syncNow = (page: Page) => page.locator('.sidebar .sync-badge, .topbar .sync-badge').first().click()
+
+test('two accounts: invite → accept and add → both edit the shared page; personal pages stay private (M9-05, M9-13)', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000)
+  const server = new FakeServer()
+  const ownerCtx = await browser.newContext()
+  const friendCtx = await browser.newContext()
+  const owner = await ownerCtx.newPage()
+  const friend = await friendCtx.newPage()
+  const ownerErrors = failOnConsoleErrors(owner, [/status of 404/])
+  const friendErrors = failOnConsoleErrors(friend, [/status of 404/])
+  await new FakeGithub({ server, login: 'tester' }).install(owner)
+  await new FakeGithub({ server, login: 'friend' }).install(friend)
+
+  // owner: shared space with a page, invite friend
+  await openApp(owner)
+  await connectFake(owner, 'tester')
+  await owner.goto('/')
+  await owner.locator('.sidebar .space-head').first().hover()
+  await owner.locator('.sidebar .space-head').first().getByRole('button', { name: '스페이스 설정' }).click()
+  await owner.getByRole('menuitem', { name: '새 스페이스' }).click()
+  const create = owner.getByRole('dialog', { name: '새 스페이스' })
+  await create.getByLabel('이름').fill('Crew')
+  await create.getByRole('switch', { name: '공유 스페이스' }).click()
+  await create.getByRole('button', { name: '만들기' }).click()
+  const crew = owner.locator('.sidebar .space-section', { hasText: 'Crew' })
+  await crew.locator('[data-new-page]').click()
+  await pickDocument(owner)
+  await waitForNewPage(owner)
+  await owner.fill('.page-title', '회의록')
+  await owner.locator('.wn-editor').click()
+  await owner.keyboard.type('owner-line')
+  const repo = server.repo('tester/webnota-space-crew')!
+  await expect.poll(() => repo.files().filter((f) => f.startsWith('data/docs/')).length, { timeout: 20000 }).toBe(1)
+  await crew.locator('.space-head').hover()
+  await crew.locator('.space-head').getByRole('button', { name: '스페이스 설정' }).click()
+  await owner.getByRole('menuitem', { name: '스페이스 설정' }).click()
+  const members = owner.locator('[data-space-members]')
+  await members.getByLabel('GitHub 사용자 이름').fill('friend')
+  await members.getByRole('button', { name: '초대' }).click()
+  await expect(members).toContainText('초대 대기 중')
+  await owner.keyboard.press('Escape')
+
+  // friend: own private page, then accept and add the shared space
+  await openApp(friend)
+  await connectFake(friend, 'friend')
+  await friend.goto('/')
+  await newPageFromSidebar(friend)
+  await waitForNewPage(friend)
+  await friend.fill('.page-title', '친구 개인 메모')
+  await friend.locator('.sidebar .space-head').first().hover()
+  await friend.locator('.sidebar .space-head').first().getByRole('button', { name: '스페이스 설정' }).click()
+  await friend.getByRole('menuitem', { name: '공유받은 스페이스 추가' }).click()
+  const join = friend.getByRole('dialog', { name: '공유받은 스페이스' })
+  await expect(join).toContainText('tester/webnota-space-crew')
+  await expect(join).toContainText('@tester')
+  await join.getByRole('button', { name: '수락하고 추가' }).click()
+  const friendCrew = friend.locator('.sidebar .space-section', { hasText: 'Crew' })
+  await expect(friendCrew.locator('.tree-row', { hasText: '회의록' })).toBeVisible({ timeout: 20000 })
+  await friendCrew.locator('.tree-row', { hasText: '회의록' }).locator('.tree-link').click()
+  await expect(friend.locator('.wn-editor')).toContainText('owner-line', { timeout: 20000 })
+
+  // friend edits; owner gets it
+  await friend.locator('.wn-editor p').last().click()
+  await friend.keyboard.press('End')
+  await friend.keyboard.type(' friend-edit')
+  await expect
+    .poll(
+      async () => {
+        await syncNow(owner)
+        return owner.locator('.wn-editor').innerText()
+      },
+      { timeout: 30000, intervals: [1500] },
+    )
+    .toContain('friend-edit')
+
+  // personal pages stay private
+  await expect(owner.locator('.sidebar')).not.toContainText('친구 개인 메모')
+  expect(repo.files().join()).not.toContain('workspace.yjs')
+  ownerErrors()
+  friendErrors()
+  await ownerCtx.close()
+  await friendCtx.close()
+})

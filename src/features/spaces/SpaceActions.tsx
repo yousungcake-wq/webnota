@@ -1,18 +1,22 @@
-import { MoreHorizontal, Plus, Settings2, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Plus, Settings2, Trash2, Users } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { t } from '@/core/i18n'
 import { afterMenuClosed } from '@/features/page'
 import { ws } from '@/core/docs/workspace'
 import { listSpaces } from '@/core/model/views'
+import { useSync } from '@/core/store/sync'
 import { IconButton, Menu } from '@/ui'
 import { confirmDeleteSpace } from './deleteSpace'
 
 const SpaceDialog = lazy(() => import('./SpaceDialog'))
+const JoinSpaceDialog = lazy(() => import('./JoinSpaceDialog'))
 
 /** "⋯" of a space in the sidebar (feedback 7): its settings, or a new space. */
 export function SpaceActions({ spaceId }: { spaceId: string }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
+  const [joining, setJoining] = useState(false)
+  const connected = !!useSync().account
   const open = (id: string | null) => void afterMenuClosed().then(() => setEditing({ id }))
   return (
     <>
@@ -30,6 +34,15 @@ export function SpaceActions({ spaceId }: { spaceId: string }) {
           items={[
             { label: t('space.settings'), icon: Settings2, onSelect: () => open(spaceId) },
             { label: t('space.new'), icon: Plus, onSelect: () => open(null) },
+            ...(connected
+              ? [
+                  {
+                    label: t('space.join'),
+                    icon: Users,
+                    onSelect: () => void afterMenuClosed().then(() => setJoining(true)),
+                  },
+                ]
+              : []),
             ...(listSpaces(ws()).length > 1
               ? [
                   'separator' as const,
@@ -43,6 +56,11 @@ export function SpaceActions({ spaceId }: { spaceId: string }) {
               : []),
           ]}
         />
+      )}
+      {joining && (
+        <Suspense fallback={null}>
+          <JoinSpaceDialog onClose={() => setJoining(false)} />
+        </Suspense>
       )}
       {editing && (
         <Suspense fallback={null}>
