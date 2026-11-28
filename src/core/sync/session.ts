@@ -116,6 +116,18 @@ async function dirtyRefs(shared: boolean): Promise<Set<string>> {
 }
 const homeDirtyRefs = () => dirtyRefs(false)
 
+/** Other people who committed to a shared space lately, newest first (one entry each). */
+async function recentAuthors(gh: GitHubClient, t: SyncTarget, me: string) {
+  const commits = await gh.listCommits(t.owner, t.repo, { perPage: 20 })
+  const out: { login: string; at: number }[] = []
+  for (const c of commits) {
+    const login = c.author?.login
+    if (!login || login === me || out.some((o) => o.login === login)) continue
+    out.push({ login, at: Date.parse(c.commit.author?.date ?? '') || 0 })
+  }
+  return out
+}
+
 /** `releases` collects retains: docs the engine touches stay loaded until the sync ends (SY-01 LRU). */
 function localStore(a: Account, releases: (() => void)[]): LocalStore {
   return {
@@ -201,6 +213,7 @@ export async function runSession(account: Account, token: string): Promise<SyncO
     // only marks that space, the others go on
     const denied: string[] = []
     const collabAt = { ...syncStore.get().collabAt }
+    const collabWho = { ...syncStore.get().collabWho }
     for (const t of await sharedTargets(gh, denied)) {
       try {
         const knownHead = loadSyncState(stateKey(t)).headSha
@@ -219,6 +232,11 @@ export async function runSession(account: Account, token: string): Promise<SyncO
         }
         // someone else's changes came in (not the first download): working together (M9-10)
         if (knownHead && r.pulled > 0) collabAt[t.spaceId!] = Date.now()
+        // and who: the authors of its newest commits (one request, only when something came in, M9-11)
+        if (r.pulled > 0) {
+          const who = await recentAuthors(gh, t, account.login).catch(() => null)
+          if (who) collabWho[t.spaceId!] = who
+        }
         result.pulled += r.pulled
         result.pushed += r.pushed
         result.deleted += r.deleted
@@ -227,7 +245,7 @@ export async function runSession(account: Account, token: string): Promise<SyncO
         else throw e
       }
     }
-    setSyncState({ deniedSpaces: denied, collabAt })
+    setSyncState({ deniedSpaces: denied, collabAt, collabWho })
     const ms = Math.round(performance.now() - started)
     debugLog('sync', 'done', result, `${ms}ms`)
     recordSync({ at: Date.now(), ok: true, pulled: result.pulled, pushed: result.pushed, deleted: result.deleted, ms })

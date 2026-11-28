@@ -164,6 +164,20 @@ export class GitHubClient {
     >('GET', '/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated')
   }
 
+  /** Newest commits (optionally of one file): who changed what when (M9-11 people, M9-15 history). */
+  listCommits(owner: string, repo: string, opts: { path?: string; perPage?: number; sha?: string } = {}) {
+    const q = new URLSearchParams({ per_page: String(opts.perPage ?? 20) })
+    if (opts.path) q.set('path', opts.path)
+    if (opts.sha) q.set('sha', opts.sha)
+    return this.request<
+      {
+        sha: string
+        commit: { message: string; author: { name: string; date: string } | null }
+        author: { login: string } | null
+      }[]
+    >('GET', `/repos/${owner}/${repo}/commits?${q}`)
+  }
+
   /** Repository topics (a shared space's repository is tagged `webnota-space`, M9-03). */
   setTopics(owner: string, repo: string, names: string[]) {
     return this.request('PUT', `/repos/${owner}/${repo}/topics`, { names })

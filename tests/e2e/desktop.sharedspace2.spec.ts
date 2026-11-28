@@ -95,6 +95,13 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   await friend.keyboard.type(' quick')
   await expect(owner.locator('.wn-editor')).toContainText('quick', { timeout: 8000 })
   expect(Date.now() - t0).toBeLessThan(8000)
+  // who is working here: the friend's initial on the owner's page, a dot by the space (M9-11)
+  const people = owner.locator('[data-collab-people]')
+  await expect(people.locator('.collab-person')).toHaveText(['F'])
+  await expect(people.locator('.collab-person')).toHaveAttribute('title', /@friend · /)
+  await expect(
+    owner.locator('.sidebar .space-section', { hasText: 'Crew' }).locator('[data-space-active]'),
+  ).toBeVisible()
 
   // personal pages stay private
   await expect(owner.locator('.sidebar')).not.toContainText('친구 개인 메모')

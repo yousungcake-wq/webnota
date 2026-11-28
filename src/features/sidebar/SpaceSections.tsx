@@ -6,6 +6,7 @@ import { listSpaces, moveSpace, visibleSpaces } from '@/core/model/views'
 import { foldedSpacesStore, toggleSpaceFolded } from '@/core/store/prefs'
 import { useStore } from '@/core/store/useStore'
 import { useSpaces } from '@/core/store/views'
+import { useSync } from '@/core/store/sync'
 import { newView } from '@/features/page'
 import { SpaceActions, SpaceBadge, memberCount } from '@/features/spaces'
 import { IconButton } from '@/ui'
@@ -16,8 +17,12 @@ import { PageTree } from './PageTree'
  * Every space with its pages, one foldable section each (feedback 7). Drag a space's
  * header to reorder the spaces.
  */
+/** Someone else committed to the shared space in the last 2 minutes (M9-11). */
+const activeNow = (who: { at: number }[] | undefined, now: number) => !!who?.some((w) => w.at > now - 2 * 60_000)
+
 export function SpaceSections({ currentId }: { currentId?: string }) {
   const spaces = visibleSpaces(useSpaces())
+  const { collabWho, lastSyncedAt } = useSync()
   const folded = useStore(foldedSpacesStore)
   const listRef = useRef<HTMLDivElement>(null)
   return (
@@ -62,6 +67,14 @@ export function SpaceSections({ currentId }: { currentId?: string }) {
                     <Users size={12} aria-hidden />
                     {memberCount(s.id) && <span className="space-shared-count">{memberCount(s.id)}</span>}
                   </span>
+                )}
+                {s.repo && activeNow(collabWho?.[s.id], lastSyncedAt ?? 0) && (
+                  <span
+                    className="space-active"
+                    title={t('space.activeNow')}
+                    aria-label={t('space.activeNow')}
+                    data-space-active
+                  />
                 )}
               </span>
               <span className="space-head-actions">

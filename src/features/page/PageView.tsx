@@ -20,7 +20,7 @@ import { setCover } from '@/core/model/page'
 import { coverBackground, usePageMeta } from './pageMeta'
 import { SyncBadge } from '@/features/sync'
 import { useLayout } from '@/platform/layout'
-import { readOnlySpacesStore } from '@/features/spaces'
+import { loadCollabPeople, readOnlySpacesStore } from '@/features/spaces'
 import { spaceOfView } from '@/core/docs/route'
 import { Button, confirmDialog, EmptyState, ErrorBoundary, IconButton, LinkButton, Menu, Skeleton } from '@/ui'
 import { collapseCrumbs } from './crumbs'
@@ -40,6 +40,7 @@ const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.DatabaseView })))
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
+const CollabPeople = lazy(loadCollabPeople)
 const SharePanel = lazy(() => import('./SharePanel').then((m) => ({ default: m.SharePanel })))
 /** Stand-in until the page document is loaded (hooks need a doc). */
 const NO_DOC = new Y.Doc()
@@ -146,6 +147,11 @@ export function PageView({
           </span>
         </nav>
         <div className="topbar-actions">
+          {spaceOfView(page.id) && (
+            <Suspense fallback={null}>
+              <CollabPeople spaceId={spaceOfView(page.id)!} />
+            </Suspense>
+          )}
           <SyncBadge compact={phone} />
           {!inTrash &&
             (phone ? (

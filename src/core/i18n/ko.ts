@@ -526,6 +526,7 @@ export const ko = {
   'update.ready': '업데이트가 준비되었습니다',
   'update.reload': '새로 고침',
   'sync.spaceRepoDescription': 'WebNota 공유 스페이스 "{name}"의 데이터 (자동 관리)',
+  'space.activeNow': '지금 함께 편집 중',
   'space.sharedBadge': '공유됨',
   'space.join': '공유받은 스페이스 추가',
 } satisfies Record<string, string>

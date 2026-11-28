@@ -7,3 +7,4 @@ export const loadSpaceMembers = () => import('./SpaceMembers').then((m) => ({ de
 export { loadShareMessages, sh } from './i18n'
 export { isSpaceReadOnly, readOnlySpacesStore, setSpaceReadOnly } from './readOnly'
 export const loadSharedSpace = () => import('./sharedSpace')
+export const loadCollabPeople = () => import('./CollabPeople').then((m) => ({ default: m.CollabPeople }))

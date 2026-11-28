@@ -63,4 +63,8 @@ export const en: Record<ShareKey, string> = {
   'share.linkCopied': 'Link copied. Only members of this space can open it',
   'share.makePrivate': 'Move to a personal space',
   'share.guest': 'You can only read this space.',
+  'collab.label': 'Recently editing here',
+  'collab.edited': '@{login} · edited {ago}',
+  'collab.justNow': 'just now',
+  'collab.minutesAgo': '{n} min ago',
 }

@@ -133,3 +133,13 @@
   font-size: 11px;
   margin-left: 2px;
 }
+
+/* someone is editing a shared space now (M9-11) */
+.space-active {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--ok);
+}

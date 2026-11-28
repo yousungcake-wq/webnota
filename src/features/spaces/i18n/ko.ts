@@ -62,5 +62,9 @@ export const ko = {
   'share.linkCopied': '링크를 복사했습니다. 이 스페이스 멤버만 열 수 있습니다',
   'share.makePrivate': '개인 스페이스로 옮기기',
   'share.guest': '이 스페이스에서 나는 읽기 전용입니다.',
+  'collab.label': '최근 함께 편집한 사람',
+  'collab.edited': '@{login} · {ago} 편집',
+  'collab.justNow': '방금',
+  'collab.minutesAgo': '{n}분 전',
 }
 export type ShareKey = keyof typeof ko

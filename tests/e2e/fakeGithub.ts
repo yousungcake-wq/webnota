@@ -5,7 +5,7 @@ import type { Page, Route } from '@playwright/test'
 export class FakeRepo {
   blobs = new Map<string, Buffer>()
   trees = new Map<string, Map<string, string>>()
-  commits = new Map<string, { tree: string; parents: string[]; message: string }>()
+  commits = new Map<string, { tree: string; parents: string[]; message: string; author?: string; at?: number }>()
   head: string
   collaborators = new Map<string, 'pull' | 'push' | 'admin'>()
   invitations = new Map<number, { login: string; permission: string }>()
@@ -37,9 +37,9 @@ export class FakeRepo {
     this.trees.set(s, t)
     return s
   }
-  putCommit(tree: string, parents: string[], message: string) {
+  putCommit(tree: string, parents: string[], message: string, author = this.owner) {
     const s = this.sha('c')
-    this.commits.set(s, { tree, parents, message })
+    this.commits.set(s, { tree, parents, message, author, at: Date.now() })
     return s
   }
   /** Paths of the current tree, sorted. */
@@ -216,6 +216,18 @@ export class FakeGithub {
       repo.invitations.delete(Number(m[1]))
       return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
     }
+    if (rest.split('?')[0] === '/commits' && method === 'GET') {
+      const out = []
+      for (let sha: string | undefined = repo.head; sha && out.length < 20; sha = repo.commits.get(sha)?.parents[0]) {
+        const c = repo.commits.get(sha)!
+        out.push({
+          sha,
+          commit: { message: c.message, author: { name: c.author, date: new Date(c.at ?? 0).toISOString() } },
+          author: c.author ? { login: c.author } : null,
+        })
+      }
+      return ok(out)
+    }
     m = /^\/git\/commits\/(\w+)$/.exec(rest)
     if (m && method === 'GET') return ok({ sha: m[1], tree: { sha: repo.commits.get(m[1]!)!.tree } })
     m = /^\/git\/trees\/(\w+)$/.exec(rest)
@@ -240,7 +252,7 @@ export class FakeGithub {
     }
     if (rest === '/git/commits' && method === 'POST') {
       const b = body() as { tree: string; parents: string[]; message: string }
-      return ok({ sha: repo.putCommit(b.tree, b.parents, b.message) }, 201)
+      return ok({ sha: repo.putCommit(b.tree, b.parents, b.message, this.login) }, 201)
     }
     if (rest === '/git/refs/heads/main' && method === 'PATCH') {
       const sha = body().sha as string
@@ -257,7 +269,7 @@ export class FakeGithub {
       const t = new Map(repo.trees.get(repo.commits.get(repo.head)!.tree))
       if (t.has(path) && !body().sha) return ok({ message: '"sha" wasn\'t supplied.' }, 422)
       t.set(path, repo.putBlob(Buffer.from(body().content as string, 'base64')))
-      repo.head = repo.putCommit(repo.putTree(t), [repo.head], body().message as string)
+      repo.head = repo.putCommit(repo.putTree(t), [repo.head], body().message as string, this.login)
       return ok({ commit: { sha: repo.head } }, 201)
     }
     if (m && method === 'GET') {
