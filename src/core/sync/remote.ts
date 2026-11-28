@@ -15,3 +15,4 @@ export {
   squashHistory,
 } from './session'
 export * as invites from './invites'
+export * as versions from './versions'

@@ -239,9 +239,14 @@ export class FakeGithub {
       return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
     }
     if (rest.split('?')[0] === '/commits' && method === 'GET') {
+      // newest first; with ?path= only the commits that changed that file
+      const path = url.searchParams.get('path')
+      const fileAt = (sha: string | undefined) =>
+        sha ? repo.trees.get(repo.commits.get(sha)!.tree)!.get(path!) : undefined
       const out = []
-      for (let sha: string | undefined = repo.head; sha && out.length < 20; sha = repo.commits.get(sha)?.parents[0]) {
+      for (let sha: string | undefined = repo.head; sha && out.length < 50; sha = repo.commits.get(sha)?.parents[0]) {
         const c = repo.commits.get(sha)!
+        if (path && fileAt(sha) === fileAt(c.parents[0])) continue
         out.push({
           sha,
           commit: { message: c.message, author: { name: c.author, date: new Date(c.at ?? 0).toISOString() } },
@@ -298,7 +303,9 @@ export class FakeGithub {
     }
     if (m && method === 'GET') {
       const path = decodeURIComponent(m[1]!.split('?')[0]!)
-      const blob = repo.trees.get(repo.commits.get(repo.head)!.tree)!.get(path)
+      const ref = url.searchParams.get('ref')
+      const at = ref && repo.commits.has(ref) ? ref : repo.head
+      const blob = repo.trees.get(repo.commits.get(at)!.tree)!.get(path)
       if (!blob) return ok({ message: 'Not Found' }, 404)
       if (/raw/.test(req.headers()['accept'] ?? ''))
         return route.fulfill({

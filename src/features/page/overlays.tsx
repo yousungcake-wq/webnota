@@ -23,6 +23,7 @@ export function newView(anchor: HTMLElement | null, parentId: string | null, spa
   if (layouts.length === 1) return addPage(parentId, spaceId, layouts[0]!.layout)
   store.set({ kind: 'newView', viewId: '', anchor, parentId, spaceId })
 }
+export const openHistory = (viewId: string) => void afterMenuClosed().then(() => store.set({ kind: 'history', viewId }))
 export const openMoveDialog = (viewId: string) => void afterMenuClosed().then(() => store.set({ kind: 'move', viewId }))
 
 export function PageOverlays() {

@@ -3,6 +3,7 @@ import {
   Download,
   ExternalLink,
   FolderInput,
+  History,
   Info,
   Link,
   Lock,
@@ -24,7 +25,7 @@ import { useLayout } from '@/platform/layout'
 import { Menu, toast, type MenuEntry } from '@/ui'
 import { loadPageExport } from '@/features/io'
 import { addPage, duplicatePage, moveToTrash, toggleFavorite } from './actions'
-import { openIconPicker, openMoveDialog, openViewInfo } from './overlays'
+import { openHistory, openIconPicker, openMoveDialog, openViewInfo } from './overlays'
 import { afterMenuClosed, renameView } from './rename'
 import { displayTitle } from './titles'
 
@@ -84,6 +85,10 @@ export function PageMenu({
       onSelect: () => updateView(viewDoc(page.id), page.id, { locked: !page.locked }),
     },
     { label: t('page.info'), icon: Info, onSelect: () => openViewInfo(page.id) },
+    // M9-15: earlier versions from the repository (document pages)
+    ...(page.kind === 'database'
+      ? []
+      : [{ label: t('page.history'), icon: History, onSelect: () => openHistory(page.id) }]),
     // M8-05~07: one page out (databases have their own CSV export)
     ...(page.kind === 'database'
       ? []

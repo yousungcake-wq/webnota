@@ -1,4 +1,4 @@
-import { use, useEffect, useState } from 'react'
+import { lazy, use, useEffect, useState } from 'react'
 import { openDoc, pageDocName } from '@/core/docs/registry'
 import { getLang, t } from '@/core/i18n'
 import { getView } from '@/core/model/views'
@@ -11,11 +11,15 @@ import { loadTemplateActions, loadTemplates } from '@/features/templates'
 import { VIEW_LAYOUTS } from './newView'
 import { IconPicker } from './IconPicker'
 import { MoveDialog } from './MoveDialog'
+import { loadHistoryDialog } from '@/features/history'
+
+const HistoryDialog = lazy(loadHistoryDialog)
 
 export type Open =
   | { kind: 'icon'; viewId: string; anchor: HTMLElement | null }
   | { kind: 'info'; viewId: string }
   | { kind: 'move'; viewId: string }
+  | { kind: 'history'; viewId: string }
   | { kind: 'newView'; viewId: string; anchor: HTMLElement | null; parentId: string | null; spaceId?: string }
 
 function pickCsv(parentId: string | null, spaceId?: string) {
@@ -75,6 +79,7 @@ function OtherOverlays({ open, close }: { open: Exclude<Open, { kind: 'newView' 
     return <IconPicker anchor={anchor} viewId={view.id} current={view.icon} onClose={close} />
   }
   if (open.kind === 'move') return <MoveDialog view={view} onClose={close} />
+  if (open.kind === 'history') return <HistoryDialog viewId={view.id} onClose={close} />
   return <InfoDialog viewId={view.id} onClose={close} />
 }
 

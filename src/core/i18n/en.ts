@@ -50,6 +50,7 @@ export const en: Record<MessageKey, string> = {
   'page.duplicate': 'Duplicate',
   'page.moveToTrash': 'Move to trash',
   'page.rename': 'Rename',
+  'page.history': 'History',
   'page.share': 'Share',
   'page.move': 'Move to',
   'page.moveTitle': 'Move "{title}"',

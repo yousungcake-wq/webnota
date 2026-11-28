@@ -56,6 +56,7 @@ export const ko = {
   'page.duplicate': '복제',
   'page.moveToTrash': '휴지통으로 이동',
   'page.rename': '이름 바꾸기',
+  'page.history': '기록',
   'page.share': '공유',
   'page.move': '이동',
   'page.moveTitle': '"{title}" 이동',

@@ -1,4 +1,4 @@
-import type * as Y from 'yjs'
+import * as Y from 'yjs'
 import { assertWritable } from './guard'
 
 /**
@@ -65,4 +65,26 @@ export function readCover(doc: Y.Doc): CoverValue | null {
 export function setCover(doc: Y.Doc, cover: (Omit<CoverValue, 'offsetY'> & { offsetY?: number }) | null) {
   assertWritable()
   pageMap(doc).set('cover', cover ? { type: cover.type, value: cover.value, offsetY: clamp(cover.offsetY) } : null)
+}
+
+/**
+ * Puts a page's content back to an older version (M9-15, SH-05): the body and page
+ * settings of `old` replace the current ones as one new change — CRDT-safe (others'
+ * edits merge on top), and the current version stays in the repository's history.
+ */
+export function restorePageContent(doc: Y.Doc, old: Y.Doc) {
+  assertWritable()
+  const body = doc.getXmlFragment('default')
+  const from = old.getXmlFragment('default')
+  const meta = pageMap(doc)
+  const oldMeta = old.share.has('page') ? old.getMap<unknown>('page') : null
+  doc.transact(() => {
+    body.delete(0, body.length)
+    body.insert(
+      0,
+      from.toArray().map((n) => (n as Y.XmlElement | Y.XmlText).clone()),
+    )
+    for (const k of [...meta.keys()]) if (!oldMeta?.has(k)) meta.delete(k)
+    oldMeta?.forEach((v, k) => meta.set(k, v instanceof Y.AbstractType ? (v as Y.Map<unknown>).clone() : v))
+  })
 }
