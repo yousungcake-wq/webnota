@@ -28,7 +28,9 @@ export const en: Record<ShareKey, string> = {
   'space.joinAdd': 'Add',
   'space.joined': 'Added the space "{name}"',
   'space.joinFailed': 'Could not add it: {error}',
-  'space.notASpace': 'Not a WebNota shared space repository (no data/space.yjs)',
+  'space.notASpace': 'This repository is not a WebNota shared space',
+  'space.notReady':
+    'This space has not been uploaded yet. It uploads automatically when its creator opens WebNota — try again in a moment',
   'space.readOnlyGuest': 'Read only (guest)',
   'space.sharedHint':
     'Creates a private GitHub repository just for this space, used together with the people you invite. Pages of your personal spaces stay out of it.',

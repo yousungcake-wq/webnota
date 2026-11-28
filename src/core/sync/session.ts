@@ -3,7 +3,8 @@
 // scheduling (controller.ts, spec/10 §1.1).
 import { debugLog } from '../flags'
 import { t } from '../i18n'
-import { clearDirty, getDirty, openDoc, retainDoc } from '../docs/registry'
+import { clearDirty, getDirty, markDirty, openDoc, retainDoc } from '../docs/registry'
+import { SPACE_DOC, spaceDocName } from '../docs/spaceDocs'
 import { filesUploaded, pendingFiles } from '../files/upload'
 import { isReadOnly } from '../schema/gate'
 import { disconnect, saveAccount, setSyncState, type Account } from './controller'
@@ -181,6 +182,13 @@ export async function runSession(account: Account, token: string): Promise<SyncO
           canPush: () => !isReadOnly() && !guestSpaces().includes(t.spaceId!),
           rootPath: SPACE_ROOT_PATH,
         })
+        // a repository made before M9-06 may still lack its space document (it was only
+        // pushed with the first edit): the owner's device uploads it on the next run
+        if (!loadSyncState(stateKey(t)).blobs[SPACE_ROOT_PATH] && !guestSpaces().includes(t.spaceId!)) {
+          const name = spaceDocName(t.spaceId!, SPACE_DOC)
+          releases.push(retainDoc(name))
+          if (readSpaceDocMeta(await openDoc(name))) markDirty(name)
+        }
         result.pulled += r.pulled
         result.pushed += r.pushed
         result.deleted += r.deleted
@@ -294,7 +302,12 @@ export function spaceRepoName(name: string, id: string) {
  * user's account (a number is added when the name is taken), topic `webnota-space`, with a
  * first commit so the Git Data API can work on it. Its branch is remembered for sync.
  */
-export async function createSpaceRepository(token: string, name: string, id: string) {
+/**
+ * The repository of a new shared space, with the space document (`spaceDoc`, its encoded
+ * state) already committed: members can add the space right away, even before the
+ * owner's first sync or while it is still empty (M9-06).
+ */
+export async function createSpaceRepository(token: string, name: string, id: string, spaceDoc: Uint8Array) {
   const gh = new GitHubClient(token)
   const user = await gh.getUser()
   const base = spaceRepoName(name, id)
@@ -305,6 +318,7 @@ export async function createSpaceRepository(token: string, name: string, id: str
   const branch = created.default_branch || 'main'
   const api = new GitHubGitApi(gh, user.login, repoName, branch)
   for (let i = 0; i < 5 && !(await api.getHead()); i++) await new Promise((r) => setTimeout(r, 600 * (i + 1)))
+  await gh.createFile(user.login, repoName, SPACE_ROOT_PATH, spaceDoc, 'WebNota: create shared space', branch)
   localStorage.setItem(`webnota:branch:${user.login}/${repoName}`, branch)
   return { owner: user.login, repo: repoName, branch }
 }
@@ -350,7 +364,7 @@ export async function joinSharedSpace(token: string, offer: SharedSpaceOffer) {
   const branch = info.default_branch || 'main'
   localStorage.setItem(`webnota:branch:${offer.repo}`, branch)
   const bytes = await gh.getRaw(owner, repo, SPACE_ROOT_PATH, branch)
-  if (!bytes) throw new Error('not-a-space')
+  if (!bytes) throw new Error('space-not-ready')
   const doc = new Y.Doc()
   Y.applyUpdate(doc, bytes)
   const meta = readSpaceDocMeta(doc)

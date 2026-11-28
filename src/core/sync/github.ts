@@ -169,6 +169,15 @@ export class GitHubClient {
     return this.request('PUT', `/repos/${owner}/${repo}/topics`, { names })
   }
 
+  /** Creates a file with one commit (Contents API): the shared space's first `data/space.yjs` (M9-06). */
+  createFile(owner: string, repo: string, path: string, bytes: Uint8Array, message: string, branch: string) {
+    return this.request('PUT', `/repos/${owner}/${repo}/contents/${path}`, {
+      message,
+      branch,
+      content: bytesToBase64(bytes),
+    })
+  }
+
   /** The Git Data API refuses to work on an empty repository; seed it with a README. */
   initEmptyRepo(owner: string, repo: string) {
     return this.request('PUT', `/repos/${owner}/${repo}/contents/README.md`, {

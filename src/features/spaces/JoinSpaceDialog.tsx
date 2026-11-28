@@ -52,7 +52,14 @@ export default function JoinSpaceDialog({ onClose }: { onClose: () => void }) {
       toast(sh('space.joined', { name: meta.name }))
       onClose()
     } catch (e) {
-      const msg = e instanceof Error ? (e.message === 'not-a-space' ? sh('space.notASpace') : e.message) : String(e)
+      const msg =
+        e instanceof Error
+          ? e.message === 'not-a-space'
+            ? sh('space.notASpace')
+            : e.message === 'space-not-ready'
+              ? sh('space.notReady')
+              : e.message
+          : String(e)
       toast(sh('space.joinFailed', { error: msg }), { tone: 'error' })
       setBusy(null)
     }

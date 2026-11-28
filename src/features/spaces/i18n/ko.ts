@@ -27,7 +27,9 @@ export const ko = {
   'space.joinAdd': '추가',
   'space.joined': '"{name}" 스페이스를 추가했습니다',
   'space.joinFailed': '추가하지 못했습니다: {error}',
-  'space.notASpace': 'WebNota 공유 스페이스 저장소가 아닙니다(data/space.yjs 없음)',
+  'space.notASpace': 'WebNota 공유 스페이스가 아닌 저장소입니다',
+  'space.notReady':
+    '아직 이 스페이스의 내용이 올라오지 않았습니다. 만든 사람이 WebNota를 열면 자동으로 올라가니 잠시 후 다시 시도해 주세요',
   'space.readOnlyGuest': '읽기 전용(게스트)',
   'space.sharedHint':
     '이 스페이스만의 비공개 GitHub 저장소를 만들고, 초대한 사람과 함께 씁니다. 개인 스페이스의 페이지는 보이지 않습니다.',

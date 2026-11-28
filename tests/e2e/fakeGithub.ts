@@ -251,6 +251,15 @@ export class FakeGithub {
       return ok({ object: { sha } })
     }
     m = /^\/contents\/(.+)$/.exec(rest)
+    if (m && method === 'PUT') {
+      if (!repo.canPush(this.login)) return ok({ message: 'Not Found' }, 404)
+      const path = decodeURIComponent(m[1]!)
+      const t = new Map(repo.trees.get(repo.commits.get(repo.head)!.tree))
+      if (t.has(path) && !body().sha) return ok({ message: '"sha" wasn\'t supplied.' }, 422)
+      t.set(path, repo.putBlob(Buffer.from(body().content as string, 'base64')))
+      repo.head = repo.putCommit(repo.putTree(t), [repo.head], body().message as string)
+      return ok({ commit: { sha: repo.head } }, 201)
+    }
     if (m && method === 'GET') {
       const blob = repo.trees.get(repo.commits.get(repo.head)!.tree)!.get(decodeURIComponent(m[1]!))
       if (!blob) return ok({ message: 'Not Found' }, 404)
