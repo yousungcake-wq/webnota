@@ -156,3 +156,24 @@
     height: 44px;
   }
 }
+
+/* invite links and join requests (M9-12) */
+.invite-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.space-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.invite-links .space-member-list li {
+  flex-wrap: wrap;
+}

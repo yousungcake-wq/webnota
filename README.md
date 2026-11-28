@@ -75,6 +75,22 @@ Worker(Cloudflare 무료)는 GitHub Actions가 자동으로 배포합니다. 터
 
 Worker 허용 출처(`ALLOWED_ORIGINS`)는 `https://<아이디>.github.io`와 `http://localhost:5173`로 자동 설정됩니다. 같은 Worker가 링크 미리보기(`/unfurl`)도 처리합니다.
 
+### 3. 초대 링크 켜기 (선택, M9-12)
+
+공유 스페이스에 GitHub 아이디를 몰라도 링크로 초대하고, **주인이 꺼져 있어도** "바로 참여" 링크로 들어오게 하려면 Worker가 WebNota **GitHub App**으로 협업자를 추가해야 합니다(위 2번 Worker가 배포되어 있어야 함).
+
+1. **GitHub App 권한**: GitHub → Settings → Developer settings → GitHub Apps → WebNota 앱 → Permissions → Repository permissions
+   - **Administration: Read and write** (협업자 추가), **Contents: Read and write** (링크·요청 파일)
+   - 저장하면 이미 설치한 계정에 "권한 승인" 요청이 갑니다. 각자 한 번 승인합니다(설치 → Configure → Review request).
+2. **앱 개인 키**: 같은 화면 아래 **Private keys → Generate a private key** → `.pem` 파일이 내려받아집니다. Cloudflare는 PKCS#8 형식만 읽으므로 변환합니다:
+   `openssl pkcs8 -topk8 -nocrypt -in 내려받은.pem -out app-pkcs8.pem`
+3. **이 저장소에 넣기**: Settings → Secrets and variables → Actions
+   - **Secrets**: `WEBNOTA_GITHUB_APP_PRIVATE_KEY` = `app-pkcs8.pem` 내용 전체(`-----BEGIN PRIVATE KEY-----`부터)
+   - **Variables**: `WEBNOTA_GITHUB_APP_ID` = 앱 화면의 App ID(숫자)
+4. **Run workflow**. 이제 스페이스 설정 → 멤버에 "초대 링크"가 나옵니다. 설정 전에는 "Worker에 GitHub App 키를 설정해야 합니다"로 안내하고 아이디 초대만 됩니다.
+
+링크·참여 요청은 각 공유 스페이스 저장소의 `.webnota/invites.json`·`.webnota/requests.json`에 저장됩니다(별도 데이터베이스 없음). Worker는 링크 확인과 협업자 추가만 하고 문서 내용은 읽지 않습니다.
+
 ## 알려진 제한 (PoC)
 
 - OAuth App은 `repo` 권한이 필요합니다. 추후 저장소 하나만 허용하는 GitHub App 방식으로 바꿀 예정입니다.

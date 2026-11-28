@@ -7,6 +7,7 @@ import { ensureHomeBelow, goBack, href, navigate, previousIs, useRoute, type Rou
 import { loadHome } from '@/features/home'
 import { loadPageView, PageOverlays } from '@/features/page'
 import { loadSearchView, PaletteHost } from '@/features/search'
+import { loadJoinLinkDialog } from '@/features/spaces'
 import { getLayout, useLayout } from '@/platform/layout'
 import { t } from '@/core/i18n'
 import { EmptyState, ErrorBoundary } from '@/ui'
@@ -58,6 +59,7 @@ export function App() {
       <>
         <PhoneShell route={route} />
         <PageOverlays />
+        <JoinOverlay route={route} />
       </>
     )
 
@@ -65,12 +67,23 @@ export function App() {
     <>
       <DesktopFrame route={route} tablet={layout === 'tablet'} />
       <PageOverlays />
+      <JoinOverlay route={route} />
       <PaletteHost />
     </>
   )
 }
 
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
+const JoinLinkDialog = lazy(loadJoinLinkDialog)
+
+/** An invite link (M9-12) opens over the current screen. */
+function JoinOverlay({ route }: { route: Route }) {
+  return route.name === 'join' ? (
+    <Lazy>
+      <JoinLinkDialog repo={route.repo} link={route.link} />
+    </Lazy>
+  ) : null
+}
 
 function DesktopFrame({ route, tablet }: { route: Route; tablet: boolean }) {
   const [help, setHelp] = useState(false)

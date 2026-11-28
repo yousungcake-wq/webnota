@@ -8,7 +8,7 @@ import { useStore } from '@/core/store/useStore'
 import { useSpaces } from '@/core/store/views'
 import { useSync } from '@/core/store/sync'
 import { newView } from '@/features/page'
-import { SpaceActions, SpaceBadge, memberCount } from '@/features/spaces'
+import { joinRequestsStore, SpaceActions, SpaceBadge, memberCount } from '@/features/spaces'
 import { IconButton } from '@/ui'
 import { beginListDrag, preloadDrag } from './dragStart'
 import { PageTree } from './PageTree'
@@ -23,6 +23,7 @@ const activeNow = (who: { at: number }[] | undefined, now: number) => !!who?.som
 export function SpaceSections({ currentId }: { currentId?: string }) {
   const spaces = visibleSpaces(useSpaces())
   const { collabWho, lastSyncedAt } = useSync()
+  const requests = useStore(joinRequestsStore)
   const folded = useStore(foldedSpacesStore)
   const listRef = useRef<HTMLDivElement>(null)
   return (
@@ -66,6 +67,16 @@ export function SpaceSections({ currentId }: { currentId?: string }) {
                   <span className="space-shared" title={t('space.sharedBadge')} aria-label={t('space.sharedBadge')}>
                     <Users size={12} aria-hidden />
                     {memberCount(s.id) && <span className="space-shared-count">{memberCount(s.id)}</span>}
+                  </span>
+                )}
+                {!!requests[s.id] && (
+                  <span
+                    className="space-requests"
+                    title={t('space.joinRequests', { n: requests[s.id]! })}
+                    aria-label={t('space.joinRequests', { n: requests[s.id]! })}
+                    data-join-badge
+                  >
+                    {requests[s.id]}
                   </span>
                 )}
                 {s.repo && activeNow(collabWho?.[s.id], lastSyncedAt ?? 0) && (

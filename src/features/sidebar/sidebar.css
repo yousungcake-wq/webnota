@@ -143,3 +143,16 @@
   border-radius: 50%;
   background: var(--ok);
 }
+.space-requests {
+  flex: none;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: 0.6875rem;
+  line-height: 16px;
+  text-align: center;
+}

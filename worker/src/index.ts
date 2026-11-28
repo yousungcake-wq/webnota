@@ -8,17 +8,21 @@
  *   never stored here.
  * - `POST /refresh` (M9-02): a GitHub App user token expires after 8 hours; its refresh
  *   token (6 months) gets a new pair. Also needs the client secret. Nothing is stored here.
+ * - `GET /join` / `POST /join` (M9-12): invite links to shared spaces — whether they are
+ *   set up, and joining with one (`invites.ts`). Needs APP_ID and APP_PRIVATE_KEY.
  * - `GET /unfurl?url=…` (ED-B21): title, description and image of a public page
  *   for link previews. Only allowed origins, only public http(s) hosts (SSRF
  *   checks on every redirect), HTML only, first 512KB, cached for a day.
  *
  * Secrets / vars (set with `wrangler secret put` / wrangler.toml):
- *   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ALLOWED_ORIGINS (comma separated)
+ *   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ALLOWED_ORIGINS (comma separated),
+ *   APP_ID, APP_PRIVATE_KEY (optional: invite links)
  */
 
+import { invitesEnabled, join, type InviteEnv } from './invites'
 import { isFetchable, parseMeta } from './unfurl'
 
-export interface Env {
+export interface Env extends InviteEnv {
   GITHUB_CLIENT_ID: string
   GITHUB_CLIENT_SECRET: string
   ALLOWED_ORIGINS: string
@@ -28,7 +32,7 @@ function corsHeaders(origin: string): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   }
@@ -59,6 +63,14 @@ export default {
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, cors)
       if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
       return unfurl(url.searchParams.get('url') ?? '', cors, ctx)
+    }
+    if (url.pathname === '/join') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })
+      if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
+      if (req.method === 'GET') return json({ enabled: invitesEnabled(env) }, 200, cors)
+      if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors)
+      const r = await join(env, req)
+      return json(r.body, r.status, cors)
     }
     if (url.pathname === '/refresh') {
       if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })

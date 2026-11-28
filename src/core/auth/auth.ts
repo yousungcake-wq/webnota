@@ -13,6 +13,15 @@ import { t } from '../i18n'
 
 const CLIENT_ID = import.meta.env.VITE_GITHUB_CLIENT_ID as string | undefined
 const PROXY = (import.meta.env.VITE_AUTH_PROXY_URL as string | undefined)?.replace(/\/$/, '')
+
+/** The worker's address (invite links, M9-12); tests set `webnota:worker` to a fake one. */
+export function workerUrl(): string | null {
+  try {
+    return localStorage.getItem('webnota:worker') || PROXY || null
+  } catch {
+    return PROXY || null
+  }
+}
 const TOKEN_KEY = 'webnota:gh-token'
 const STATE_KEY = 'webnota:oauth-state'
 /** GitHub App user tokens (M9-02): the refresh token and when the access token expires. */

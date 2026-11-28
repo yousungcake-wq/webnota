@@ -1,13 +1,11 @@
 import { use, useEffect, useState } from 'react'
 import { freshToken } from '@/core/auth/auth'
 import { ws } from '@/core/docs/workspace'
-import { createSpace, listSpaces } from '@/core/model/views'
-import { setCurrentSpace } from '@/core/store/prefs'
-import { syncNow } from '@/core/sync/controller'
+import { listSpaces } from '@/core/model/views'
 import type { SharedSpaceOffer } from '@/core/sync/session'
 import { Button, Dialog, toast } from '@/ui'
 import { loadShareMessages, sh } from './i18n'
-import { setSpaceReadOnly } from './readOnly'
+import { addSharedSpace, joinErrorMessage } from './addSpace'
 
 type Offer = SharedSpaceOffer
 
@@ -41,26 +39,11 @@ export default function JoinSpaceDialog({ onClose }: { onClose: () => void }) {
   const join = async (offer: Offer) => {
     setBusy(offer.repo)
     try {
-      const token = await freshToken()
-      const { joinSharedSpace } = await import('@/core/sync/remote')
-      const { meta, canPush } = await joinSharedSpace(token!, offer)
-      if (!listSpaces(ws()).some((s) => s.id === meta.id))
-        createSpace(ws(), { id: meta.id, name: meta.name, icon: meta.icon, color: meta.color, repo: offer.repo })
-      setSpaceReadOnly(meta.id, !canPush)
-      setCurrentSpace(meta.id)
-      syncNow()
-      toast(sh('space.joined', { name: meta.name }))
+      const { name } = await addSharedSpace(offer)
+      toast(sh('space.joined', { name }))
       onClose()
     } catch (e) {
-      const msg =
-        e instanceof Error
-          ? e.message === 'not-a-space'
-            ? sh('space.notASpace')
-            : e.message === 'space-not-ready'
-              ? sh('space.notReady')
-              : e.message
-          : String(e)
-      toast(sh('space.joinFailed', { error: msg }), { tone: 'error' })
+      toast(sh('space.joinFailed', { error: joinErrorMessage(e) }), { tone: 'error' })
       setBusy(null)
     }
   }

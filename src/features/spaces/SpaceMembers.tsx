@@ -5,6 +5,7 @@ import { loadShareMessages, sh } from './i18n'
 import { useSync } from '@/core/store/sync'
 import { Button, confirmDialog, Input, toast } from '@/ui'
 import { COUNT_KEY } from './memberCount'
+import { InviteLinks } from './InviteLinks'
 
 type Role = 'admin' | 'push' | 'pull'
 interface Member {
@@ -184,6 +185,7 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
         </div>
       )}
       <p className="muted small">{personal ? sh('space.personalRepoNote') : sh('space.inviteNote')}</p>
+      {iAmOwner && <InviteLinks spaceId={spaceId} repo={repo} onMembersChanged={() => void load()} />}
     </fieldset>
   )
 }

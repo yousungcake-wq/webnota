@@ -5,6 +5,8 @@ import { completeLoginFromUrl, getToken } from '@/core/auth/auth'
 import { getLang, initI18n, t } from '@/core/i18n'
 import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
 import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
+import { listSpaces } from '@/core/model/views'
+import { JOIN_AFTER_CONNECT_KEY, loadPendingJoins, PENDING_JOINS_SUFFIX } from '@/features/spaces'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
@@ -111,6 +113,18 @@ async function boot() {
     return r.name === 'page' ? spaceOfView(r.id) : null
   })
   startAutoSync()
+  // invite links (M9-12): back to the link after connecting GitHub; requests waiting for an owner
+  syncStore.subscribe(() => {
+    const back = sessionStorage.getItem(JOIN_AFTER_CONNECT_KEY)
+    if (back && syncStore.get().account) {
+      sessionStorage.removeItem(JOIN_AFTER_CONNECT_KEY)
+      location.hash = back
+    }
+  })
+  const account = syncStore.get().account
+  if (account && listSpaces(wsDoc).some((sp) => sp.repo?.split('/')[0] === account.login))
+    void loadPendingJoins().then((m) => m.watchJoinRequests(account.login))
+  if (localStorage.getItem(wsKey(PENDING_JOINS_SUFFIX))) void loadPendingJoins().then((m) => m.watchPendingJoins())
   // MB-41: a new version waits until the next launch; offer it now without forcing a reload.
   // (M7-12: registering later, mid-use, made the offline download queue in front of lazy
   // chunks such as KaTeX on HTTP/1.1 — it starts at `load` again.)

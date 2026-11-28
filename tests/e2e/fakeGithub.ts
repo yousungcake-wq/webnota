@@ -267,19 +267,24 @@ export class FakeGithub {
       if (!repo.canPush(this.login)) return ok({ message: 'Not Found' }, 404)
       const path = decodeURIComponent(m[1]!)
       const t = new Map(repo.trees.get(repo.commits.get(repo.head)!.tree))
-      if (t.has(path) && !body().sha) return ok({ message: '"sha" wasn\'t supplied.' }, 422)
-      t.set(path, repo.putBlob(Buffer.from(body().content as string, 'base64')))
-      repo.head = repo.putCommit(repo.putTree(t), [repo.head], body().message as string, this.login)
-      return ok({ commit: { sha: repo.head } }, 201)
+      const b = body() as { content: string; message: string; sha?: string }
+      if (t.has(path) && b.sha !== t.get(path))
+        return ok({ message: 'does not match' }, t.has(path) && !b.sha ? 422 : 409)
+      t.set(path, repo.putBlob(Buffer.from(b.content, 'base64')))
+      repo.head = repo.putCommit(repo.putTree(t), [repo.head], b.message, this.login)
+      return ok({ content: { sha: t.get(path) }, commit: { sha: repo.head } }, 201)
     }
     if (m && method === 'GET') {
-      const blob = repo.trees.get(repo.commits.get(repo.head)!.tree)!.get(decodeURIComponent(m[1]!))
+      const path = decodeURIComponent(m[1]!.split('?')[0]!)
+      const blob = repo.trees.get(repo.commits.get(repo.head)!.tree)!.get(path)
       if (!blob) return ok({ message: 'Not Found' }, 404)
-      return route.fulfill({
-        status: 200,
-        headers: { 'Access-Control-Allow-Origin': '*' },
-        body: repo.blobs.get(blob)!,
-      })
+      if (/raw/.test(req.headers()['accept'] ?? ''))
+        return route.fulfill({
+          status: 200,
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: repo.blobs.get(blob)!,
+        })
+      return ok({ sha: blob, encoding: 'base64', content: repo.blobs.get(blob)!.toString('base64') })
     }
     return ok({ message: `fake github: ${method} ${p} not handled` }, 404)
   }
@@ -292,4 +297,52 @@ export async function connectFake(page: Page, login = 'tester') {
   await page.getByLabel('토큰').fill('github_pat_test')
   await page.getByRole('button', { name: '연결', exact: true }).click()
   await page.locator('code', { hasText: `${login}/webnota-data` }).waitFor()
+}
+
+/**
+ * The worker's invite-link endpoint (M9-12) for one account's page, acting on the shared
+ * fake GitHub as the WebNota App would: checks `.webnota/invites.json`, then invites at
+ * once or records a request in `.webnota/requests.json`. Point the app at it with
+ * `localStorage['webnota:worker']`.
+ */
+export const FAKE_WORKER = 'https://worker.test'
+export async function installFakeWorker(page: Page, gh: FakeGithub, opts: { enabled?: boolean } = {}) {
+  const { checkLink } = await import('../../worker/src/invites')
+  await page.addInitScript((url) => localStorage.setItem('webnota:worker', url), FAKE_WORKER)
+  await page.route(`${FAKE_WORKER}/**`, async (route) => {
+    const req = route.request()
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': '*',
+      'Access-Control-Allow-Methods': 'GET, POST',
+    }
+    const reply = (body: unknown, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) })
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (req.method() === 'GET') return reply({ enabled: opts.enabled !== false })
+    const b = JSON.parse(req.postData() || '{}') as { repo: string; link: string }
+    const repo = gh.server.repo(b.repo)
+    if (!repo) return reply({ error: 'app_not_installed' }, 404)
+    const tree = repo.trees.get(repo.commits.get(repo.head)!.tree)!
+    const read = (path: string) => {
+      const sha = tree.get(path)
+      return sha ? JSON.parse(repo.blobs.get(sha)!.toString()) : null
+    }
+    const [id, secret] = b.link.split('.')
+    const check = checkLink(read('.webnota/invites.json')?.links ?? [], id!, secret!, Date.now())
+    if (!check.ok) return reply({ error: check.error }, 404)
+    if (repo.canAccess(gh.login)) return reply({ status: 'member', repo: b.repo })
+    if (check.link.mode === 'auto') {
+      repo.invitations.set(gh.server.nextInvitation++, { login: gh.login, permission: 'push' })
+      return reply({ status: 'invited', repo: b.repo })
+    }
+    const requests = ((read('.webnota/requests.json')?.requests ?? []) as { login: string }[]).filter(
+      (r) => r.login !== gh.login,
+    )
+    requests.push({ login: gh.login, linkId: id, at: Date.now() } as { login: string })
+    const t = new Map(tree)
+    t.set('.webnota/requests.json', repo.putBlob(Buffer.from(JSON.stringify({ requests }))))
+    repo.head = repo.putCommit(repo.putTree(t), [repo.head], 'join request', 'webnota[bot]')
+    return reply({ status: 'requested', repo: b.repo })
+  })
 }

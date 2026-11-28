@@ -42,6 +42,7 @@ GitHub 권한은 저장소 단위라서 "페이지 하나만 특정 사람에게
   - 링크 `#/join/<linkId>.<secret>` → 받는 사람이 GitHub로 로그인 → Worker가 링크(비밀값 해시·만료·방식)를 확인 → 바로 참여면 **GitHub App 설치 토큰으로 `PUT /repos/{o}/{r}/collaborators/{login}`** → 받는 쪽 앱이 초대를 자동 수락하고 스페이스 추가. 승인 필요면 요청이 Worker KV에 쌓이고, 주인의 어느 기기에서든 허용·거절(허용도 Worker가 App 토큰으로 추가).
   - 필요 조건: WebNota GitHub App에 저장소 **Administration: write** 권한, 공유 스페이스 저장소에 App 설치, Worker 비밀값 `APP_PRIVATE_KEY`·`APP_ID`, KV `INVITES`. 하나라도 없으면 링크 초대는 숨기고 아이디 초대만.
   - Worker는 링크 확인과 협업자 추가만 하고 문서 내용은 보지 않음. 링크 만들기·바꾸기·지우기는 주인의 사용자 토큰으로 저장소 admin 권한을 확인한 뒤에만.
+  - 구현(M9-12): **저장소 안 파일** — 링크는 `.webnota/invites.json`(주인 앱이 Contents API로 씀, 비밀값 포함: 저장소 멤버만 읽을 수 있고 주인이 언제든 다시 복사), 요청은 `.webnota/requests.json`(Worker가 App 토큰으로 씀) → KV 불필요. Worker `GET /join`(설정 여부)·`POST /join`(`worker/src/invites.ts`: 사용자 토큰으로 로그인 확인 → App JWT → 설치 토큰 → 링크 확인 → `PUT collaborators` 또는 요청 기록). 앱: `#/join/<owner>/<repo>/<id>.<secret>` → 참여 대화상자(미연결이면 연결 후 돌아옴) → 바로 참여면 초대 수락·스페이스 추가, 승인 필요면 "요청 보냄" + 30초마다 초대 확인해 자동 추가. 주인: 스페이스 설정·공유 패널의 멤버 아래 "초대 링크"(방식 전환·만료 7일/30일/없음·복사·삭제)와 "참여 요청"(허용 = 주인 토큰으로 초대, 거절), 시작 시·10분마다 요청 확인 → 알림 + 사이드바 배지. 설정 방법은 README "초대 링크 켜기".
 - **역할** (스페이스마다):
 
 | WebNota | GitHub 권한 | 가능한 작업 |

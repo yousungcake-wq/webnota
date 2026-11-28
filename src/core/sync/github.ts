@@ -192,6 +192,28 @@ export class GitHubClient {
     })
   }
 
+  /** A JSON file of the repository with its blob sha (null if missing): invite links (M9-12). */
+  async getJson<T>(owner: string, repo: string, path: string): Promise<{ value: T | null; sha: string | null }> {
+    try {
+      const r = await this.request<{ content: string; sha: string }>('GET', `/repos/${owner}/${repo}/contents/${path}`)
+      return {
+        value: JSON.parse(new TextDecoder().decode(base64ToBytes(r.content.replace(/\s/g, '')))) as T,
+        sha: r.sha,
+      }
+    } catch (e) {
+      if (e instanceof GitHubError && e.status === 404) return { value: null, sha: null }
+      throw e
+    }
+  }
+  /** Writes a JSON file in one commit (`sha` of the version read, null for a new file). */
+  putJson(owner: string, repo: string, path: string, value: unknown, sha: string | null, message: string) {
+    return this.request('PUT', `/repos/${owner}/${repo}/contents/${path}`, {
+      message,
+      content: bytesToBase64(new TextEncoder().encode(JSON.stringify(value, null, 2))),
+      ...(sha ? { sha } : {}),
+    })
+  }
+
   /** The Git Data API refuses to work on an empty repository; seed it with a README. */
   initEmptyRepo(owner: string, repo: string) {
     return this.request('PUT', `/repos/${owner}/${repo}/contents/README.md`, {

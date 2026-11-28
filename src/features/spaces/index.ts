@@ -8,3 +8,7 @@ export { loadShareMessages, sh } from './i18n'
 export { isSpaceReadOnly, readOnlySpacesStore, setSpaceReadOnly } from './readOnly'
 export const loadSharedSpace = () => import('./sharedSpace')
 export const loadCollabPeople = () => import('./CollabPeople').then((m) => ({ default: m.CollabPeople }))
+export const loadJoinLinkDialog = () => import('./JoinLinkDialog')
+export { JOIN_AFTER_CONNECT_KEY, PENDING_JOINS_SUFFIX } from './joinKeys'
+export const loadPendingJoins = () => import('./addSpace')
+export { joinRequestsStore } from './requestsStore'

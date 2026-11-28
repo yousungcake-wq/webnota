@@ -11,6 +11,8 @@ export type Route =
   | { name: 'favorites' }
   | { name: 'trash' }
   | { name: 'settings' }
+  /** An invite link to a shared space (M9-12): #/join/<owner>/<repo>/<id>.<secret> */
+  | { name: 'join'; repo: string; link: string }
 
 /**
  * Routes (spec/03, M1-17): a view is `#/w/<workspace>/v/<viewId>`. The workspace part is
@@ -33,6 +35,10 @@ function parse(hash: string): Route {
     }
     case 'page':
       return parts[1] ? { name: 'page', id: decodeURIComponent(parts[1]) } : { name: 'home' }
+    case 'join':
+      return parts[1] && parts[2] && parts[3]
+        ? { name: 'join', repo: `${decodeURIComponent(parts[1])}/${decodeURIComponent(parts[2])}`, link: parts[3] }
+        : { name: 'home' }
     case 'search':
     case 'favorites':
     case 'trash':
@@ -50,7 +56,9 @@ export function href(route: Route): string {
         (route.row ? `/r/${encodeURIComponent(route.row)}` : '')
     : route.name === 'home'
       ? '#/'
-      : `#/${route.name}`
+      : route.name === 'join'
+        ? `#/join/${route.repo}/${route.link}`
+        : `#/${route.name}`
 }
 
 /** Rewrites legacy / foreign-workspace page URLs to the canonical form, in place. */
