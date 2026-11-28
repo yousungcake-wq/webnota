@@ -19,18 +19,20 @@ import {
 } from '@/features/spaces'
 import { useViews } from '@/core/store/views'
 import { pageUrl, runExport } from './PageMenu'
+import { loadPublishTab } from '@/features/publish'
 import { displayTitle } from './titles'
 import './share.css'
 
 const SpaceMembers = lazy(loadSpaceMembers)
+const PublishTab = lazy(loadPublishTab)
 
-type Tab = 'share' | 'export'
+type Tab = 'share' | 'publish' | 'export'
 
 /**
  * The page's "Share" panel (SH-01, M9-09): one place to share. A personal page can be
  * moved into an existing shared space or a new one (then invite right there); a shared
  * page shows its space's members, invitations and a link to copy. Export is the second
- * tab (publishing joins in M9-14). Popover on desktop, sheet on phones.
+ * and publish tabs (M9-14). Popover on desktop, sheet on phones.
  */
 export function SharePanel({
   page,
@@ -54,10 +56,19 @@ export function SharePanel({
           onChange={setTab}
           options={[
             { value: 'share', label: sh('share.tabShare') },
+            { value: 'publish', label: sh('share.tabPublish') },
             { value: 'export', label: sh('share.tabExport') },
           ]}
         />
-        {tab === 'share' ? <ShareTab page={page} /> : <ExportTab page={page} onClose={onClose} />}
+        {tab === 'share' ? (
+          <ShareTab page={page} />
+        ) : tab === 'publish' ? (
+          <Suspense fallback={<Skeleton />}>
+            <PublishTab page={page} />
+          </Suspense>
+        ) : (
+          <ExportTab page={page} onClose={onClose} />
+        )}
       </div>
     </Overlay>
   )

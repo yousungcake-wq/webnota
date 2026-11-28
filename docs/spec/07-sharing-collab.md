@@ -64,17 +64,19 @@ GitHub 권한은 저장소 단위라서 "페이지 하나만 특정 사람에게
 
 ```
 webnota-sites/
-  index.html                 (WebNota 뷰어 셸 — 앱 뷰어 번들을 가리키는 작은 HTML)
-  p/<slug>/index.json        (게시된 페이지: ProseMirror JSON + 메타, 이미지 경로)
-  p/<slug>/index.html        (SEO용 정적 HTML 미리 렌더링 + 뷰어 로더)
-  files/<sha>.<ext>          (게시 페이지에 쓰인 이미지)
+  index.html                 (게시한 페이지 목록)
+  sites.json                 (게시 목록 — 앱이 읽음)
+  p/<slug>/index.html        (게시된 페이지: 정적 HTML)
+  p/<slug>/<sub>/index.html  (하위 페이지)
+  files/<id>                 (게시 페이지에 쓰인 이미지·첨부)
 ```
 
-- 공개 URL: `https://<user>.github.io/webnota-sites/p/<slug>/` 또는 앱 뷰어 `#/p/<user>/webnota-sites/<slug>`.
+- 공개 URL: `https://<user>.github.io/webnota-sites/p/<slug>/`.
 - 게시 옵션: 이름(slug) 지정(AppFlowy `publish_name_generator`), 하위 페이지 포함, 게시 취소(파일 삭제), 업데이트(다시 게시).
 - 데이터베이스 게시: Grid/Board/Calendar 읽기 전용 스냅샷 (M9 P1).
 - 설정 → "사이트": 게시된 페이지 목록, 열기, 취소 (AppFlowy `settings/pages/sites`).
 - 개인정보 경고: 게시 전에 "공개 저장소에 저장되어 누구나 볼 수 있습니다"를 확인받습니다.
+- 구현(M9-14, 설계 변경): 앱 뷰어 대신 **정적 HTML**(HTML 내보내기 재사용) — 앱 번들 없이 열리고 가볍다. `webnota-sites/p/<slug>/index.html`(하위 페이지는 `p/<slug>/<id8>-<이름>/index.html`, 서로 상대 링크), 이미지·첨부는 `files/<id>`(데이터 URI 아님), `sites.json`(게시 목록: viewId·slug·경로·파일·시각), 루트 `index.html`(목록). 첫 게시 때 공개 저장소 생성 + Pages 켜기(실패해도 게시는 진행). 업데이트 = 다시 게시(빠진 하위 페이지·안 쓰는 파일 삭제), 게시 취소 = 그 페이지의 파일 삭제, 한 커밋. slug는 제목에서(한글 등은 id 앞 8자), 겹치면 `-2`. 공유 패널 "게시" 탭(공개 경고·주소 이름·하위 페이지 포함·게시 확인 / 게시됨: 주소·열기·복사·업데이트·취소), 설정 → "사이트" 카드(목록·열기·취소). 데이터베이스 게시는 M11로.
 
 ## SH-04 실시간 공동 편집 (보류 — 선택 기능, DECISIONS 025)
 

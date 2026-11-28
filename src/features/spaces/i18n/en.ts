@@ -49,6 +49,7 @@ export const en: Record<ShareKey, string> = {
   'move.failed': 'Could not move: {error}',
   'share.title': 'Share',
   'share.tabShare': 'Share',
+  'share.tabPublish': 'Publish',
   'share.tabExport': 'Export',
   'share.sharedIn': 'Members of the shared space “{space}” can see and edit this page.',
   'share.private': 'Only you can see this page. Move it to a shared space to edit it with others.',

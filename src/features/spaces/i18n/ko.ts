@@ -48,6 +48,7 @@ export const ko = {
   'move.failed': '옮기지 못했습니다: {error}',
   'share.title': '공유',
   'share.tabShare': '공유',
+  'share.tabPublish': '게시',
   'share.tabExport': '내보내기',
   'share.sharedIn': '공유 스페이스 ‘{space}’의 멤버가 이 페이지를 보고 편집할 수 있습니다.',
   'share.private': '지금은 나만 볼 수 있는 페이지입니다. 공유 스페이스로 옮기면 멤버와 함께 편집할 수 있습니다.',

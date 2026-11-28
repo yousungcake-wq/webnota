@@ -1,0 +1,29 @@
+/* Settings → Sites (M9-14) */
+.sites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sites-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.sites-list li > a:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+details[data-sites] > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+details[data-sites] > summary h2 {
+  display: inline;
+}

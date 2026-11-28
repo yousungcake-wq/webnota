@@ -106,10 +106,10 @@ export class GitHubClient {
     }
   }
 
-  createRepo(name: string, description = t('sync.repoDescription')) {
+  createRepo(name: string, description = t('sync.repoDescription'), isPrivate = true) {
     return this.request<{ default_branch: string; full_name: string }>('POST', '/user/repos', {
       name,
-      private: true,
+      private: isPrivate,
       auto_init: true,
       description,
     })
@@ -176,6 +176,15 @@ export class GitHubClient {
         author: { login: string } | null
       }[]
     >('GET', `/repos/${owner}/${repo}/commits?${q}`)
+  }
+
+  /** Turns GitHub Pages on for the default branch's root (publishing, M9-14). 409 = already on. */
+  async enablePages(owner: string, repo: string, branch: string) {
+    try {
+      await this.request('POST', `/repos/${owner}/${repo}/pages`, { source: { branch, path: '/' } })
+    } catch (e) {
+      if (!(e instanceof GitHubError && e.status === 409)) throw e
+    }
   }
 
   /** Archives a repository (read-only, kept): deleting a shared space by default (M9-13). */

@@ -77,7 +77,16 @@ ul[data-type=taskList]{list-style:none;padding-left:4px}li[data-checked=true]>*{
  * up to 5 MB attached the same way (bigger ones by name), math as MathML (browsers draw it
  * without KaTeX), page mentions and sub-pages as their titles.
  */
-export async function pageToHtmlFile(viewId: string): Promise<{ name: string; html: string }> {
+export interface HtmlOptions {
+  /** Where an image/file goes instead of a data URI (publishing, M9-14): returns its URL. */
+  fileUrl?: (id: string, bytes: Uint8Array) => string
+  /** A link for a sub-page or mention (published pages), or null for its title only. */
+  linkFor?: (viewId: string) => string | null
+  /** Extra markup at the end of <head> (published pages). */
+  head?: string
+}
+
+export async function pageToHtmlFile(viewId: string, opts: HtmlOptions = {}): Promise<{ name: string; html: string }> {
   const view = getView(viewDoc(viewId), viewId)
   const title = view?.title || 'Untitled'
   const io = await loadDocIO()
@@ -98,7 +107,7 @@ export async function pageToHtmlFile(viewId: string): Promise<{ name: string; ht
     let url = /^https?:/i.test(src) ? src : null
     if (!url) {
       const b = await fileBytes(src)
-      if (b) url = dataUri(b, mimeFor(src))
+      if (b) url = opts.fileUrl ? opts.fileUrl(src, b) : dataUri(b, mimeFor(src))
     }
     if (!url) continue
     // the schema's markup already has an <img> (empty src for stored files)
@@ -112,9 +121,9 @@ export async function pageToHtmlFile(viewId: string): Promise<{ name: string; ht
     const label = el.getAttribute('data-name') || el.textContent || id
     const b = id ? await fileBytes(id) : null
     const p = dom.createElement('p')
-    if (b && b.length <= MAX_INLINE) {
+    if (b && (opts.fileUrl || b.length <= MAX_INLINE)) {
       const a = Object.assign(dom.createElement('a'), {
-        href: dataUri(b, mimeFor(id)),
+        href: opts.fileUrl ? opts.fileUrl(id, b) : dataUri(b, mimeFor(id)),
         download: label,
         className: 'attachment',
       })
@@ -135,14 +144,21 @@ export async function pageToHtmlFile(viewId: string): Promise<{ name: string; ht
   }
   for (const el of dom.querySelectorAll<HTMLElement>('[data-mention]')) {
     const id = el.getAttribute('data-view-id')
-    const span = Object.assign(dom.createElement('span'), { className: 'mention' })
+    const link = id ? opts.linkFor?.(id) : null
+    const span = Object.assign(dom.createElement(link ? 'a' : 'span'), { className: 'mention' })
+    if (link) span.setAttribute('href', link)
     span.textContent = id ? `@${titles.get(id) ?? ''}` : el.textContent || ''
     el.replaceWith(span)
   }
   for (const el of dom.querySelectorAll<HTMLElement>('[data-sub-page], [data-database]')) {
     const id = el.getAttribute('data-view-id')
     const p = dom.createElement('p')
-    p.textContent = `📄 ${id ? (titles.get(id) ?? '') : ''}`
+    const link = id ? opts.linkFor?.(id) : null
+    if (link) {
+      const a = Object.assign(dom.createElement('a'), { href: link })
+      a.textContent = `📄 ${titles.get(id!) ?? ''}`
+      p.append(a)
+    } else p.textContent = `📄 ${id ? (titles.get(id) ?? '') : ''}`
     el.replaceWith(p)
   }
   const math = [...dom.querySelectorAll<HTMLElement>('[data-math-block], [data-inline-math]')]
@@ -170,6 +186,7 @@ export async function pageToHtmlFile(viewId: string): Promise<{ name: string; ht
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <style>${STYLE}</style>
+${opts.head ?? ''}
 </head>
 <body>
 <article>

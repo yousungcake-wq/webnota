@@ -11,6 +11,7 @@ export class FakeRepo {
   invitations = new Map<number, { login: string; permission: string }>()
   topics: string[] = []
   archived = false
+  pages = false
   private n = 0
 
   constructor(
@@ -42,6 +43,11 @@ export class FakeRepo {
     const s = this.sha('c')
     this.commits.set(s, { tree, parents, message, author, at: Date.now() })
     return s
+  }
+  /** Text of a file in the current tree, or null. */
+  read(path: string) {
+    const sha = this.trees.get(this.commits.get(this.head)!.tree)!.get(path)
+    return sha ? this.blobs.get(sha)!.toString() : null
   }
   /** Paths of the current tree, sorted. */
   files() {
@@ -188,6 +194,11 @@ export class FakeGithub {
     if (rest === '') return ok({ default_branch: 'main', private: repo.isPrivate, size: 1, full_name: repo.fullName })
     let m: RegExpExecArray | null
     if (rest === '/git/ref/heads/main') return ok({ object: { sha: repo.head } })
+    if (rest === '/pages' && method === 'POST') {
+      if (repo.pages) return ok({ message: 'already enabled' }, 409)
+      repo.pages = true
+      return ok({ url: `https://${repo.owner}.github.io/${repo.name}/` }, 201)
+    }
     if (rest === '/topics' && method === 'PUT') {
       repo.topics = body().names as string[]
       return ok({ names: repo.topics })

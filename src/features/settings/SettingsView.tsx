@@ -19,6 +19,7 @@ import { SyncBadge } from '@/features/sync'
 import { Button, confirmDialog, Input, LinkButton, Segmented, Switch, toast, ViewHeader } from '@/ui'
 import { loadWorkspaceSettings } from '@/features/workspaces'
 import { loadIoSection } from '@/features/io'
+import { loadSitesCard } from '@/features/publish'
 import './settings.css'
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -32,6 +33,7 @@ const useSystemTheme = () => useSyncExternalStore(subscribeScheme, () => (darkQu
 
 const WorkspaceSettings = lazy(loadWorkspaceSettings)
 const IoSection = lazy(loadIoSection)
+const SitesCard = lazy(loadSitesCard)
 const SpaceMembers = lazy(loadSpaceMembers)
 const InstallCard = lazy(() => loadInstall().then((m) => ({ default: m.InstallCard })))
 import { SyncLog } from './SyncLog'
@@ -274,6 +276,9 @@ export function SettingsView() {
 
       <Suspense fallback={null}>
         <SharedSpacesCard />
+        <Suspense fallback={null}>
+          <SitesCard />
+        </Suspense>
       </Suspense>
 
       <DeviceData connected={!!sync.account} />

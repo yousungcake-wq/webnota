@@ -17,6 +17,7 @@ const ALLOW = new Set([
   'features/install/i18n/ko.ts', // lazy install dictionary (M7-09)
   'features/templates/contentKo.ts', // built-in templates, Korean (M8-09)
   'features/spaces/i18n/ko.ts', // lazy shared space dictionary (M9)
+  'features/publish/i18n/ko.ts', // lazy publishing dictionary (M9-14)
 ])
 
 function files(dir: string): string[] {
