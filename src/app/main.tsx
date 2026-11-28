@@ -108,7 +108,7 @@ async function boot() {
   // shared spaces are pulled more often while one of their pages is open (M9-07)
   setViewingSharedSpace(() => {
     const r = currentRoute()
-    return r.name === 'page' && spaceOfView(r.id) !== null
+    return r.name === 'page' ? spaceOfView(r.id) : null
   })
   startAutoSync()
   // MB-41: a new version waits until the next launch; offer it now without forcing a reload.

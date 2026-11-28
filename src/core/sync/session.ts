@@ -7,7 +7,7 @@ import { clearDirty, getDirty, markDirty, openDoc, retainDoc } from '../docs/reg
 import { parseSpaceDoc, SPACE_DOC, spaceDocName } from '../docs/spaceDocs'
 import { filesUploaded, pendingFiles } from '../files/upload'
 import { isReadOnly } from '../schema/gate'
-import { disconnect, saveAccount, setSyncState, type Account } from './controller'
+import { disconnect, saveAccount, setSyncState, syncStore, type Account } from './controller'
 import { ConflictRetryError, syncOnce, type LocalStore, type SyncState } from './engine'
 import { GitHubClient, GitHubError, GitHubGitApi } from './github'
 import { recordSync } from './log'
@@ -200,8 +200,10 @@ export async function runSession(account: Account, token: string): Promise<SyncO
     // then every shared space with its own repository (SY-08); one that cannot be reached
     // only marks that space, the others go on
     const denied: string[] = []
+    const collabAt = { ...syncStore.get().collabAt }
     for (const t of await sharedTargets(gh, denied)) {
       try {
+        const knownHead = loadSyncState(stateKey(t)).headSha
         const r = await syncOnce(new GitHubGitApi(gh, t.owner, t.repo, t.branch), spaceStore(t, releases), {
           deviceName: deviceLabel(),
           // a guest (read-only collaborator) only pulls (M9-05)
@@ -215,6 +217,8 @@ export async function runSession(account: Account, token: string): Promise<SyncO
           releases.push(retainDoc(name))
           if (readSpaceDocMeta(await openDoc(name))) markDirty(name)
         }
+        // someone else's changes came in (not the first download): working together (M9-10)
+        if (knownHead && r.pulled > 0) collabAt[t.spaceId!] = Date.now()
         result.pulled += r.pulled
         result.pushed += r.pushed
         result.deleted += r.deleted
@@ -223,7 +227,7 @@ export async function runSession(account: Account, token: string): Promise<SyncO
         else throw e
       }
     }
-    setSyncState({ deniedSpaces: denied })
+    setSyncState({ deniedSpaces: denied, collabAt })
     const ms = Math.round(performance.now() - started)
     debugLog('sync', 'done', result, `${ms}ms`)
     recordSync({ at: Date.now(), ok: true, pulled: result.pulled, pushed: result.pushed, deleted: result.deleted, ms })

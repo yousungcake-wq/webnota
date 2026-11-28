@@ -90,6 +90,11 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   await owner.keyboard.press('End')
   await owner.keyboard.type(' owner-reply')
   await expect(friend.locator('.wn-editor')).toContainText('owner-reply', { timeout: 15000 })
+  // now both are active: the next edit shows within a few seconds (2 s pulls, M9-10)
+  const t0 = Date.now()
+  await friend.keyboard.type(' quick')
+  await expect(owner.locator('.wn-editor')).toContainText('quick', { timeout: 8000 })
+  expect(Date.now() - t0).toBeLessThan(8000)
 
   // personal pages stay private
   await expect(owner.locator('.sidebar')).not.toContainText('친구 개인 메모')

@@ -7,7 +7,15 @@ import { databaseDocNames } from '../model/database/shard'
 import { createStore } from '../store/createStore'
 import { isReadOnly } from '../schema/gate'
 import { electLeader } from './leader'
-import { createScheduler, FAST_PULL_INTERVAL_MS, PULL_INTERVAL_MS, type SyncOutcome, type SyncReason } from './schedule'
+import {
+  COLLAB_PULL_INTERVAL_MS,
+  COLLAB_WINDOW_MS,
+  createScheduler,
+  FAST_PULL_INTERVAL_MS,
+  PULL_INTERVAL_MS,
+  type SyncOutcome,
+  type SyncReason,
+} from './schedule'
 
 export type SyncStatus = 'disconnected' | 'idle' | 'pending' | 'syncing' | 'offline' | 'error'
 
@@ -26,6 +34,13 @@ export interface ControllerState {
   error: string | null
   /** Shared spaces whose repository this account can no longer reach (M9-01): read-only here. */
   deniedSpaces?: string[]
+  /**
+   * When someone else's changes last came in, per shared space (M9-10): within
+   * COLLAB_WINDOW_MS of that, people are working there together and it is pulled every 2 s.
+   */
+  collabAt?: Record<string, number>
+  /** Who last changed each shared space, from its newest commits (M9-11). */
+  collabWho?: Record<string, { login: string; at: number }[]>
 }
 
 const ACCOUNT_KEY = wsKey('account')
@@ -146,9 +161,16 @@ const scheduler = createScheduler({
 })
 
 /** The open page is in a shared space: pull every 5 s instead of 20 s (M9-07). Set by the app (knows the route). */
-let viewingSharedSpace = () => false
-export function setViewingSharedSpace(check: () => boolean) {
+let viewingSharedSpace: () => string | null = () => null
+/** The app tells which shared space the open page is in (it knows the route). */
+export function setViewingSharedSpace(check: () => string | null) {
   viewingSharedSpace = check
+}
+
+/** How often to pull now (M9-07, M9-10): together in a shared space 2 s, in one 5 s, else 20 s. */
+export function pullInterval(space: string | null, collabAt: Record<string, number> | undefined, now: number) {
+  if (!space) return PULL_INTERVAL_MS
+  return (collabAt?.[space] ?? 0) > now - COLLAB_WINDOW_MS ? COLLAB_PULL_INTERVAL_MS : FAST_PULL_INTERVAL_MS
 }
 
 /**
@@ -207,11 +229,11 @@ export function startAutoSync() {
   let lastPull = Date.now()
   setInterval(() => {
     if (!syncStore.get().account || document.visibilityState !== 'visible') return
-    const every = viewingSharedSpace() ? FAST_PULL_INTERVAL_MS : PULL_INTERVAL_MS
-    if (Date.now() - lastPull < every - 500) return
+    const every = pullInterval(viewingSharedSpace(), syncStore.get().collabAt, Date.now())
+    if (Date.now() - lastPull < every - 300) return
     lastPull = Date.now()
     requestSync('interval')
-  }, FAST_PULL_INTERVAL_MS)
+  }, 1000)
 
   document.addEventListener('visibilitychange', () => {
     if (!syncStore.get().account) return

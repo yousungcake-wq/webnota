@@ -25,6 +25,9 @@ export const PULL_INTERVAL_MS = 20_000
 export const FAST_PUSH_DEBOUNCE_MS = 1_500
 export const FAST_PUSH_MAX_WAIT_MS = 5_000
 export const FAST_PULL_INTERVAL_MS = 5_000
+/** Someone else pushed to the shared space within this window: pull it every 2 s (M9-10). */
+export const COLLAB_WINDOW_MS = 30_000
+export const COLLAB_PULL_INTERVAL_MS = 2_000
 const HOUR = 3600_000
 
 /** Gap after a sync before the next fast push, from the pushes of the last hour (≤ ~110 an hour). */
