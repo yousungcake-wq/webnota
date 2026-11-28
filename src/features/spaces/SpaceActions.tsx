@@ -1,4 +1,4 @@
-import { MoreHorizontal, Plus, Settings2, Trash2, Users } from 'lucide-react'
+import { LogOut, MoreHorizontal, Plus, Settings2, Trash2, Users } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { t } from '@/core/i18n'
 import { afterMenuClosed } from '@/features/page'
@@ -10,13 +10,19 @@ import { confirmDeleteSpace } from './deleteSpace'
 
 const SpaceDialog = lazy(() => import('./SpaceDialog'))
 const JoinSpaceDialog = lazy(() => import('./JoinSpaceDialog'))
+const EndSpaceDialog = lazy(() => import('./EndSpaceDialog'))
 
 /** "⋯" of a space in the sidebar (feedback 7): its settings, or a new space. */
 export function SpaceActions({ spaceId }: { spaceId: string }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const [joining, setJoining] = useState(false)
-  const connected = !!useSync().account
+  const [ending, setEnding] = useState(false)
+  const account = useSync().account
+  const connected = !!account
+  const space = listSpaces(ws()).find((s) => s.id === spaceId)
+  const shared = !!space?.repo
+  const owner = shared && space!.repo!.split('/')[0] === account?.login
   const open = (id: string | null) => void afterMenuClosed().then(() => setEditing({ id }))
   return (
     <>
@@ -43,19 +49,34 @@ export function SpaceActions({ spaceId }: { spaceId: string }) {
                   },
                 ]
               : []),
-            ...(listSpaces(ws()).length > 1
+            ...(shared
               ? [
                   'separator' as const,
                   {
-                    label: t('space.delete'),
-                    icon: Trash2,
+                    label: owner ? t('space.delete') : t('space.leave'),
+                    icon: owner ? Trash2 : LogOut,
                     danger: true,
-                    onSelect: () => void afterMenuClosed().then(() => confirmDeleteSpace(spaceId)),
+                    onSelect: () => void afterMenuClosed().then(() => setEnding(true)),
                   },
                 ]
-              : []),
+              : listSpaces(ws()).length > 1
+                ? [
+                    'separator' as const,
+                    {
+                      label: t('space.delete'),
+                      icon: Trash2,
+                      danger: true,
+                      onSelect: () => void afterMenuClosed().then(() => confirmDeleteSpace(spaceId)),
+                    },
+                  ]
+                : []),
           ]}
         />
+      )}
+      {ending && (
+        <Suspense fallback={null}>
+          <EndSpaceDialog spaceId={spaceId} onClose={() => setEnding(false)} />
+        </Suspense>
       )}
       {joining && (
         <Suspense fallback={null}>

@@ -518,6 +518,7 @@ export const en: Record<MessageKey, string> = {
   'update.reload': 'Reload',
   'sync.spaceRepoDescription': 'Data of the WebNota shared space "{name}" (managed automatically)',
   'space.joinRequests': '{n} join request(s)',
+  'space.leave': 'Leave space',
   'space.activeNow': 'Someone is editing now',
   'space.sharedBadge': 'Shared',
   'space.join': 'Add a shared space',

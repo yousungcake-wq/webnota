@@ -177,3 +177,20 @@
 .invite-links .space-member-list li {
   flex-wrap: wrap;
 }
+
+/* leave / delete a shared space (M9-13) */
+.end-space-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+.end-space-choice label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-height: 44px;
+  line-height: 1.4;
+}

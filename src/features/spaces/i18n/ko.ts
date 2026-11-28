@@ -101,5 +101,17 @@ export const ko = {
   'requests.allow': '허용',
   'requests.deny': '거절',
   'requests.notice': '‘{space}’ 스페이스에 참여 요청 {n}건',
+  'end.leaveTitle': '스페이스 나가기',
+  'end.leaveBody':
+    '‘{name}’ 스페이스에서 나갈까요? 이 기기에 있는 사본이 지워지고, 다시 들어오려면 새로 초대받아야 합니다.',
+  'end.leave': '나가기',
+  'end.deleteTitle': '공유 스페이스 삭제',
+  'end.deleteBody': '‘{name}’ 스페이스를 모든 멤버에게서 없앱니다. 이 기기의 사본도 지워집니다.',
+  'end.archive': '저장소 보관 (권장): GitHub에 읽기 전용으로 남아 나중에 꺼내 볼 수 있습니다',
+  'end.deleteRepo': '저장소까지 완전히 삭제: 되돌릴 수 없습니다',
+  'end.delete': '삭제',
+  'end.left': '‘{name}’ 스페이스에서 나갔습니다',
+  'end.deleted': '‘{name}’ 스페이스를 삭제했습니다',
+  'end.failed': '처리하지 못했습니다: {error}',
 }
 export type ShareKey = keyof typeof ko

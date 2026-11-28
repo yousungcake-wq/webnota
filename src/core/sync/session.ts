@@ -442,3 +442,16 @@ function guestSpaces(): string[] {
     return []
   }
 }
+
+/**
+ * Leaving or deleting a shared space on GitHub (M9-13): the owner archives (kept, read-only)
+ * or deletes its repository; a member stops being a collaborator (best effort — the owner
+ * can also remove them). Local data is removed by the caller.
+ */
+export async function endSharedSpace(token: string, repo: string, how: 'archive' | 'delete' | 'leave', me: string) {
+  const gh = new GitHubClient(token)
+  const [owner, name] = repo.split('/', 2) as [string, string]
+  if (how === 'archive') return gh.archiveRepo(owner, name)
+  if (how === 'delete') return gh.deleteRepo(owner, name)
+  return gh.removeCollaborator(owner, name, me).catch(() => {})
+}

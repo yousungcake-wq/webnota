@@ -6,6 +6,7 @@ export {
   cleanRepository,
   connectAccount,
   createSpaceRepository,
+  endSharedSpace,
   downloadRepoFile,
   joinSharedSpace,
   sharedSpaceOffers,

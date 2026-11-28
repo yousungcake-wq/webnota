@@ -10,6 +10,7 @@ export class FakeRepo {
   collaborators = new Map<string, 'pull' | 'push' | 'admin'>()
   invitations = new Map<number, { login: string; permission: string }>()
   topics: string[] = []
+  archived = false
   private n = 0
 
   constructor(
@@ -174,6 +175,16 @@ export class FakeGithub {
     if (!repo || !repo.canAccess(this.login)) return ok({ message: 'Not Found' }, 404)
     const rest = rm[3] ?? ''
 
+    if (rest === '' && method === 'PATCH') {
+      if (repo.owner !== this.login) return ok({ message: 'Must have admin rights' }, 403)
+      repo.archived = body().archived === true
+      return ok({ full_name: repo.fullName, archived: repo.archived })
+    }
+    if (rest === '' && method === 'DELETE') {
+      if (repo.owner !== this.login) return ok({ message: 'Must have admin rights' }, 403)
+      this.server.repos.delete(repo.fullName)
+      return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+    }
     if (rest === '') return ok({ default_branch: 'main', private: repo.isPrivate, size: 1, full_name: repo.fullName })
     let m: RegExpExecArray | null
     if (rest === '/git/ref/heads/main') return ok({ object: { sha: repo.head } })

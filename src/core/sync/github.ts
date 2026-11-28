@@ -178,6 +178,14 @@ export class GitHubClient {
     >('GET', `/repos/${owner}/${repo}/commits?${q}`)
   }
 
+  /** Archives a repository (read-only, kept): deleting a shared space by default (M9-13). */
+  archiveRepo(owner: string, repo: string) {
+    return this.request('PATCH', `/repos/${owner}/${repo}`, { archived: true })
+  }
+  deleteRepo(owner: string, repo: string) {
+    return this.request('DELETE', `/repos/${owner}/${repo}`)
+  }
+
   /** Repository topics (a shared space's repository is tagged `webnota-space`, M9-03). */
   setTopics(owner: string, repo: string, names: string[]) {
     return this.request('PUT', `/repos/${owner}/${repo}/topics`, { names })

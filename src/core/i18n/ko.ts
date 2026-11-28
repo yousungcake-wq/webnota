@@ -527,6 +527,7 @@ export const ko = {
   'update.reload': '새로 고침',
   'sync.spaceRepoDescription': 'WebNota 공유 스페이스 "{name}"의 데이터 (자동 관리)',
   'space.joinRequests': '참여 요청 {n}건',
+  'space.leave': '스페이스 나가기',
   'space.activeNow': '지금 함께 편집 중',
   'space.sharedBadge': '공유됨',
   'space.join': '공유받은 스페이스 추가',
