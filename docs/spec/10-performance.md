@@ -36,6 +36,8 @@
 
 M7-12 점검: `npm run perf`에 저속 4G(RTT 150ms, 1.6Mbps — Lighthouse 모바일 기준) 첫 실행 LCP(`firstRun4gLcpMs`)와 사용 후 JS 힙(`heapAfterUseMb`)을 더했습니다. 작업 환경 값은 LCP 약 3.8~4.0s(CPU 4배 감속 동시 적용, `vite preview`는 HTTP/1.1이라 작은 청크 수십 개가 연결 6개에 줄 섬 — GitHub Pages는 HTTP/2), 힙 약 30MB. 목표(2.0s)는 실기기 4G에서 확인합니다(docs/QA.md M7). 서비스 워커 등록을 첫 화면 뒤(유휴 + 3초)로 미루는 것도 시도했지만 4G LCP 차이가 측정 흔들림 안이었고, 대신 사용 중에 오프라인용 전체 다운로드(요청 약 190개)가 시작돼 KaTeX 같은 지연 청크가 그 뒤에 줄 서는 문제가 생겨 되돌림(등록은 `load` 직후). 오프라인 실행·편집·재연결 동기화는 e2e(`mobile.offline.spec.ts`).
 
+M9-17 동기화 점검(`tests/e2e/desktop.syncperf.spec.ts`, 가짜 GitHub): 홈 + 공유 스페이스 2개(저장소 3개)의 변경 없는 동기화 한 번 = GitHub 요청 12개(저장소마다 ref·commit 조회 — 실제 GitHub에서는 ETag로 304가 되어 한도를 쓰지 않음), 약 1초. 두 사람이 한 페이지를 편집할 때 상대 화면 반영: 처음 약 4초, "함께 작업 중"(2초 풀) 이후 약 1.8~3.9초. 푸시는 시간당 콘텐츠 생성 한도(~500)에 맞춘 예산(`fastPushGap`)으로 1시간 내내 입력해도 약 110회 이하.
+
 ## 2. 기법 (필수 적용)
 
 ### 로딩
