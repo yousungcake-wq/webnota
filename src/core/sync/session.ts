@@ -4,7 +4,7 @@
 import { debugLog } from '../flags'
 import { t } from '../i18n'
 import { clearDirty, getDirty, markDirty, openDoc, retainDoc } from '../docs/registry'
-import { SPACE_DOC, spaceDocName } from '../docs/spaceDocs'
+import { parseSpaceDoc, SPACE_DOC, spaceDocName } from '../docs/spaceDocs'
 import { filesUploaded, pendingFiles } from '../files/upload'
 import { isReadOnly } from '../schema/gate'
 import { disconnect, saveAccount, setSyncState, type Account } from './controller'
@@ -12,7 +12,7 @@ import { ConflictRetryError, syncOnce, type LocalStore, type SyncState } from '.
 import { GitHubClient, GitHubError, GitHubGitApi } from './github'
 import { recordSync } from './log'
 import { removeFiles } from './cleanup'
-import { fileRefsInDoc, orphanFiles, orphanRowBodies } from '../files/refs'
+import { fileRefsByName, orphanFiles, orphanRowBodies } from '../files/refs'
 import { getFile } from '../files/db'
 import { listSpaces } from '../model/views'
 import { readSpaceDocMeta } from '../model/space'
@@ -83,9 +83,10 @@ function spaceStore(t: SyncTarget, releases: (() => void)[]) {
     clearDirty: (name: string, gen: number) => {
       if (name !== FILES_DIRTY) scoped.clearDirty(name, gen)
     },
+    // files its edited docs use go to its repository (members open them from there alone)
     pendingFiles: async (): Promise<PendingFile[]> => {
       const ids = new Set<string>()
-      for (const name of Object.keys(scoped.getDirty())) fileRefsInDoc(await scoped.getDoc(name), ids)
+      for (const name of Object.keys(scoped.getDirty())) fileRefsByName(name, await scoped.getDoc(name), ids)
       const out: PendingFile[] = []
       for (const id of ids) {
         const f = (await getFile('pending', id)) ?? (await getFile('cache', id))
@@ -93,9 +94,27 @@ function spaceStore(t: SyncTarget, releases: (() => void)[]) {
       }
       return out
     },
-    filesUploaded: async () => {},
+    // out of the upload queue unless a home document waits for the same file (M9-08)
+    filesUploaded: async (ids: string[]) => {
+      const home = await homeDirtyRefs()
+      await filesUploaded(ids.filter((id) => !home.has(id)))
+    },
   }
 }
+
+/** Files referenced by unsynced docs, of shared spaces (`sp:` names) or of home. */
+async function dirtyRefs(shared: boolean): Promise<Set<string>> {
+  const ids = new Set<string>()
+  for (const name of Object.keys(getDirty())) {
+    const { spaceId, name: local } = parseSpaceDoc(name)
+    if ((spaceId !== null) !== shared) continue
+    const inner = spaceId !== null && local === SPACE_DOC ? 'workspace' : local
+    if (inner === FILES_DIRTY) continue
+    fileRefsByName(inner, await openDoc(name), ids)
+  }
+  return ids
+}
+const homeDirtyRefs = () => dirtyRefs(false)
 
 /** `releases` collects retains: docs the engine touches stay loaded until the sync ends (SY-01 LRU). */
 function localStore(a: Account, releases: (() => void)[]): LocalStore {
@@ -108,7 +127,14 @@ function localStore(a: Account, releases: (() => void)[]): LocalStore {
     clearDirty,
     loadState: () => loadSyncState(stateKey(a)),
     saveState: (s: SyncState) => localStorage.setItem(stateKey(a), JSON.stringify(s)),
-    pendingFiles,
+    // a file only a shared space's unsynced page uses goes to that space's repository, not
+    // home (M9-08): it stays queued until that space's sync uploads it
+    pendingFiles: async () => {
+      const shared = await dirtyRefs(true)
+      if (!shared.size) return pendingFiles()
+      const home = await homeDirtyRefs()
+      return (await pendingFiles()).filter((f) => !shared.has(f.id) || home.has(f.id))
+    },
     filesUploaded,
   }
 }
@@ -240,8 +266,22 @@ function deviceLabel() {
 }
 
 /** Downloads `files/<id>` from the connected repository (SY-04 display cache). */
-export function downloadRepoFile(account: Account, token: string, id: string): Promise<Uint8Array | null> {
-  return new GitHubClient(token).getRaw(account.owner, account.repo, `files/${id}`, account.branch)
+/**
+ * A file from the home repository, else from a shared space's repository (M9-08: images in
+ * a shared space live there; members do not have them at home).
+ */
+export async function downloadRepoFile(account: Account, token: string, id: string): Promise<Uint8Array | null> {
+  const gh = new GitHubClient(token)
+  const home = await gh.getRaw(account.owner, account.repo, `files/${id}`, account.branch)
+  if (home) return home
+  for (const s of listSpaces(await openDoc('workspace'))) {
+    if (!s.repo?.includes('/')) continue
+    const [owner, repo] = s.repo.split('/', 2) as [string, string]
+    const branch = localStorage.getItem(`webnota:branch:${s.repo}`) || 'main'
+    const bytes = await gh.getRaw(owner, repo, `files/${id}`, branch).catch(() => null)
+    if (bytes) return bytes
+  }
+  return null
 }
 
 /**

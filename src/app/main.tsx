@@ -13,8 +13,16 @@ import { captureInstall } from '@/platform/install'
 import { applyUpdate, registerServiceWorker } from '@/platform/sw'
 import { loadInstall } from '@/features/install'
 import { applyTheme, trashAutoEmptyStore } from '@/core/store/prefs'
-import { navigate } from '@/core/store/router'
-import { connect, initUser, pendingTarget, startAutoSync, syncStore } from '@/core/sync/controller'
+import { currentRoute, navigate } from '@/core/store/router'
+import { spaceOfView } from '@/core/docs/route'
+import {
+  connect,
+  initUser,
+  pendingTarget,
+  setViewingSharedSpace,
+  startAutoSync,
+  syncStore,
+} from '@/core/sync/controller'
 import { loadSeed, preloadEditor } from '@/features/editor'
 import { addPage, autoEmptyTrash } from '@/features/page'
 import { startSearchIndexing } from '@/features/search'
@@ -95,6 +103,11 @@ async function boot() {
   } catch (e) {
     toast(e instanceof Error ? e.message : String(e), { tone: 'error' })
   }
+  // shared spaces are pulled more often while one of their pages is open (M9-07)
+  setViewingSharedSpace(() => {
+    const r = currentRoute()
+    return r.name === 'page' && spaceOfView(r.id) !== null
+  })
   startAutoSync()
   // MB-41: a new version waits until the next launch; offer it now without forcing a reload.
   // (M7-12: registering later, mid-use, made the offline download queue in front of lazy

@@ -11,12 +11,28 @@
  * - Rate limit (403/429 with reset/retry-after): nothing runs before the reset time.
  * - Final errors (expired login): no automatic retry.
  * - One sync at a time; requests during a sync run once afterwards.
+ * - Shared spaces (M9-07, `fast`): people work there together, so their edits push 1.5 s
+ *   after typing stops and at most 5 s after the first unsynced one, and are pulled every
+ *   5 s (FAST_PULL_INTERVAL_MS, by the controller). GitHub also caps content-creating
+ *   requests at ~500 an hour (a push is ~4), so the gap between fast pushes grows with the
+ *   pushes of the last hour (fastPushGap): quick while there is room, then normal again.
  */
 
 export const PUSH_DEBOUNCE_MS = 4_000
 export const PUSH_MAX_WAIT_MS = 60_000
 export const MIN_PUSH_GAP_MS = 8_000
 export const PULL_INTERVAL_MS = 20_000
+export const FAST_PUSH_DEBOUNCE_MS = 1_500
+export const FAST_PUSH_MAX_WAIT_MS = 5_000
+export const FAST_PULL_INTERVAL_MS = 5_000
+const HOUR = 3600_000
+
+/** Gap after a sync before the next fast push, from the pushes of the last hour (≤ ~110 an hour). */
+export function fastPushGap(pushesLastHour: number): number {
+  if (pushesLastHour < 30) return 3_000
+  if (pushesLastHour < 60) return 15_000
+  return 60_000
+}
 const BACKOFF_BASE_MS = 10_000
 const BACKOFF_MAX_MS = 5 * 60_000
 
@@ -26,8 +42,11 @@ export type SyncOutcome =
 
 export type SyncReason = 'manual' | 'interval' | 'hidden' | 'visible' | 'online' | 'start'
 
-export function pushDelay(now: number, firstDirtyAt: number): number {
-  return Math.max(0, Math.min(PUSH_DEBOUNCE_MS, firstDirtyAt + PUSH_MAX_WAIT_MS - now))
+export function pushDelay(now: number, firstDirtyAt: number, fast = false): number {
+  const [debounce, maxWait] = fast
+    ? [FAST_PUSH_DEBOUNCE_MS, FAST_PUSH_MAX_WAIT_MS]
+    : [PUSH_DEBOUNCE_MS, PUSH_MAX_WAIT_MS]
+  return Math.max(0, Math.min(debounce, firstDirtyAt + maxWait - now))
 }
 
 export function backoffDelay(failures: number): number {
@@ -56,6 +75,8 @@ export interface SchedulerState {
 export function createScheduler(deps: {
   sync: () => Promise<SyncOutcome>
   hasDirty: () => boolean
+  /** Unsynced edits are in a shared space: push sooner (M9-07). */
+  fast?: () => boolean
   now?: () => number
 }) {
   const now = deps.now ?? Date.now
@@ -67,7 +88,14 @@ export function createScheduler(deps: {
   let pushAt: number | null = null
   /** When the last sync finished: automatic pushes wait MIN_PUSH_GAP_MS after it. */
   let lastSyncAt = -Infinity
-  const nextPush = (t: number, first: number) => Math.max(t + pushDelay(t, first), lastSyncAt + MIN_PUSH_GAP_MS)
+  /** End times of syncs that had edits to push, for the hourly budget of fast pushes. */
+  let pushes: number[] = []
+  const nextPush = (t: number, first: number) => {
+    const fast = deps.fast?.() ?? false
+    pushes = pushes.filter((p) => p > t - HOUR)
+    const gap = fast ? fastPushGap(pushes.length) : MIN_PUSH_GAP_MS
+    return Math.max(t + pushDelay(t, first, fast), lastSyncAt + gap)
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
   let pending = false
@@ -94,6 +122,7 @@ export function createScheduler(deps: {
     timer = undefined
     pushAt = null
     running = true
+    const hadEdits = deps.hasDirty()
     let outcome: SyncOutcome
     try {
       outcome = await deps.sync()
@@ -103,6 +132,7 @@ export function createScheduler(deps: {
     running = false
     const t = now()
     lastSyncAt = t
+    if (hadEdits) pushes.push(t)
     if (outcome.ok) {
       failures = 0
       blockedUntil = 0

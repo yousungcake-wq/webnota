@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { failOnConsoleErrors, newPageFromSidebar, openApp, pickDocument, waitForNewPage } from './helpers'
 import { connectFake, FakeGithub, FakeServer } from './fakeGithub'
-
-const syncNow = (page: Page) => page.locator('.sidebar .sync-badge, .topbar .sync-badge').first().click()
+import { pasteOrDropImage } from './media'
 
 test('two accounts: invite → accept and add → both edit the shared page; personal pages stay private (M9-05, M9-13)', async ({
   browser,
@@ -37,6 +36,16 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   await owner.locator('.wn-editor').click()
   await owner.keyboard.type('owner-line')
   const repo = server.repo('tester/webnota-space-crew')!
+  // an image on a shared page goes to the space's repository only (M9-08)
+  await pasteOrDropImage(owner, 'paste')
+  await expect(owner.locator('.wn-editor img')).toBeVisible()
+  await expect.poll(() => repo.files().filter((f) => f.startsWith('files/')).length, { timeout: 20000 }).toBe(1)
+  expect(
+    server
+      .repo('tester/webnota-data')!
+      .files()
+      .filter((f) => f.startsWith('files/')),
+  ).toEqual([])
   await expect.poll(() => repo.files().filter((f) => f.startsWith('data/docs/')).length, { timeout: 20000 }).toBe(1)
   await crew.locator('.space-head').hover()
   await crew.locator('.space-head').getByRole('button', { name: '스페이스 설정' }).click()
@@ -65,20 +74,22 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   await expect(friendCrew.locator('.tree-row', { hasText: '회의록' })).toBeVisible({ timeout: 20000 })
   await friendCrew.locator('.tree-row', { hasText: '회의록' }).locator('.tree-link').click()
   await expect(friend.locator('.wn-editor')).toContainText('owner-line', { timeout: 20000 })
+  // the friend's device downloads it from the space's repository
+  await expect
+    .poll(() => friend.locator('.wn-editor img').evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 20000 })
+    .toBeGreaterThan(0)
 
-  // friend edits; owner gets it
+  // friend edits; owner gets it on its own within seconds (fast sync, M9-07: push 1.5 s
+  // after typing stops, pull every 5 s while a shared page is open) — no sync button
   await friend.locator('.wn-editor p').last().click()
   await friend.keyboard.press('End')
   await friend.keyboard.type(' friend-edit')
-  await expect
-    .poll(
-      async () => {
-        await syncNow(owner)
-        return owner.locator('.wn-editor').innerText()
-      },
-      { timeout: 30000, intervals: [1500] },
-    )
-    .toContain('friend-edit')
+  await expect(owner.locator('.wn-editor')).toContainText('friend-edit', { timeout: 15000 })
+  // and back
+  await owner.locator('.wn-editor p').last().click()
+  await owner.keyboard.press('End')
+  await owner.keyboard.type(' owner-reply')
+  await expect(friend.locator('.wn-editor')).toContainText('owner-reply', { timeout: 15000 })
 
   // personal pages stay private
   await expect(owner.locator('.sidebar')).not.toContainText('친구 개인 메모')

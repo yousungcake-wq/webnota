@@ -22,6 +22,17 @@ function walk(node: Y.XmlFragment | Y.XmlElement, out: Set<string>) {
   }
 }
 
+/**
+ * File ids referenced by a doc, by its name inside its repository (`workspace` = the
+ * workspace or a shared space's `space` doc): icons, page bodies, row pages, row shards.
+ */
+export function fileRefsByName(name: string, doc: Y.Doc, out = new Set<string>()): Set<string> {
+  if (name === 'workspace') return fileRefsInWorkspace(doc, out)
+  if (name.startsWith('dbr/')) return fileRefsInRows(doc, out)
+  if (name.startsWith('doc/') || name.startsWith('row/')) return fileRefsInDoc(doc, out)
+  return out
+}
+
 /** File ids referenced by a page document (`doc/<id>`). */
 export function fileRefsInDoc(doc: Y.Doc, out = new Set<string>()): Set<string> {
   walk(doc.getXmlFragment('default'), out)

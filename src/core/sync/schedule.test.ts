@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { backoffDelay, createScheduler, pushDelay, retryAfter, type SyncOutcome } from './schedule'
+import { backoffDelay, createScheduler, fastPushGap, pushDelay, retryAfter, type SyncOutcome } from './schedule'
 
 const S = 1000
 
@@ -90,6 +90,33 @@ describe('scheduler', () => {
     }
     expect(calls).toBe(2) // at ~60 s and ~120 s
     s.dispose()
+  })
+
+  it('shared spaces (M9-07): push 1.5 s after typing stops, every ~5 s while typing', async () => {
+    const s = createScheduler({ sync, hasDirty: () => dirty, fast: () => true })
+    dirty = true
+    s.edited()
+    await flush(1.5 * S)
+    expect(calls).toBe(1)
+    // continuous typing: pushes keep coming at the 5 s cap (3 s gap is shorter)
+    for (let t = 0; t < 20; t += 0.5) {
+      s.edited()
+      await flush(0.5 * S)
+    }
+    expect(calls).toBeGreaterThanOrEqual(4)
+    expect(calls).toBeLessThanOrEqual(6)
+    s.dispose()
+  })
+
+  it('fast pushes slow down as the hourly budget of GitHub content requests fills', () => {
+    expect(fastPushGap(0)).toBe(3 * S)
+    expect(fastPushGap(29)).toBe(3 * S)
+    expect(fastPushGap(30)).toBe(15 * S)
+    expect(fastPushGap(60)).toBe(60 * S)
+    // an hour of non-stop typing: 30 pushes at the 5 s cap, 30 at 15 s, then one a minute —
+    // with ~4 content requests per push that stays under GitHub's ~500 an hour
+    const rest = 3600 - 30 * 5 - 30 * 15
+    expect((60 + rest / 60) * 4).toBeLessThan(500)
   })
 
   it('backs off after failures and resets after a success', async () => {

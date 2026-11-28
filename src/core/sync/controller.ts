@@ -7,7 +7,7 @@ import { databaseDocNames } from '../model/database/shard'
 import { createStore } from '../store/createStore'
 import { isReadOnly } from '../schema/gate'
 import { electLeader } from './leader'
-import { createScheduler, PULL_INTERVAL_MS, type SyncOutcome, type SyncReason } from './schedule'
+import { createScheduler, FAST_PULL_INTERVAL_MS, PULL_INTERVAL_MS, type SyncOutcome, type SyncReason } from './schedule'
 
 export type SyncStatus = 'disconnected' | 'idle' | 'pending' | 'syncing' | 'offline' | 'error'
 
@@ -136,7 +136,20 @@ export function disconnect() {
   set({ account: null, status: 'disconnected', error: null, lastSyncedAt: null })
 }
 
-const scheduler = createScheduler({ sync: runSync, hasDirty: () => Object.keys(getDirty()).length > 0 })
+/** Unsynced edits in a shared space (local names `sp:<space>:…`): people may be working there together (M9-07). */
+const sharedDirty = () => Object.keys(getDirty()).some((n) => n.startsWith('sp:'))
+
+const scheduler = createScheduler({
+  sync: runSync,
+  hasDirty: () => Object.keys(getDirty()).length > 0,
+  fast: sharedDirty,
+})
+
+/** The open page is in a shared space: pull every 5 s instead of 20 s (M9-07). Set by the app (knows the route). */
+let viewingSharedSpace = () => false
+export function setViewingSharedSpace(check: () => boolean) {
+  viewingSharedSpace = check
+}
 
 /**
  * Only the leader tab syncs (SY-02e); other tabs forward their requests to it. Edits made
@@ -191,9 +204,14 @@ export function startAutoSync() {
     if (election?.isLeader()) scheduler.edited()
   })
 
+  let lastPull = Date.now()
   setInterval(() => {
-    if (syncStore.get().account && document.visibilityState === 'visible') requestSync('interval')
-  }, PULL_INTERVAL_MS)
+    if (!syncStore.get().account || document.visibilityState !== 'visible') return
+    const every = viewingSharedSpace() ? FAST_PULL_INTERVAL_MS : PULL_INTERVAL_MS
+    if (Date.now() - lastPull < every - 500) return
+    lastPull = Date.now()
+    requestSync('interval')
+  }, FAST_PULL_INTERVAL_MS)
 
   document.addEventListener('visibilitychange', () => {
     if (!syncStore.get().account) return
