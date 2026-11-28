@@ -138,6 +138,7 @@ export const ko = {
   'mention.date': '날짜',
   'mention.menu': '멘션',
   'mention.pages': '페이지',
+  'mention.people': '사람',
   'mention.dates': '날짜',
   'subPage.restore': '휴지통에서 복원',
   'table.menu': '표 메뉴',

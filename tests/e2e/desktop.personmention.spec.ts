@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test'
+import { failOnConsoleErrors, openApp, pickDocument, reload, waitForNewPage } from './helpers'
+import { connectFake, FakeGithub } from './fakeGithub'
+
+test('@ offers the shared space members; a person mention stays after reload (M9-16, ED-I09)', async ({ page }) => {
+  test.setTimeout(90_000)
+  const check = failOnConsoleErrors(page, [/status of 404/])
+  const gh = new FakeGithub()
+  await gh.install(page)
+  await openApp(page)
+  await connectFake(page)
+  await page.goto('/')
+  await page.locator('.sidebar .space-head').first().hover()
+  await page.locator('.sidebar .space-head').first().getByRole('button', { name: '스페이스 설정' }).click()
+  await page.getByRole('menuitem', { name: '새 스페이스' }).click()
+  const create = page.getByRole('dialog', { name: '새 스페이스' })
+  await create.getByLabel('이름').fill('Crew')
+  await create.getByRole('switch', { name: '공유 스페이스' }).click()
+  await create.getByRole('button', { name: '만들기' }).click()
+  await expect(page.locator('.sidebar .space-section', { hasText: 'Crew' })).toBeVisible()
+  gh.server.repo('tester/webnota-space-crew')!.collaborators.set('friend', 'push')
+
+  // the members panel remembers who is in the space
+  const crew = page.locator('.sidebar .space-section', { hasText: 'Crew' })
+  await crew.locator('.space-head').hover()
+  await crew.locator('.space-head').getByRole('button', { name: '스페이스 설정' }).click()
+  await page.getByRole('menuitem', { name: '스페이스 설정' }).click()
+  await expect(page.locator('[data-space-members]')).toContainText('@friend')
+  await page.keyboard.press('Escape')
+
+  await crew.locator('[data-new-page]').click()
+  await pickDocument(page)
+  await waitForNewPage(page)
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('ask @fr')
+  const menu = page.locator('.mention-menu')
+  await expect(menu).toContainText('사람')
+  await expect(menu.getByRole('option').first()).toContainText('@friend')
+  await page.keyboard.press('Enter')
+  const chip = page.locator('.wn-editor .mention[data-kind="person"]')
+  await expect(chip).toHaveText('@friend')
+  await reload(page)
+  await expect(page.locator('.wn-editor .mention[data-kind="person"]')).toHaveText('@friend')
+  // not offered in a personal page (nobody else there)
+  check()
+})

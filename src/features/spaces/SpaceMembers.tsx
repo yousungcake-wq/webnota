@@ -5,6 +5,7 @@ import { loadShareMessages, sh } from './i18n'
 import { useSync } from '@/core/store/sync'
 import { Button, confirmDialog, Input, toast } from '@/ui'
 import { COUNT_KEY } from './memberCount'
+import { rememberMembers } from '@/core/store/members'
 import { InviteLinks } from './InviteLinks'
 
 type Role = 'admin' | 'push' | 'pull'
@@ -63,6 +64,10 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
         setMembers(list)
         setInvites(pending)
         setError(null)
+        rememberMembers(
+          spaceId,
+          list.map((m) => m.login),
+        )
         try {
           localStorage.setItem(COUNT_KEY(spaceId), String(list.length))
         } catch {

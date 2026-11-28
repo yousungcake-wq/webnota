@@ -134,6 +134,7 @@ export const en: Record<MessageKey, string> = {
   'mention.date': 'Date',
   'mention.menu': 'Mention',
   'mention.pages': 'Pages',
+  'mention.people': 'People',
   'mention.dates': 'Dates',
   'subPage.restore': 'Restore from trash',
   'table.menu': 'Table menu',

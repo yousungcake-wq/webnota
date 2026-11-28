@@ -890,6 +890,11 @@
 .wn-editor .mention-date {
   color: var(--text-2);
 }
+/* person mention (M9-16) */
+.wn-editor .mention-person {
+  color: var(--accent);
+  font-weight: 500;
+}
 .mention-date-picker {
   display: flex;
   flex-direction: column;

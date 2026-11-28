@@ -97,6 +97,9 @@ MARKS_AT_VERSION[25] = MARKS_AT_VERSION[24]
 // v26 (M9-00): shared spaces — no editor change.
 NODES_AT_VERSION[26] = NODES_AT_VERSION[25]
 MARKS_AT_VERSION[26] = MARKS_AT_VERSION[25]
+// v27 (M9-16): person mentions — a `login` attribute on `mention`, no new type.
+NODES_AT_VERSION[27] = NODES_AT_VERSION[26]
+MARKS_AT_VERSION[27] = MARKS_AT_VERSION[26]
 
 describe('editor schema vs schemaVersion', () => {
   const schema = docSchema()

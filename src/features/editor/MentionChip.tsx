@@ -27,6 +27,10 @@ export function MentionChip({ node, updateAttributes, editor, selected }: ReactN
     <NodeViewWrapper as="span" className={`mention${selected ? ' is-selected' : ''}`} data-kind={attrs.kind}>
       {attrs.kind === 'date' ? (
         <DateChip date={attrs.date} editable={editor.isEditable} onChange={(date) => updateAttributes({ date })} />
+      ) : attrs.kind === 'person' ? (
+        <span className="mention-person" title={attrs.login ? `@${attrs.login}` : ''}>
+          @{attrs.login}
+        </span>
       ) : (
         <PageChip id={attrs.viewId} />
       )}

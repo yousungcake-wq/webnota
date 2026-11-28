@@ -51,7 +51,7 @@ AppFlowy `plugins/document/presentation/editor_plugins/*`를 기준으로 합니
 | ED-I06 | 인라인 수식 | `inlineMath` | P1 | ✅ M3-07 (schema v17). `$x^2$` 입력 시 변환(내용이 공백으로 시작·끝나면 변환 안 함 → "$5 와 $10"은 글자 그대로), `/인라인 수식`(선택한 글자가 LaTeX가 됨), Enter로 완료. 일반 텍스트 복사 시 `$…$` |
 | ED-I07 | 이모지 `:smile` | 이모지 제안 | P1 | ✅ M2-09. 한·영 이름 검색, 데이터는 지연 로드 |
 | ED-I08 | 위첨자, 아래첨자 | 마크 | P2 | ✅ M2-09 (schema v7). ⌘. / ⌘, + 서식 버블. 폰은 M2-19 `Aa` 패널 |
-| ED-I09 | 사람 멘션 `@login` (공유 워크스페이스) | `mention` (kind=person) | P2 | M9 |
+| ED-I09 | 사람 멘션 `@login` (공유 스페이스) — ✅ M9-16: 공유 스페이스 페이지에서 `@` 메뉴 맨 위 "사람"(그 스페이스 멤버, 나 제외; 멤버 패널·동기화가 기기에 기억 — 약 1시간마다 갱신), `@login` 칩, schema v27 | `mention` (kind=person, `login`) | P2 | M9 |
 
 ## 4. 블록 수준 기능
 

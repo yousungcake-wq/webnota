@@ -51,3 +51,25 @@ describe('mentionItems', () => {
     expect(keys({ dates: false }).every((k) => k.startsWith('p:'))).toBe(true)
   })
 })
+
+describe('person mentions (M9-16)', () => {
+  const base = { views: [], recent: [], today: '2026-11-28', dates: true }
+  it('offers members of the shared space first, filtered by the query', () => {
+    const items = mentionItems({ ...base, query: 'fr', people: ['friend', 'carol', 'fred'] })
+    expect(items.filter((i) => i.kind === 'person').map((i) => (i as { login: string }).login)).toEqual([
+      'friend',
+      'fred',
+    ])
+    expect(items[0]!.kind).toBe('person')
+  })
+  it('no query: up to three people, then pages and dates', () => {
+    const items = mentionItems({ ...base, query: '', people: ['a', 'b', 'c', 'd'] })
+    expect(items.filter((i) => i.kind === 'person')).toHaveLength(3)
+    expect(items.some((i) => i.kind === 'date')).toBe(true)
+  })
+  it('[[ (pages only) never offers people', () => {
+    expect(mentionItems({ ...base, dates: false, query: '', people: ['a'] }).some((i) => i.kind === 'person')).toBe(
+      false,
+    )
+  })
+})

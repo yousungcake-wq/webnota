@@ -16,6 +16,7 @@ import { fileRefsByName, orphanFiles, orphanRowBodies } from '../files/refs'
 import { getFile } from '../files/db'
 import { listSpaces } from '../model/views'
 import { readSpaceDocMeta } from '../model/space'
+import { knownMembers, rememberMembers } from '../store/members'
 import * as Y from 'yjs'
 import { FILES_DIRTY, type PendingFile } from './engine'
 import type { SyncOutcome } from './schedule'
@@ -236,6 +237,15 @@ export async function runSession(account: Account, token: string): Promise<SyncO
         if (r.pulled > 0) {
           const who = await recentAuthors(gh, t, account.login).catch(() => null)
           if (who) collabWho[t.spaceId!] = who
+        }
+        // the members' logins for person mentions (M9-16), about once an hour
+        if (Date.now() - knownMembers(t.spaceId!).at > 3600_000) {
+          const list = await gh.listCollaborators(t.owner, t.repo).catch(() => null)
+          if (list)
+            rememberMembers(
+              t.spaceId!,
+              list.map((c) => c.login),
+            )
         }
         result.pulled += r.pulled
         result.pushed += r.pushed

@@ -6,6 +6,7 @@ import { addDays, parseDateQuery } from './dates'
 export type MentionItem =
   | { kind: 'page'; key: string; viewId: string; title: string; icon: IconValue | null }
   | { kind: 'date'; key: string; date: string }
+  | { kind: 'person'; key: string; login: string }
 
 export interface MentionQuery {
   query: string
@@ -17,6 +18,8 @@ export interface MentionQuery {
   words?: Record<string, number>
   /** `[[` offers pages only. */
   dates: boolean
+  /** Members of the page's shared space (M9-16), offered as person mentions. */
+  people?: string[]
   limit?: number
 }
 
@@ -44,15 +47,21 @@ export function mentionItems(q: MentionQuery): MentionItem[] {
     .slice(0, q.limit ?? 8)
     .map(({ v }): MentionItem => ({ kind: 'page', key: `p:${v.id}`, viewId: v.id, title: v.title, icon: v.icon }))
   if (!q.dates) return pages
+  // people first when the query names one (or 3 of them with no query)
+  const people = (q.people ?? [])
+    .filter((login) => !query || login.toLowerCase().includes(query.replace(/^@/, '')))
+    .slice(0, query ? 5 : 3)
+    .map((login): MentionItem => ({ kind: 'person', key: `u:${login}`, login }))
+  const withPeople = (rest: MentionItem[]) => [...people, ...rest]
   const typed = parseDateQuery(q.query, q.today, q.words)
-  if (typed) return [{ kind: 'date', key: `d:${typed}`, date: typed }, ...pages]
+  if (typed) return withPeople([{ kind: 'date', key: `d:${typed}`, date: typed }, ...pages])
   if (!query) {
     const dates: MentionItem[] = [q.today, addDays(q.today, 1)].map((date) => ({
       kind: 'date',
       key: `d:${date}`,
       date,
     }))
-    return [...pages.slice(0, 5), ...dates]
+    return withPeople([...pages.slice(0, 5), ...dates])
   }
-  return pages
+  return withPeople(pages)
 }

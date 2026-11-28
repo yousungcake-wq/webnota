@@ -2,12 +2,16 @@ import { Extension, type Editor, type Range } from '@tiptap/core'
 import { PluginKey } from '@tiptap/pm/state'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 import Suggestion from '@tiptap/suggestion'
-import { CalendarDays } from 'lucide-react'
+import { AtSign, CalendarDays } from 'lucide-react'
 import { forwardRef, Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { allViews, viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import { getView } from '@/core/model/views'
 import { recentStore } from '@/core/store/prefs'
+import { currentRoute } from '@/core/store/router'
+import { spaceOfView } from '@/core/docs/route'
+import { knownMembers } from '@/core/store/members'
+import { syncStore } from '@/core/sync/controller'
 import { ViewIcon } from '@/features/page'
 import { hidingListRenderer, listKeys, type ListHandle, type ListProps } from './suggestRender'
 import { isoDate } from './mention/dates'
@@ -34,7 +38,9 @@ const MentionList = forwardRef<ListHandle, ListProps<MentionItem>>(function Ment
           <Fragment key={item.key}>
             {heading && (
               <div className="slash-heading" role="presentation">
-                {t(item.kind === 'page' ? 'mention.pages' : 'mention.dates')}
+                {t(
+                  item.kind === 'page' ? 'mention.pages' : item.kind === 'person' ? 'mention.people' : 'mention.dates',
+                )}
               </div>
             )}
             <button
@@ -48,11 +54,21 @@ const MentionList = forwardRef<ListHandle, ListProps<MentionItem>>(function Ment
               onClick={() => command(item)}
             >
               <span className="slash-icon">
-                {item.kind === 'page' ? <ViewIcon icon={item.icon} size={18} /> : <CalendarDays size={18} />}
+                {item.kind === 'page' ? (
+                  <ViewIcon icon={item.icon} size={18} />
+                ) : item.kind === 'person' ? (
+                  <AtSign size={18} />
+                ) : (
+                  <CalendarDays size={18} />
+                )}
               </span>
               <span className="slash-text">
                 <span className="slash-title">
-                  {item.kind === 'page' ? item.title.trim() || t('common.untitled') : dateLabel(item.date)}
+                  {item.kind === 'page'
+                    ? item.title.trim() || t('common.untitled')
+                    : item.kind === 'person'
+                      ? `@${item.login}`
+                      : dateLabel(item.date)}
                 </span>
                 {item.kind === 'date' && <span className="slash-hint">{item.date}</span>}
               </span>
@@ -63,6 +79,15 @@ const MentionList = forwardRef<ListHandle, ListProps<MentionItem>>(function Ment
     </div>
   )
 })
+
+/** Members of the open page's shared space, but not me (M9-16). */
+function peopleHere(): string[] {
+  const r = currentRoute()
+  const space = r.name === 'page' ? spaceOfView(r.id) : null
+  if (!space) return []
+  const me = syncStore.get().account?.login
+  return knownMembers(space).logins.filter((l) => l !== me)
+}
 
 function relativeWords(): Record<string, number> {
   return { [t('mention.today')]: 0, [t('mention.tomorrow')]: 1, [t('mention.yesterday')]: -1 }
@@ -82,10 +107,15 @@ function suggestion(char: string, key: string, dates: boolean) {
         today: isoDate(new Date()),
         words: relativeWords(),
         dates,
+        people: dates ? peopleHere() : [],
       }),
     command: ({ editor, range, props }: { editor: Editor; range: Range; props: MentionItem }) => {
       const attrs: Partial<MentionAttrs> =
-        props.kind === 'page' ? { kind: 'page', viewId: props.viewId } : { kind: 'date', date: props.date }
+        props.kind === 'page'
+          ? { kind: 'page', viewId: props.viewId }
+          : props.kind === 'person'
+            ? { kind: 'person', login: props.login }
+            : { kind: 'date', date: props.date }
       editor
         .chain()
         .focus()
@@ -121,6 +151,8 @@ export const MentionWithView = Mention.extend({
 // Copy / plain-text export use the current title or date label.
 setMentionLabeler((a) => {
   if (a.kind === 'date') return dateLabel(a.date)
+  if (a.kind === 'person') return a.login ?? ''
+
   const v = a.viewId ? getView(viewDoc(a.viewId), a.viewId) : null
   return v ? v.title.trim() || t('common.untitled') : t('mention.missing')
 })
