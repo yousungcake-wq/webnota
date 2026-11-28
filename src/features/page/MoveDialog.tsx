@@ -2,7 +2,8 @@ import { spaceOfView } from '@/core/docs/route'
 import { hangulIncludes } from '@/core/text/hangul'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { ws, viewDoc } from '@/core/docs/workspace'
+import { allViews, ws, viewDoc } from '@/core/docs/workspace'
+import { sharedDoc } from '@/core/docs/sharedSpaces'
 import { t } from '@/core/i18n'
 import {
   descendantsOf,
@@ -14,8 +15,8 @@ import {
   type ViewMeta,
 } from '@/core/model/views'
 import { setCurrentSpace, toggleExpanded } from '@/core/store/prefs'
-import { Dialog, toast } from '@/ui'
-import { SpaceBadge } from '@/features/spaces'
+import { confirmDialog, Dialog, toast } from '@/ui'
+import { isSpaceReadOnly, loadShareMessages, sh, SpaceBadge } from '@/features/spaces'
 import { displayTitle } from './titles'
 import { ViewIcon } from './ViewIcon'
 
@@ -29,20 +30,24 @@ interface Target {
   disabled: boolean
 }
 
+/** Moving between a view's repository and the target's is a copy (shared spaces have their own). */
+const crossesRepositories = (viewId: string, target: { spaceId: string; parentId: string | null }) =>
+  spaceOfView(viewId) !==
+  (target.parentId ? spaceOfView(target.parentId) : sharedDoc(target.spaceId) ? target.spaceId : null)
+
 /** "Move to" picker (WS-12): every space and page, searchable; the view itself and its subtree are excluded. */
 export function MoveDialog({ view, onClose }: { view: ViewMeta; onClose: () => void }) {
   const [q, setQ] = useState('')
   const targets = useMemo(() => {
-    // within the view's own document: home spaces, or its one shared space — moving
-    // between repositories is a copy (M9-06)
-    const doc = viewDoc(view.id)
-    const own = spaceOfView(view.id)
-    const all = listViews(doc)
+    // every space: home spaces and shared ones (their own repositories — moving there is a
+    // copy, M9-08); read-only shared spaces cannot take pages
+    const all = allViews()
     const byId = new Map(all.map((v) => [v.id, v]))
     const alive = all.filter((v) => isAlive(byId, v.id))
     const blocked = new Set([view.id, ...descendantsOf(all, view.id)])
     const out: Target[] = []
-    for (const space of visibleSpaces(listSpaces(ws())).filter((s) => (own ? s.id === own : !s.repo))) {
+    for (const space of visibleSpaces(listSpaces(ws())).filter((s) => !s.repo || !isSpaceReadOnly(s.id))) {
+      if (space.repo && !sharedDoc(space.id)) continue // not loaded (yet)
       out.push({
         key: `s:${space.id}`,
         spaceId: space.id,
@@ -73,6 +78,7 @@ export function MoveDialog({ view, onClose }: { view: ViewMeta; onClose: () => v
   const shown = q.trim() ? targets.filter((x) => hangulIncludes(x.label, q)) : targets
 
   const pick = (target: Target) => {
+    if (crossesRepositories(view.id, target)) return void moveAcross(target)
     const doc = viewDoc(view.id)
     const siblings = listViews(doc).filter(
       (v) => !v.deletedAt && v.id !== view.id && v.spaceId === target.spaceId && v.parentId === target.parentId,
@@ -82,6 +88,30 @@ export function MoveDialog({ view, onClose }: { view: ViewMeta; onClose: () => v
     if (target.spaceId !== view.spaceId) setCurrentSpace(target.spaceId)
     toast(t('page.moved', { title: displayTitle(view.title), target: target.label }))
     onClose()
+  }
+
+  /** To another repository (sharing, or taking a page out of a shared space): a confirmed copy (M9-08). */
+  const moveAcross = async (target: Target) => {
+    await loadShareMessages()
+    const to = spaces.find((s) => s.id === target.spaceId)
+    const params = { title: displayTitle(view.title), space: to?.name ?? target.label }
+    const ok = await confirmDialog({
+      title: sh('move.title'),
+      message: sh(to?.repo ? 'move.toShared' : 'move.toPrivate', params),
+      confirmLabel: sh('move.confirm'),
+    })
+    if (!ok) return
+    onClose()
+    try {
+      const { transferView } = await import('@/core/docs/transfer')
+      await transferView(view.id, { spaceId: target.spaceId, parentId: target.parentId })
+      if (target.parentId) toggleExpanded(target.parentId, true)
+      setCurrentSpace(target.spaceId)
+      toast(sh('move.done', params))
+    } catch (e) {
+      const code = e instanceof Error ? e.message : String(e)
+      toast(code === 'files-unavailable' ? sh('move.filesUnavailable') : sh('move.failed', { error: code }))
+    }
   }
 
   return (

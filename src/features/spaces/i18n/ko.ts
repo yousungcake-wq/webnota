@@ -37,5 +37,14 @@ export const ko = {
     '@{login}님을 이 공유 스페이스에서 내보낼까요? 저장소 협업자에서 빠지며, 그 사람 기기의 사본은 읽기 전용이 됩니다.',
   'space.personalRepoNote':
     '개인 계정 저장소라 초대한 사람은 모두 편집할 수 있는 멤버입니다(읽기 전용 게스트는 조직 저장소에서만).',
+  'move.title': '다른 스페이스로 옮기기',
+  'move.toShared':
+    '‘{title}’을(를) 공유 스페이스 ‘{space}’로 옮깁니다. 그 스페이스 멤버 모두가 보고 편집할 수 있습니다. 하위 페이지·데이터베이스·첨부 파일도 함께 옮겨집니다.',
+  'move.toPrivate':
+    '‘{title}’을(를) ‘{space}’로 옮깁니다. 지금 스페이스의 다른 멤버는 더 이상 볼 수 없습니다. 하위 페이지·데이터베이스·첨부 파일도 함께 옮겨집니다.',
+  'move.confirm': '옮기기',
+  'move.done': '‘{title}’을(를) ‘{space}’로 옮겼습니다',
+  'move.filesUnavailable': '첨부 파일을 받을 수 없어 옮기지 못했습니다. 인터넷 연결을 확인해 주세요',
+  'move.failed': '옮기지 못했습니다: {error}',
 }
 export type ShareKey = keyof typeof ko

@@ -62,7 +62,10 @@ export function PageView({
   useEdgeBack(phone, goBack)
   usePrintLight()
   const [loaded, setLoaded] = useState<{ id: string; doc: Y.Doc } | null>(null)
-  const doc = loaded?.id === id ? loaded.doc : null
+  // the page's doc name follows its space: a page moved to another repository (M9-08)
+  // switches to its copy there
+  const docName = pageDocName(id)
+  const doc = loaded?.id === docName ? loaded.doc : null
   const editorRef = useRef<TEditor | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const onReady = useCallback(
@@ -83,13 +86,13 @@ export function PageView({
   useEffect(() => {
     if (isDb) return // a database keeps its data in db/<id> (spec/02 §4), not a page doc
     let alive = true
-    const release = retainDoc(pageDocName(id)) // keep it loaded while visible (SY-01 LRU)
-    void openDoc(pageDocName(id)).then((d) => alive && setLoaded({ id, doc: d }))
+    const release = retainDoc(docName) // keep it loaded while visible (SY-01 LRU)
+    void openDoc(docName).then((d) => alive && setLoaded({ id: docName, doc: d }))
     return () => {
       alive = false
       release()
     }
-  }, [id, isDb])
+  }, [docName, isDb])
 
   const inTrash = page ? trashedSelfOrAncestor(pages, page) : false
   const parentId = page?.parentId ?? null
@@ -219,7 +222,7 @@ export function PageView({
         {/* Keyed by page so the whole subtree (editor DOM managed by ProseMirror included) is replaced in one piece. */}
         <div
           className={`page-body${style.fullWidth || isDb ? ' is-full' : ''}`}
-          key={id}
+          key={docName}
           data-font={style.font}
           data-size={style.fontSize}
           data-line={style.lineHeight}

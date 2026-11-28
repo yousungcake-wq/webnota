@@ -625,3 +625,71 @@ export function referencedDatabaseIds(doc: Y.Doc): Set<string> {
   })
   return out
 }
+
+// ---------- moving a view tree to another document (M9-08, SH-00) ----------
+
+export interface ViewRecord {
+  id: string
+  fields: Record<string, unknown>
+}
+
+/** Every view id of `doc`, inline (embedded) and trashed ones included. */
+export function allViewIds(doc: Y.Doc): string[] {
+  return [...viewsOf(doc).keys()]
+}
+
+/** `id` and every view under it — inline database views and trashed views included. */
+export function subtreeIds(doc: Y.Doc, id: string): string[] {
+  const children = new Map<string, string[]>()
+  viewsOf(doc).forEach((m, vid) => {
+    const p = m.get('parentId')
+    if (typeof p === 'string') children.set(p, [...(children.get(p) ?? []), vid])
+  })
+  if (!viewsOf(doc).has(id)) return []
+  const out: string[] = []
+  const walk = (v: string) => {
+    if (out.includes(v)) return // cycle
+    out.push(v)
+    for (const c of children.get(v) ?? []) walk(c)
+  }
+  walk(id)
+  return out
+}
+
+/** Plain copies of the view records of `id`'s tree (for `importSubtree` in another document). */
+export function exportSubtree(doc: Y.Doc, id: string): ViewRecord[] {
+  return subtreeIds(doc, id).map((vid) => ({ id: vid, fields: viewsOf(doc).get(vid)!.toJSON() }))
+}
+
+/**
+ * Writes a tree exported from another document: the root goes at the end of `parentId`
+ * (a view of this document) or of `spaceId`; the rest keep their places under it.
+ */
+export function importSubtree(doc: Y.Doc, records: ViewRecord[], to: { parentId: string | null; spaceId?: string }) {
+  assertWritable()
+  const [root] = records
+  if (!root) return
+  const parent = to.parentId ?? to.spaceId ?? rootSpaceId(doc)
+  doc.transact(() => {
+    for (const r of records) {
+      const m = new Y.Map<unknown>()
+      for (const [k, v] of Object.entries(r.fields)) m.set(k, v)
+      if (r.id === root.id) {
+        m.set('parentId', parent)
+        m.set('order', keyAfter(doc, parent))
+        m.set('updatedAt', Date.now())
+        m.set('updatedBy', currentUser)
+      }
+      viewsOf(doc).set(r.id, m)
+    }
+  })
+}
+
+/**
+ * Removes view records after they moved to another document — their content docs are not
+ * touched, and favorites stay (they are personal, kept at home by id, and the id moves along).
+ */
+export function removeViewRecords(doc: Y.Doc, ids: string[]) {
+  assertWritable()
+  doc.transact(() => ids.forEach((id) => viewsOf(doc).delete(id)))
+}

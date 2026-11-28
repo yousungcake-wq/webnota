@@ -38,4 +38,13 @@ export const en: Record<ShareKey, string> = {
     'Remove @{login} from this shared space? They stop being a repository collaborator, and the copy on their devices turns read-only.',
   'space.personalRepoNote':
     'A personal account repository: everyone you invite is a member who can edit (read-only guests only in organisation repositories).',
+  'move.title': 'Move to another space',
+  'move.toShared':
+    'Move “{title}” to the shared space “{space}”. Every member of that space can see and edit it. Subpages, databases and attachments move along.',
+  'move.toPrivate':
+    'Move “{title}” to “{space}”. The other members of its current space will no longer see it. Subpages, databases and attachments move along.',
+  'move.confirm': 'Move',
+  'move.done': 'Moved “{title}” to “{space}”',
+  'move.filesUnavailable': 'Could not fetch the attachments, so nothing was moved. Check your connection',
+  'move.failed': 'Could not move: {error}',
 }

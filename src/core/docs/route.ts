@@ -9,8 +9,31 @@ import { spaceDocName } from './spaceDocs'
 const viewSpace = new Map<string, string>()
 const dbSpace = new Map<string, string>()
 
-export const spaceOfView = (viewId: string): string | null => viewSpace.get(viewId) ?? null
-export const spaceOfDb = (dbId: string): string | null => dbSpace.get(dbId) ?? null
+/**
+ * Views and databases being moved to another space (M9-08): until the copy is pushed both
+ * places hold them; they already belong to the target (edits go there, the sidebar shows
+ * them there once).
+ */
+const moving = new Map<string, string | null>()
+const movingDbs = new Map<string, string | null>()
+
+export const spaceOfView = (viewId: string): string | null =>
+  moving.has(viewId) ? moving.get(viewId)! : (viewSpace.get(viewId) ?? null)
+export const spaceOfDb = (dbId: string): string | null =>
+  movingDbs.has(dbId) ? movingDbs.get(dbId)! : (dbSpace.get(dbId) ?? null)
+
+/** A view whose record in the document of `docSpace` (null = home) is the old copy of a move. */
+export const movedAway = (viewId: string, docSpace: string | null) =>
+  moving.has(viewId) && moving.get(viewId) !== docSpace
+
+export function setMoving(viewIds: string[], dbIds: string[], to: string | null) {
+  viewIds.forEach((id) => moving.set(id, to))
+  dbIds.forEach((id) => movingDbs.set(id, to))
+}
+export function clearMoving(viewIds: string[], dbIds: string[]) {
+  viewIds.forEach((id) => moving.delete(id))
+  dbIds.forEach((id) => movingDbs.delete(id))
+}
 
 /** Replaces one shared space's entries (its views and the databases they show). */
 export function indexSpace(spaceId: string, viewIds: Iterable<string>, dbIds: Iterable<string>) {

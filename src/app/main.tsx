@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { completeLoginFromUrl, getToken } from '@/core/auth/auth'
 import { getLang, initI18n, t } from '@/core/i18n'
 import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
-import { currentWorkspaceId } from '@/core/docs/slots'
+import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
@@ -50,6 +50,8 @@ async function boot() {
   })
   // shared spaces' view trees, before anything lists or opens views (M9-03)
   await attachSharedSpaces(wsDoc)
+  // a page move to another space interrupted before its copy was pushed (M9-08)
+  if (localStorage.getItem(wsKey('transfers'))) void import('@/core/docs/transfer').then((m) => m.resumeTransfers())
   configureUi({
     ok: t('common.ok'),
     cancel: t('common.cancel'),

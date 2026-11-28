@@ -1,8 +1,15 @@
 import type * as Y from 'yjs'
 import { spaceViews } from '../model/space'
-import { listFavoriteIds, listSpaces, listViews, type ViewMeta } from '../model/views'
+import {
+  allViewIds,
+  listFavoriteIds,
+  listSpaces,
+  listViews,
+  referencedDatabaseIds,
+  type ViewMeta,
+} from '../model/views'
 import { openDoc, retainDoc } from './registry'
-import { indexSpace } from './route'
+import { indexSpace, movedAway } from './route'
 import { SPACE_DOC, spaceDocName } from './spaceDocs'
 
 /**
@@ -32,13 +39,9 @@ export function onViewsChange(fn: () => void) {
   }
 }
 
+/** Inline (embedded) database views and their databases count too: their docs live in the space. */
 function reindex(spaceId: string, doc: Y.Doc) {
-  const views = spaceViews(doc)
-  indexSpace(
-    spaceId,
-    views.map((v) => v.id),
-    views.map((v) => v.databaseId).filter((x): x is string => !!x),
-  )
+  indexSpace(spaceId, allViewIds(doc), referencedDatabaseIds(doc))
 }
 
 async function attach(spaceId: string) {
@@ -89,12 +92,13 @@ export async function attachSharedSpaces(workspace: Y.Doc) {
 
 /** Every view: the home workspace's and every shared space's. */
 export function allViews(): ViewMeta[] {
-  const out = home ? listViews(home) : []
+  const out = home ? listViews(home).filter((v) => !movedAway(v.id, null)) : []
   if (!docs.size) return out
   // favorites are personal and kept at home, also for shared spaces' views
   const favs = new Set(home ? listFavoriteIds(home) : [])
-  for (const { doc } of docs.values())
-    for (const v of spaceViews(doc)) out.push(v.favorite === favs.has(v.id) ? v : { ...v, favorite: favs.has(v.id) })
+  for (const [spaceId, { doc }] of docs)
+    for (const v of spaceViews(doc))
+      if (!movedAway(v.id, spaceId)) out.push(v.favorite === favs.has(v.id) ? v : { ...v, favorite: favs.has(v.id) })
   return out
 }
 

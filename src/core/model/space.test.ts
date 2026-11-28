@@ -47,3 +47,55 @@ describe('shared spaces (M9-00)', () => {
     expect(spaceViews(b)).toEqual(spaceViews(a))
   })
 })
+
+describe('moving a view tree between documents (M9-08)', () => {
+  it('exports a tree with inline and trashed views, imports it under a space, removes the records', async () => {
+    const {
+      createView,
+      exportSubtree,
+      importSubtree,
+      removeViewRecords,
+      subtreeIds,
+      trashView,
+      listViews,
+      getView,
+      setFavorite,
+      listFavoriteIds,
+      createSpace,
+    } = await import('./views')
+    const home = new Y.Doc()
+    createSpace(home, { id: 'h', name: 'Home' })
+    const root = createView(home, { title: 'Root', spaceId: 'h' })
+    const child = createView(home, { title: 'Child', parentId: root })
+    const inline = createView(home, {
+      kind: 'database',
+      layout: 'grid',
+      databaseId: 'db1',
+      parentId: child,
+      embedded: true,
+    })
+    const gone = createView(home, { title: 'Old', parentId: root })
+    trashView(home, gone)
+    const other = createView(home, { title: 'Other', spaceId: 'h' })
+    setFavorite(home, root, true)
+    expect(new Set(subtreeIds(home, root))).toEqual(new Set([root, child, inline, gone]))
+
+    const team = new Y.Doc()
+    initSpaceDoc(team, { id: 'sp1', name: '팀', schemaVersion: 26 })
+    const existing = createView(team, { title: 'First', spaceId: 'sp1' })
+    const records = exportSubtree(home, root)
+    importSubtree(team, records, { parentId: null, spaceId: 'sp1' })
+    const views = spaceViews(team)
+    expect(new Set(views.map((v) => v.title))).toEqual(new Set(['First', 'Root', 'Child', 'Old']))
+    expect(views.find((v) => v.id === root)).toMatchObject({ parentId: null, spaceId: 'sp1' })
+    expect(views.find((v) => v.id === child)).toMatchObject({ parentId: root, spaceId: 'sp1' })
+    expect(getView(team, inline)).toMatchObject({ embedded: true, databaseId: 'db1' })
+    expect(getView(team, gone)?.deletedAt).not.toBeNull()
+    // after the existing first page
+    expect(getView(team, root)!.order > getView(team, existing)!.order).toBe(true)
+
+    removeViewRecords(home, subtreeIds(home, root))
+    expect(listViews(home).map((v) => v.id)).toEqual([other])
+    expect(listFavoriteIds(home)).toContain(root) // favorites move with the id
+  })
+})
