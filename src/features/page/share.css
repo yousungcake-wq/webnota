@@ -1,0 +1,65 @@
+/* Share panel (SH-01, M9-09) — lazy with the panel */
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  width: min(400px, 100%);
+}
+.sheet .share-panel {
+  width: 100%;
+}
+.share-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.share-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.share-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-actions.is-column {
+  flex-direction: column;
+  align-items: stretch;
+}
+.share-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.share-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.share-target:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.share-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

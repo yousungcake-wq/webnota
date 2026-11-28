@@ -29,7 +29,7 @@ import { afterMenuClosed, renameView } from './rename'
 import { displayTitle } from './titles'
 
 /** Runs a page export (lazy io chunk) and reports the saved file. */
-function runExport(kind: 'exportMarkdown' | 'exportHtml', id: string) {
+export function runExport(kind: 'exportMarkdown' | 'exportHtml', id: string) {
   void loadPageExport()
     .then((m) => m[kind](id))
     .then(

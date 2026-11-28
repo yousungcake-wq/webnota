@@ -1,5 +1,5 @@
 import type { Editor as TEditor } from '@tiptap/react'
-import { ChevronLeft, ImagePlus, Lock, MoreHorizontal, PanelLeft, SmilePlus, Star } from 'lucide-react'
+import { ChevronLeft, ImagePlus, Lock, MoreHorizontal, PanelLeft, Share2, SmilePlus, Star } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
 import { viewDoc, ws } from '@/core/docs/workspace'
@@ -40,6 +40,7 @@ const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.DatabaseView })))
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
+const SharePanel = lazy(() => import('./SharePanel').then((m) => ({ default: m.SharePanel })))
 /** Stand-in until the page document is loaded (hooks need a doc). */
 const NO_DOC = new Y.Doc()
 
@@ -100,6 +101,7 @@ export function PageView({
 
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreButton, setMoreButton] = useState<HTMLElement | null>(null)
+  const [shareAnchor, setShareAnchor] = useState<HTMLElement | null>(null)
   const { style, cover } = usePageMeta(doc ?? NO_DOC)
   // "Page style" in the page menu (ED-F10) opens the panel under the ⋯ button
   const [styleOpen, setStyleOpen] = useState(false)
@@ -145,6 +147,14 @@ export function PageView({
         </nav>
         <div className="topbar-actions">
           <SyncBadge compact={phone} />
+          {!inTrash &&
+            (phone ? (
+              <IconButton icon={Share2} label={t('page.share')} onClick={(e) => setShareAnchor(e.currentTarget)} />
+            ) : (
+              <Button size="sm" variant="ghost" data-share-button onClick={(e) => setShareAnchor(e.currentTarget)}>
+                {t('page.share')}
+              </Button>
+            ))}
           {page.locked && (
             <IconButton
               icon={Lock}
@@ -171,6 +181,11 @@ export function PageView({
         </div>
       </header>
       {menuAnchor && <PageMenu page={page} anchor={menuAnchor} where="page" onClose={() => setMenuAnchor(null)} />}
+      {shareAnchor && (
+        <Suspense fallback={null}>
+          <SharePanel page={page} anchor={shareAnchor} onClose={() => setShareAnchor(null)} />
+        </Suspense>
+      )}
       {styleOpen && doc && (
         <Suspense fallback={null}>
           <PageStylePanel doc={doc} anchor={moreButton} readOnly={readOnly} onClose={() => setStyleOpen(false)} />

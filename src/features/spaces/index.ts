@@ -6,3 +6,4 @@ export { memberCount } from './memberCount'
 export const loadSpaceMembers = () => import('./SpaceMembers').then((m) => ({ default: m.SpaceMembers }))
 export { loadShareMessages, sh } from './i18n'
 export { isSpaceReadOnly, readOnlySpacesStore, setSpaceReadOnly } from './readOnly'
+export const loadSharedSpace = () => import('./sharedSpace')
