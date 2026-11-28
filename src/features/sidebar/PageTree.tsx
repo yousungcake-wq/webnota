@@ -9,7 +9,7 @@ import { displayTitle } from '@/features/page'
 import { toggleExpanded, useExpanded } from '@/core/store/prefs'
 import { href } from '@/core/store/router'
 import { newView, PageMenu, pathOf, renameStore, renameView, ViewIcon } from '@/features/page'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc, ws } from '@/core/docs/workspace'
 import { moveFavorite, updateView } from '@/core/model/views'
 import { useStore } from '@/core/store/useStore'
 import { useLayout } from '@/platform/layout'
@@ -118,7 +118,7 @@ function RenameInput({ view }: { view: ViewMeta }) {
   const done = (save: boolean) => {
     if (renameStore.get()?.id !== view.id) return
     renameStore.set(null)
-    if (save && value.trim() !== view.title) updateView(ws(), view.id, { title: value.trim() })
+    if (save && value.trim() !== view.title) updateView(viewDoc(view.id), view.id, { title: value.trim() })
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(`[data-id="${CSS.escape(view.id)}"] .tree-link`)?.focus(),
     )

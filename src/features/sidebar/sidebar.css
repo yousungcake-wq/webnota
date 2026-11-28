@@ -122,3 +122,10 @@
     opacity: 1;
   }
 }
+/* shared space (M9-03): a small people mark after the name */
+.space-shared {
+  display: inline-flex;
+  color: var(--text-3);
+  margin-left: 4px;
+  flex: none;
+}

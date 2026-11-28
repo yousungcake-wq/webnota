@@ -2,8 +2,8 @@ import * as Y from 'yjs'
 import { onAnyDocUpdate, openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
 import { currentWorkspaceId, idbName } from '@/core/docs/slots'
 import { docPlainText } from '@/core/docs/text'
-import { ws } from '@/core/docs/workspace'
-import { isAlive, listViews } from '@/core/model/views'
+import { allViews } from '@/core/docs/workspace'
+import { isAlive } from '@/core/model/views'
 import { createStore } from '@/core/store/createStore'
 import type { SearchHit } from './engine'
 
@@ -31,7 +31,7 @@ const idOf = (name: string) => (name.startsWith('doc/') ? name.slice(4) : null)
 const idle = (cb: () => void) => (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 50)))(cb)
 
 function titles() {
-  const views = listViews(ws())
+  const views = allViews()
   const byId = new Map(views.map((v) => [v.id, v]))
   return new Map(views.filter((v) => isAlive(byId, v.id)).map((v) => [v.id, v.title]))
 }

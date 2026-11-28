@@ -185,8 +185,12 @@ test('backup round trip keeps relations pointing at the restored copy, with the 
   expect(names).toContain('_yjs/workspace.yjs')
   expect(names.some((n) => /^_yjs\/db\/[^/]+\/schema\.yjs$/.test(n))).toBe(true)
 
+  const before = page.url()
   await importZip(page, zip)
   await expect(page.locator('.toast', { hasText: '가져왔습니다' }).last()).toBeVisible({ timeout: 15000 })
+  // the import then opens its first page: wait for that before clicking elsewhere
+  await expect.poll(() => page.url()).not.toBe(before)
+  await expect.poll(() => page.url()).not.toContain('settings')
   await expect(page.locator('.sidebar .tree-row', { hasText: 'Tasks' })).toHaveCount(2)
   await openDb('Tasks', 'last')
   await (await gridCell(page, 0, 'Owner')).locator('.db-rel-chip').click()

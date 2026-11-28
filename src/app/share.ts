@@ -1,4 +1,4 @@
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { openDoc, pageDocName } from '@/core/docs/registry'
 import { updateView } from '@/core/model/views'
 import { loadDocIO } from '@/features/editor'
@@ -27,7 +27,7 @@ export async function handleShare(params: URLSearchParams) {
   const title = sharedTitle || lines.find(Boolean)?.slice(0, 80) || hostOf(url)
   const id = addPage(null)
   if (!id) return
-  updateView(ws(), id, { title })
+  updateView(viewDoc(id), id, { title })
   const paragraphs = lines.filter(Boolean).map((l) => ({ type: 'paragraph', content: [{ type: 'text', text: l }] }))
   if (url)
     paragraphs.push({

@@ -106,13 +106,18 @@ export class GitHubClient {
     }
   }
 
-  createRepo(name: string) {
+  createRepo(name: string, description = t('sync.repoDescription')) {
     return this.request<{ default_branch: string; full_name: string }>('POST', '/user/repos', {
       name,
       private: true,
       auto_init: true,
-      description: t('sync.repoDescription'),
+      description,
     })
+  }
+
+  /** Repository topics (a shared space's repository is tagged `webnota-space`, M9-03). */
+  setTopics(owner: string, repo: string, names: string[]) {
+    return this.request('PUT', `/repos/${owner}/${repo}/topics`, { names })
   }
 
   /** The Git Data API refuses to work on an empty repository; seed it with a README. */

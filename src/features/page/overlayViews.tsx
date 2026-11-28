@@ -2,7 +2,7 @@ import { use, useEffect, useState } from 'react'
 import { openDoc, pageDocName } from '@/core/docs/registry'
 import { getLang, t } from '@/core/i18n'
 import { getView } from '@/core/model/views'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { Button, Dialog, Menu } from '@/ui'
 import { addPage } from './actions'
 import { afterMenuClosed } from './rename'
@@ -67,7 +67,7 @@ function NewViewMenu({ open, close }: { open: Extract<Open, { kind: 'newView' }>
 }
 
 function OtherOverlays({ open, close }: { open: Exclude<Open, { kind: 'newView' }>; close: () => void }) {
-  const view = getView(ws(), open.viewId)
+  const view = getView(viewDoc(open.viewId), open.viewId)
   if (!view) return null
   if (open.kind === 'icon') {
     // Anchor may have been inside the closed menu; fall back to the page icon or the center.
@@ -79,7 +79,7 @@ function OtherOverlays({ open, close }: { open: Exclude<Open, { kind: 'newView' 
 }
 
 function InfoDialog({ viewId, onClose }: { viewId: string; onClose: () => void }) {
-  const view = getView(ws(), viewId)!
+  const view = getView(viewDoc(viewId), viewId)!
   const [chars, setChars] = useState<number | null>(null)
   useEffect(() => {
     let alive = true

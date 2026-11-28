@@ -1,5 +1,6 @@
+import { claimDb } from '@/core/docs/route'
 import { openDatabase } from '@/core/docs/database'
-import { ws } from '@/core/docs/workspace'
+import { targetDoc, targetSpace } from '@/core/docs/workspace'
 import { createDatabase } from '@/core/model/database'
 import { newId } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
@@ -11,9 +12,10 @@ import { dt, loadDbMessages } from './i18n'
 export async function importCsvAsDatabase(opts: { file: File; parentId: string | null; spaceId?: string }) {
   await loadDbMessages()
   const dbId = newId()
+  claimDb(dbId, targetSpace({ parentId: opts.parentId, spaceId: opts.spaceId })) // a shared space's database: its docs in that namespace (M9-03)
   const { docs, release } = await openDatabase(dbId)
   try {
-    const { viewId } = createDatabase(ws(), docs, {
+    const { viewId } = createDatabase(targetDoc({ parentId: opts.parentId, spaceId: opts.spaceId }), docs, {
       dbId,
       parentId: opts.parentId,
       spaceId: opts.spaceId,

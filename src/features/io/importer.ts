@@ -1,7 +1,8 @@
+import { claimDb } from '@/core/docs/route'
 import { strFromU8, unzipSync } from 'fflate'
 import { openDatabase, rowDocName } from '@/core/docs/database'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
-import { ws } from '@/core/docs/workspace'
+import { createViewAt, ws, targetDoc, targetSpace } from '@/core/docs/workspace'
 import { addFile, ingestFile } from '@/core/files/ingest'
 import { parseCSV } from '@/core/io/csv'
 import {
@@ -18,7 +19,7 @@ import {
   updateRow,
   type InferredColumn,
 } from '@/core/model/database'
-import { createSpace, createView, newId } from '@/core/model/views'
+import { createSpace, newId } from '@/core/model/views'
 import { loadDocIO, loadMarkdown } from '@/features/editor'
 import type { WebnotaExport } from './exporter'
 import { EXPORT_FORMAT } from './format'
@@ -246,7 +247,7 @@ async function importWebnota(
   if (!spaces.size) spaces.set('', into ?? createSpace(ws(), { name: it('io.importedSpace') }))
 
   for (const v of data.views)
-    createView(ws(), {
+    createViewAt({
       id: ids.get(v.id),
       parentId: v.parentId ? ids.get(v.parentId) : null,
       spaceId: spaces.get(v.spaceId) ?? firstSpace(),
@@ -394,9 +395,10 @@ async function importTree(
       const header = rows[0] ?? ['Name']
       const records = rows.slice(1).filter((r) => r.some((c) => c.trim()))
       const dbId = newId()
+      claimDb(dbId, targetSpace({ parentId, spaceId })) // a shared space's database: its docs in that namespace (M9-03)
       const { docs, release } = await openDatabase(dbId)
       try {
-        const { viewId } = createDatabase(ws(), docs, {
+        const { viewId } = createDatabase(targetDoc({ parentId, spaceId }), docs, {
           dbId,
           parentId,
           spaceId,
@@ -428,7 +430,7 @@ async function importTree(
       if (!stripNotionProperties(md).trim()) continue
       if (dbs.get(item.parent)?.rowOf.has(item.title)) continue
     }
-    viewOf.set(item.path, createView(ws(), { parentId, spaceId, title: item.title }))
+    viewOf.set(item.path, createViewAt({ parentId, spaceId, title: item.title }))
   }
   await linkRelations([...dbs.entries()])
   // links may point at either `X.csv` or `X_all.csv`

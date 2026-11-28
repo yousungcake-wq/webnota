@@ -2,7 +2,7 @@ import type { Editor as TEditor } from '@tiptap/react'
 import { ChevronLeft, ImagePlus, Lock, MoreHorizontal, PanelLeft, SmilePlus, Star } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc, ws } from '@/core/docs/workspace'
 import { ancestorsOf, getView, updateView, type ViewMeta } from '@/core/model/views'
 import { useY } from '@/core/store/useY'
 import { displayTitle } from './titles'
@@ -142,7 +142,7 @@ export function PageView({
             <IconButton
               icon={Lock}
               label={t('page.unlock')}
-              onClick={() => updateView(ws(), page.id, { locked: false })}
+              onClick={() => updateView(viewDoc(page.id), page.id, { locked: false })}
             />
           )}
           <IconButton
@@ -173,7 +173,7 @@ export function PageView({
         <div className="lock-banner" role="status">
           <Lock size={14} aria-hidden />
           <span>{t('page.lockedBanner')}</span>
-          <Button size="sm" onClick={() => updateView(ws(), page.id, { locked: false })}>
+          <Button size="sm" onClick={() => updateView(viewDoc(page.id), page.id, { locked: false })}>
             {t('page.unlock')}
           </Button>
         </div>
@@ -337,7 +337,7 @@ function PageHead({
         onChange={(e) => {
           const v = e.target.value.replace(/\n/g, '')
           setTitle(v)
-          updateView(ws(), page.id, { title: v })
+          updateView(viewDoc(page.id), page.id, { title: v })
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) {

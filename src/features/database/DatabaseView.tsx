@@ -1,8 +1,8 @@
 import { lazy, Suspense, use, useContext, useState } from 'react'
 import { wsKey } from '@/core/docs/slots'
 import { useLayout } from '@/platform/layout'
-import { ws } from '@/core/docs/workspace'
-import { databaseIdOf, listViews, trashView, type ViewMeta } from '@/core/model/views'
+import { allViews, viewDoc } from '@/core/docs/workspace'
+import { databaseIdOf, trashView, type ViewMeta } from '@/core/model/views'
 import { goBack, navigate, useRoute } from '@/core/store/router'
 import { EmptyState, ErrorBoundary, Skeleton } from '@/ui'
 import { DbTabs } from './DbTabs'
@@ -34,7 +34,7 @@ const LAYOUTS = {
 /** A database view: Grid, Board or Calendar (spec/05). Lazy chunk `database`. */
 export function DatabaseView({ view, readOnly }: { view: ViewMeta; readOnly: boolean }) {
   use(messages)
-  const dbId = databaseIdOf(ws(), view.id)
+  const dbId = databaseIdOf(viewDoc(view.id), view.id)
   const { session, state } = useDbSession(dbId, view.id)
   const phone = useLayout().layout === 'phone'
   const route = useRoute()
@@ -69,7 +69,7 @@ export function DatabaseView({ view, readOnly }: { view: ViewMeta; readOnly: boo
     version: state.targetsVersion + state.rowsVersion,
     openTarget: (id, rowId) => {
       if (id === dbId) return navigate({ name: 'page', id: routeId, row: rowId })
-      const host = listViews(ws()).find((v) => v.databaseId === id && !v.deletedAt)
+      const host = allViews().find((v) => v.databaseId === id && !v.deletedAt)
       if (host) navigate({ name: 'page', id: host.id, row: rowId })
     },
   }
@@ -111,7 +111,7 @@ export function DatabaseView({ view, readOnly }: { view: ViewMeta; readOnly: boo
               setCsv(null)
               // a database made only for this file goes away when the import is cancelled
               if (csv.fresh && !imported && !state.result.rowIds.length) {
-                trashView(ws(), view.id)
+                trashView(viewDoc(view.id), view.id)
                 goBack()
               }
             }}

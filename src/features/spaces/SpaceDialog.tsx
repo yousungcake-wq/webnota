@@ -4,7 +4,8 @@ import { ws } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import { createSpace, deleteSpace, listSpaces, moveSpace, updateSpace, type IconValue } from '@/core/model/views'
 import { setCurrentSpace } from '@/core/store/prefs'
-import { Button, confirmDialog, Dialog, IconButton, Input, Switch } from '@/ui'
+import { useSync } from '@/core/store/sync'
+import { Button, confirmDialog, Dialog, IconButton, Input, Switch, toast } from '@/ui'
 import { SPACE_COLORS, SpaceBadge } from './SpaceBadge'
 
 const EMOJIS = ['', '🏠', '💼', '📚', '🎯', '🚀', '💡', '🧪', '🎨', '🛒', '✈️', '❤️', '🌱', '⭐️']
@@ -18,13 +19,27 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
   const [icon, setIcon] = useState<IconValue | null>(existing?.icon ?? null)
   const [color, setColor] = useState(existing?.color ?? 'blue')
   const [priv, setPriv] = useState(existing?.visibility === 'private')
+  // M9-03: a shared space gets its own repository (needs GitHub)
+  const [shared, setShared] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const connected = !!useSync().account
   const index = existing ? spaces.indexOf(existing) : -1
 
-  const save = () => {
+  const save = async () => {
     const visibility = priv ? 'private' : 'shared'
     const trimmed = name.trim() || t('space.untitled')
     if (existing) updateSpace(doc, existing.id, { name: trimmed, icon, color, visibility })
-    else setCurrentSpace(createSpace(doc, { name: trimmed, icon, color, visibility }))
+    else if (shared) {
+      setBusy(true)
+      try {
+        const { createSharedSpace } = await import('./sharedSpace')
+        setCurrentSpace(await createSharedSpace({ name: trimmed, icon, color }))
+      } catch (e) {
+        setBusy(false)
+        toast(t('space.createFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
+        return
+      }
+    } else setCurrentSpace(createSpace(doc, { name: trimmed, icon, color, visibility }))
     onClose()
   }
 
@@ -37,8 +52,8 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" onClick={save}>
-            {existing ? t('common.save') : t('space.create')}
+          <Button variant="primary" disabled={busy} onClick={() => void save()}>
+            {busy ? t('space.creating') : existing ? t('common.save') : t('space.create')}
           </Button>
         </>
       }
@@ -47,7 +62,7 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
         className="space-form"
         onSubmit={(e) => {
           e.preventDefault()
-          save()
+          void save()
         }}
       >
         <div className="space-form-head">
@@ -87,7 +102,18 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
             ))}
           </div>
         </fieldset>
-        <Switch checked={priv} onChange={setPriv} label={t('space.private')} description={t('space.privateHint')} />
+        {!existing && (
+          <Switch
+            checked={shared}
+            onChange={setShared}
+            disabled={!connected}
+            label={t('space.shared')}
+            description={connected ? t('space.sharedHint') : t('space.sharedNeedsGithub')}
+          />
+        )}
+        {!shared && !existing?.repo && (
+          <Switch checked={priv} onChange={setPriv} label={t('space.private')} description={t('space.privateHint')} />
+        )}
         {existing && (
           <div className="space-form-actions">
             <IconButton

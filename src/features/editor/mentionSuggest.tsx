@@ -4,9 +4,9 @@ import { ReactNodeViewRenderer } from '@tiptap/react'
 import Suggestion from '@tiptap/suggestion'
 import { CalendarDays } from 'lucide-react'
 import { forwardRef, Fragment, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { allViews, viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
-import { getView, listViews } from '@/core/model/views'
+import { getView } from '@/core/model/views'
 import { recentStore } from '@/core/store/prefs'
 import { ViewIcon } from '@/features/page'
 import { hidingListRenderer, listKeys, type ListHandle, type ListProps } from './suggestRender'
@@ -77,7 +77,7 @@ function suggestion(char: string, key: string, dates: boolean) {
     items: ({ query }: { query: string }) =>
       mentionItems({
         query,
-        views: listViews(ws()),
+        views: allViews(),
         recent: recentStore.get(),
         today: isoDate(new Date()),
         words: relativeWords(),
@@ -121,6 +121,6 @@ export const MentionWithView = Mention.extend({
 // Copy / plain-text export use the current title or date label.
 setMentionLabeler((a) => {
   if (a.kind === 'date') return dateLabel(a.date)
-  const v = a.viewId ? getView(ws(), a.viewId) : null
+  const v = a.viewId ? getView(viewDoc(a.viewId), a.viewId) : null
   return v ? v.title.trim() || t('common.untitled') : t('mention.missing')
 })

@@ -1,4 +1,4 @@
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import { updateView, type ViewMeta } from '@/core/model/views'
 import { createStore } from '@/core/store/createStore'
@@ -22,5 +22,5 @@ export async function renameView(view: ViewMeta, where: 'tree' | 'page', phone: 
   }
   await afterMenuClosed() // or the dialog's own history entry would be popped instead
   const title = await promptDialog({ title: t('page.rename'), label: t('page.titleLabel'), value: view.title })
-  if (title !== null) updateView(ws(), view.id, { title: title.trim() })
+  if (title !== null) updateView(viewDoc(view.id), view.id, { title: title.trim() })
 }

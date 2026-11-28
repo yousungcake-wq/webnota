@@ -2,7 +2,7 @@ import { strToU8, zipSync, type Zippable } from 'fflate'
 import * as Y from 'yjs'
 import { openDatabase, rowDocName } from '@/core/docs/database'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
-import { ws } from '@/core/docs/workspace'
+import { allViews, ws, viewDoc } from '@/core/docs/workspace'
 import { getFile } from '@/core/files/db'
 import { fileRefsInDoc, fileRefsInRows, fileRefsInWorkspace } from '@/core/files/refs'
 import { toCSV } from '@/core/io/csv'
@@ -19,7 +19,7 @@ import {
   type FieldMeta,
   type RowSnapshot,
 } from '@/core/model/database'
-import { databaseIdOf, listSpaces, listViews, type SpaceMeta, type ViewMeta } from '@/core/model/views'
+import { databaseIdOf, listSpaces, type SpaceMeta, type ViewMeta } from '@/core/model/views'
 import { SCHEMA_VERSION } from '@/core/schema'
 import { loadDocIO } from '@/features/editor'
 import { EXPORT_FORMAT, EXPORT_VERSION } from './format'
@@ -91,7 +91,7 @@ function csvCell(field: FieldMeta, row: RowSnapshot): string {
 /** Builds the export zip for the given views (default: every view not in the trash) and their sub-pages. */
 export async function buildExport(rootIds?: string[]): Promise<{ zip: Uint8Array; pages: number; databases: number }> {
   const io = await loadDocIO()
-  const all = listViews(ws())
+  const all = allViews()
   const alive = all.filter((v) => !v.deletedAt)
   const children = new Map<string | null, ViewMeta[]>()
   for (const v of alive) children.set(v.parentId, [...(children.get(v.parentId) ?? []), v])
@@ -125,7 +125,7 @@ export async function buildExport(rootIds?: string[]): Promise<{ zip: Uint8Array
       layout: v.layout,
       title: v.title,
       icon: v.icon,
-      databaseId: databaseIdOf(ws(), v.id),
+      databaseId: databaseIdOf(viewDoc(v.id), v.id),
     })),
     pages: {},
     databases: {},
@@ -166,7 +166,7 @@ export async function buildExport(rootIds?: string[]): Promise<{ zip: Uint8Array
       return enc(rel + ext)
     }
     if (v.kind === 'database') {
-      const dbId = databaseIdOf(ws(), v.id)
+      const dbId = databaseIdOf(viewDoc(v.id), v.id)
       if (!dbId) continue
       const { docs, release } = await openDatabase(dbId)
       try {

@@ -1,9 +1,9 @@
 import { Database, Maximize2, Search } from 'lucide-react'
 import { lazy, Suspense, use, useMemo, useState } from 'react'
 import { openDatabase } from '@/core/docs/database'
-import { ws } from '@/core/docs/workspace'
+import { createViewAt, viewDoc, ws } from '@/core/docs/workspace'
 import { duplicateDbView, readViewSettings } from '@/core/model/database'
-import { createView, getView, restoreView, type ViewMeta } from '@/core/model/views'
+import { getView, restoreView, type ViewMeta } from '@/core/model/views'
 import { navigate } from '@/core/store/router'
 import { useAliveViews } from '@/core/store/views'
 import { useY } from '@/core/store/useY'
@@ -60,7 +60,7 @@ export default function InlineDatabase({
       <div className="db-inline db-linker">
         <p className="db-empty">{dt('db.inline.trashed')}</p>
         {!readOnly && (
-          <button type="button" className="db-option-create" onClick={() => restoreView(ws(), view.id)}>
+          <button type="button" className="db-option-create" onClick={() => restoreView(viewDoc(view.id), view.id)}>
             {dt('db.inline.restore')}
           </button>
         )}
@@ -148,7 +148,7 @@ function Linker({
     if (!pageId || !src.databaseId) return
     const { docs, release } = await openDatabase(src.databaseId)
     try {
-      const id = createView(ws(), {
+      const id = createViewAt({
         parentId: pageId,
         kind: 'database',
         layout: src.layout,

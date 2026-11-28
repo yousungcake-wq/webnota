@@ -2,9 +2,9 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
-import { ws } from '@/core/docs/workspace'
+import { allViews, createViewAt, viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
-import { createView, getView, listViews, restoreView, trashView } from '@/core/model/views'
+import { getView, restoreView, trashView } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import { navigate } from '@/core/store/router'
 import { useAliveViews } from '@/core/store/views'
@@ -49,7 +49,7 @@ function SubPageView({ node, selected }: ReactNodeViewProps) {
         <span className="sub-page-title">{title}</span>
       </button>
       {trashed && (
-        <button type="button" className="sub-page-restore" onClick={() => restoreView(ws(), view.id)}>
+        <button type="button" className="sub-page-restore" onClick={() => restoreView(viewDoc(view.id), view.id)}>
           {t('subPage.restore')}
         </button>
       )}
@@ -71,9 +71,9 @@ export const SubPageWithView = SubPage.extend<{ pageId: string | null }>({
         () =>
         ({ commands, dispatch }) => {
           const parentId = this.options.pageId
-          if (!parentId || !getView(ws(), parentId)) return false
+          if (!parentId || !getView(viewDoc(parentId), parentId)) return false
           if (!dispatch) return true // can() check: don't create a view
-          const viewId = createView(ws(), { parentId })
+          const viewId = createViewAt({ parentId })
           const ok = commands.insertContent({ type: this.name, attrs: { viewId } })
           if (!ok) return false
           toggleExpanded(parentId, true) // show the new child in the sidebar, like "add page"
@@ -94,9 +94,10 @@ export const SubPageWithView = SubPage.extend<{ pageId: string | null }>({
           if (!trs.some((tr) => tr.docChanged) || trs.some((tr) => tr.getMeta(ySyncPluginKey))) return null
           const before = subPageIds(oldState.doc)
           const after = subPageIds(newState.doc)
-          const views = new Map(listViews(ws()).map((v) => [v.id, v]))
-          for (const id of before) if (!after.has(id) && views.get(id) && !views.get(id)!.deletedAt) trashView(ws(), id)
-          for (const id of after) if (!before.has(id) && views.get(id)?.deletedAt) restoreView(ws(), id)
+          const views = new Map(allViews().map((v) => [v.id, v]))
+          for (const id of before)
+            if (!after.has(id) && views.get(id) && !views.get(id)!.deletedAt) trashView(viewDoc(id), id)
+          for (const id of after) if (!before.has(id) && views.get(id)?.deletedAt) restoreView(viewDoc(id), id)
           return null
         },
       }),

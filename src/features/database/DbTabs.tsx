@@ -1,6 +1,6 @@
 import { CalendarDays, Copy, KanbanSquare, Pencil, Plus, Table2, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { createViewAt, viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import {
   addDbView,
@@ -10,7 +10,7 @@ import {
   type DbDocs,
   type DbLayout,
 } from '@/core/model/database'
-import { createView, moveView, restoreView, trashView, updateView, type ViewMeta } from '@/core/model/views'
+import { moveView, restoreView, trashView, updateView, type ViewMeta } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import { navigate } from '@/core/store/router'
 import { useAliveViews } from '@/core/store/views'
@@ -37,7 +37,7 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
     (from, to) => {
       if (!tabs) return
       const tab = tabs.tabs[from + 1]!
-      moveView(ws(), tab.id, { parentId: tabs.hostId, index: tabMoveIndex(alive, tabs.hostId, tab.id, to) })
+      moveView(viewDoc(tab.id), tab.id, { parentId: tabs.hostId, index: tabMoveIndex(alive, tabs.hostId, tab.id, to) })
     },
     { axis: 'x', threshold: 6 },
   )
@@ -46,7 +46,7 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
   const databaseId = tabs.tabs[0]!.databaseId!
 
   const add = (layout: DbLayout) => {
-    const id = createView(ws(), { parentId: hostId, kind: 'database', layout, databaseId, title: layoutName(layout) })
+    const id = createViewAt({ parentId: hostId, kind: 'database', layout, databaseId, title: layoutName(layout) })
     addDbView(docs, id, layout)
     toggleExpanded(hostId, true)
     navigate({ name: 'page', id })
@@ -54,7 +54,7 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
   const duplicate = (tab: ViewMeta) => {
     const title = t('page.copySuffix', { title: displayTitle(tab.title) })
     // copies sit among the host's children: right after the tab, or first for the host
-    const id = createView(ws(), {
+    const id = createViewAt({
       parentId: hostId,
       kind: 'database',
       layout: tab.layout,
@@ -63,19 +63,19 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
       icon: tab.icon,
       ...(tab.id === hostId ? {} : { after: tab.id }),
     })
-    if (tab.id === hostId) moveView(ws(), id, { parentId: hostId, index: tabMoveIndex(alive, hostId, id, 0) })
+    if (tab.id === hostId) moveView(viewDoc(id), id, { parentId: hostId, index: tabMoveIndex(alive, hostId, id, 0) })
     duplicateDbView(docs, tab.id, id)
     toggleExpanded(hostId, true)
     navigate({ name: 'page', id })
   }
   const rename = async (tab: ViewMeta) => {
     const title = await promptDialog({ title: dt('db.tabs.rename'), label: dt('db.tabs.name'), value: tab.title })
-    if (title !== null && title.trim()) updateView(ws(), tab.id, { title: title.trim() })
+    if (title !== null && title.trim()) updateView(viewDoc(tab.id), tab.id, { title: title.trim() })
   }
   const remove = (tab: ViewMeta) => {
-    trashView(ws(), tab.id)
+    trashView(viewDoc(tab.id), tab.id)
     toast(t('page.movedToTrash', { title: displayTitle(tab.title) }), {
-      action: { label: t('common.undo'), onClick: () => restoreView(ws(), tab.id) },
+      action: { label: t('common.undo'), onClick: () => restoreView(viewDoc(tab.id), tab.id) },
     })
     if (tab.id === viewId) navigate({ name: 'page', id: hostId }, { replace: true })
   }

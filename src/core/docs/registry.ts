@@ -14,10 +14,12 @@ import { REMOTE_ORIGIN } from '../sync/origins'
 import { isReadOnly } from '../schema/gate'
 import { currentWorkspaceId, idbName, wsKey } from './slots'
 import { createTabRelay, TAB_ORIGIN } from './tabs'
+import { inSpace, spaceOfView } from './route'
 export { REMOTE_ORIGIN }
 
 export const WORKSPACE = 'workspace'
-export const pageDocName = (id: string) => `doc/${id}`
+/** A page's document — in its shared space's namespace when it belongs to one (M9-03). */
+export const pageDocName = (id: string) => inSpace(spaceOfView(id), `doc/${id}`)
 
 interface Entry {
   doc: Y.Doc

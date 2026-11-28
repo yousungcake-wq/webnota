@@ -3,14 +3,16 @@ import { referencedDatabaseIds } from '../model/views'
 import type * as Y from 'yjs'
 import { destroyDoc, openDoc, retainDoc } from './registry'
 
-export const rowDocName = (dbId: string, rowId: string) => `row/${dbId}/${rowId}`
+import { inSpace, spaceOfDb } from './route'
+
+export const rowDocName = (dbId: string, rowId: string) => inSpace(spaceOfDb(dbId), `row/${dbId}/${rowId}`)
 
 /**
  * Opens a database's schema doc and all of its row shards (spec/02 §1), keeping them
  * loaded until `release()` (SY-01 LRU). Call `release` when the view closes.
  */
 export async function openDatabase(dbId: string): Promise<{ docs: DbDocs; release: () => void }> {
-  const names = databaseDocNames(dbId)
+  const names = databaseDocNames(dbId).map((n) => inSpace(spaceOfDb(dbId), n))
   const releases = names.map((n) => retainDoc(n))
   const release = () => releases.forEach((r) => r())
   try {
@@ -48,6 +50,8 @@ export async function destroyUnreferencedDatabases(ws: Y.Doc, candidates: Iterab
       .filter((r) => r.hasDoc)
       .map((r) => rowDocName(dbId, r.id))
     release()
-    await Promise.all([...databaseDocNames(dbId), ...rowDocs].map((n) => destroyDoc(n)))
+    await Promise.all(
+      [...databaseDocNames(dbId).map((n) => inSpace(spaceOfDb(dbId), n)), ...rowDocs].map((n) => destroyDoc(n)),
+    )
   }
 }

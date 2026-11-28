@@ -1,7 +1,8 @@
+import { spaceOfView } from '@/core/docs/route'
 import { hangulIncludes } from '@/core/text/hangul'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { ws, viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import {
   descendantsOf,
@@ -32,13 +33,16 @@ interface Target {
 export function MoveDialog({ view, onClose }: { view: ViewMeta; onClose: () => void }) {
   const [q, setQ] = useState('')
   const targets = useMemo(() => {
-    const doc = ws()
+    // within the view's own document: home spaces, or its one shared space — moving
+    // between repositories is a copy (M9-06)
+    const doc = viewDoc(view.id)
+    const own = spaceOfView(view.id)
     const all = listViews(doc)
     const byId = new Map(all.map((v) => [v.id, v]))
     const alive = all.filter((v) => isAlive(byId, v.id))
     const blocked = new Set([view.id, ...descendantsOf(all, view.id)])
     const out: Target[] = []
-    for (const space of visibleSpaces(listSpaces(doc))) {
+    for (const space of visibleSpaces(listSpaces(ws())).filter((s) => (own ? s.id === own : !s.repo))) {
       out.push({
         key: `s:${space.id}`,
         spaceId: space.id,
@@ -69,7 +73,7 @@ export function MoveDialog({ view, onClose }: { view: ViewMeta; onClose: () => v
   const shown = q.trim() ? targets.filter((x) => hangulIncludes(x.label, q)) : targets
 
   const pick = (target: Target) => {
-    const doc = ws()
+    const doc = viewDoc(view.id)
     const siblings = listViews(doc).filter(
       (v) => !v.deletedAt && v.id !== view.id && v.spaceId === target.spaceId && v.parentId === target.parentId,
     )

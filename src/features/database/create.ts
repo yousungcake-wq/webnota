@@ -1,5 +1,6 @@
+import { claimDb } from '@/core/docs/route'
 import { openDatabase } from '@/core/docs/database'
-import { ws } from '@/core/docs/workspace'
+import { targetDoc, targetSpace } from '@/core/docs/workspace'
 import { addField, createDatabase, updateGroup, type DbLayout } from '@/core/model/database'
 import { newId } from '@/core/model/views'
 import { dt, loadDbMessages } from './i18n'
@@ -8,9 +9,10 @@ import { dt, loadDbMessages } from './i18n'
 export async function createDatabaseView(opts: { parentId: string | null; spaceId?: string; layout: DbLayout }) {
   await loadDbMessages()
   const dbId = newId()
+  claimDb(dbId, targetSpace({ parentId: opts.parentId, spaceId: opts.spaceId })) // a shared space's database: its docs in that namespace (M9-03)
   const { docs, release } = await openDatabase(dbId)
   try {
-    const { viewId } = createDatabase(ws(), docs, {
+    const { viewId } = createDatabase(targetDoc({ parentId: opts.parentId, spaceId: opts.spaceId }), docs, {
       dbId,
       parentId: opts.parentId,
       spaceId: opts.spaceId,
@@ -51,9 +53,10 @@ export async function createInlineDatabase(opts: {
   layout: DbLayout
 }) {
   await loadDbMessages()
+  claimDb(opts.databaseId, targetSpace({ parentId: opts.parentId }))
   const { docs, release } = await openDatabase(opts.databaseId)
   try {
-    createDatabase(ws(), docs, {
+    createDatabase(targetDoc({ parentId: opts.parentId }), docs, {
       dbId: opts.databaseId,
       viewId: opts.viewId,
       parentId: opts.parentId,

@@ -1,6 +1,7 @@
+import { claimDb } from '@/core/docs/route'
 import { openDatabase } from '@/core/docs/database'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
-import { ws } from '@/core/docs/workspace'
+import { createViewAt, viewDoc, targetDoc, targetSpace } from '@/core/docs/workspace'
 import {
   addField,
   addRows,
@@ -10,7 +11,7 @@ import {
   updateGroup,
   type CellValue,
 } from '@/core/model/database'
-import { createView, getView, newId, updateView } from '@/core/model/views'
+import { getView, newId, updateView } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import { navigate } from '@/core/store/router'
 import { loadDocIO } from '@/features/editor'
@@ -35,9 +36,10 @@ async function writeDoc(viewId: string, json: DocTemplate['doc']) {
 
 async function createDb(t: DbTemplate, parentId: string | null, spaceId?: string): Promise<string> {
   const dbId = newId()
+  claimDb(dbId, targetSpace({ parentId, spaceId })) // a shared space's database: its docs in that namespace (M9-03)
   const { docs, release } = await openDatabase(dbId)
   try {
-    const { viewId } = createDatabase(ws(), docs, {
+    const { viewId } = createDatabase(targetDoc({ parentId, spaceId }), docs, {
       dbId,
       parentId,
       spaceId,
@@ -45,7 +47,7 @@ async function createDb(t: DbTemplate, parentId: string | null, spaceId?: string
       title: t.name,
       primaryName: t.primary,
     })
-    updateView(ws(), viewId, { icon: { type: 'emoji', value: t.icon } })
+    updateView(viewDoc(viewId), viewId, { icon: { type: 'emoji', value: t.icon } })
     const ids = new Map<string, string>()
     const choices = new Map<string, Map<string, string>>()
     for (const f of t.fields) {
@@ -88,7 +90,7 @@ export async function createFromTemplate(t: Template, parentId: string | null, s
   let viewId: string
   if (t.kind === 'database') viewId = await createDb(t, parentId, spaceId)
   else {
-    viewId = createView(ws(), {
+    viewId = createViewAt({
       parentId,
       spaceId,
       title: t.name,
@@ -104,9 +106,9 @@ export async function createFromTemplate(t: Template, parentId: string | null, s
 
 /** Fills an empty page with a document template (the empty-page picker); title and icon only if unset. */
 export async function applyToPage(t: DocTemplate, viewId: string) {
-  const view = getView(ws(), viewId)
+  const view = getView(viewDoc(viewId), viewId)
   if (!view) return
-  updateView(ws(), viewId, {
+  updateView(viewDoc(viewId), viewId, {
     ...(view.title ? {} : { title: t.name }),
     ...(view.icon ? {} : { icon: { type: 'emoji', value: t.icon } }),
   })

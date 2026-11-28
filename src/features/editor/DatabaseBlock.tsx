@@ -3,7 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { lazy, Suspense } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { getView, newId, restoreView, trashView } from '@/core/model/views'
 import { createInlineDatabase, loadInlineDatabase } from '@/features/database'
 import { DatabaseNode } from './nodes/database'
@@ -79,12 +79,12 @@ export const DatabaseWithView = DatabaseNode.extend<{ pageId: string | null }>({
           const before = databaseViewIds(oldState.doc)
           const after = databaseViewIds(newState.doc)
           for (const id of before) {
-            const v = after.has(id) ? null : getView(ws(), id)
-            if (v?.embedded && !v.deletedAt) trashView(ws(), id)
+            const v = after.has(id) ? null : getView(viewDoc(id), id)
+            if (v?.embedded && !v.deletedAt) trashView(viewDoc(id), id)
           }
           for (const id of after) {
-            const v = before.has(id) ? null : getView(ws(), id)
-            if (v?.embedded && v.deletedAt) restoreView(ws(), id)
+            const v = before.has(id) ? null : getView(viewDoc(id), id)
+            if (v?.embedded && v.deletedAt) restoreView(viewDoc(id), id)
           }
           return null
         },

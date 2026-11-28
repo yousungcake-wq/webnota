@@ -515,4 +515,12 @@ export const en: Record<MessageKey, string> = {
   'flag.debugLog.desc': 'Writes sync activity to the browser console',
   'update.ready': 'An update is ready',
   'update.reload': 'Reload',
+  'sync.spaceRepoDescription': 'Data of the WebNota shared space "{name}" (managed automatically)',
+  'space.shared': 'Shared space',
+  'space.sharedHint':
+    'Creates a private GitHub repository just for this space, used together with the people you invite. Pages of your personal spaces stay out of it.',
+  'space.sharedNeedsGithub': 'Connect GitHub to create one',
+  'space.creating': 'Creating the repository…',
+  'space.createFailed': 'Could not create the shared space: {error}',
+  'space.sharedBadge': 'Shared',
 }

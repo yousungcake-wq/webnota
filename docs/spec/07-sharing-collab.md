@@ -29,6 +29,7 @@ GitHub 권한은 저장소 단위라서 "페이지 하나만 특정 사람에게
 ## SH-02 공유 스페이스와 멤버 (M9)
 
 - **만들기**: 새 공유 스페이스 → 비공개 저장소 `webnota-space-<slug>` 생성(`POST /user/repos` 또는 조직 `POST /orgs/{org}/repos`, topic `webnota-space`) → 초기 `data/space.yjs` 커밋 → 홈 워크스페이스 문서의 `spaces[id].repo`에 연결.
+- 구현(M9-03): 스페이스 메뉴 → 새 스페이스 → "공유 스페이스" 스위치(GitHub 연결 시). `createSpaceRepository`가 `webnota-space-<slug>`(ASCII 이름은 그대로 slug, 한글 등은 스페이스 id 앞 8자, 이미 있으면 `-2`…)를 개인 계정에 비공개로 만들고 topic `webnota-space`, 첫 커밋까지 기다림 → `space` 문서 초기화 → 워크스페이스에 `spaces[id].repo` 링크 → 동기화. 사이드바 스페이스 이름 옆 사람 표시. 읽기·쓰기 계층: `core/docs/sharedSpaces.ts`가 공유 스페이스의 `space` 문서를 열어 두고 뷰·DB 위치 색인(`route.ts`)을 채움 — `pageDocName`·DB 문서 이름이 그 스페이스 이름 공간(`sp:<id>:…`)을 따르고, 뷰 쓰기는 `viewDoc(id)`/`createViewAt`/`targetDoc`, 목록은 `allViews()`/`useViews()`가 홈+공유를 합침. 즐겨찾기는 개인 것이라 홈에 저장. 조직 저장소에 만들기·멤버 수 표시는 M9-04.
 - **멤버 = 그 저장소의 GitHub 협업자.** 초대: GitHub 사용자 이름 → `PUT /repos/{o}/{r}/collaborators/{user}`. 목록: `GET .../collaborators` + 대기 중 `GET .../invitations`. 내보내기: `DELETE .../collaborators/{user}`.
 - **초대받은 쪽**: GitHub 초대 수락 → WebNota "공유받은 스페이스 추가"(`GET /user/repos?affiliation=collaborator,organization_member` 중 topic `webnota-space`) → 고르면 내 홈 워크스페이스 문서에 `spaces[id] = { repo, … }` 링크가 생기고 사이드바에 나타남. 초대 수락 전이면 `GET /user/repository_invitations`로 보여 주고 앱에서 수락(`PATCH`).
 - **역할** (스페이스마다):

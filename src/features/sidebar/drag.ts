@@ -1,5 +1,5 @@
 import { moveView, type ViewMeta } from '@/core/model/views'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { toggleExpanded } from '@/core/store/prefs'
 import { dropTarget, zoneAt, type DropTarget } from './drop'
 import type { TreeRow } from './flatten'
@@ -130,7 +130,7 @@ export function startDrag(ctx: DragContext) {
     window.addEventListener('click', swallow, { capture: true, once: true })
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 100)
     if (commit && target) {
-      moveView(ws(), ctx.id, { parentId: target.parentId, spaceId: ctx.spaceId, index: target.index })
+      moveView(viewDoc(ctx.id), ctx.id, { parentId: target.parentId, spaceId: ctx.spaceId, index: target.index })
       if (target.parentId) toggleExpanded(target.parentId, true)
     }
   }

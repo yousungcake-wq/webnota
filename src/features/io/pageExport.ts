@@ -1,9 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
-import { ws } from '@/core/docs/workspace'
+import { allViews, viewDoc } from '@/core/docs/workspace'
 import { getFile } from '@/core/files/db'
 import { loadFile, mimeFor } from '@/core/files/cache'
-import { getView, listViews } from '@/core/model/views'
+import { getView } from '@/core/model/views'
 import { loadDocIO } from '@/features/editor'
 import { buildExport } from './exporter'
 
@@ -28,7 +28,7 @@ export function download(name: string, data: BlobPart, type: string) {
 
 /** Markdown export of a page and what is under it; returns the file name it saved. */
 export async function exportMarkdown(viewId: string): Promise<string> {
-  const title = getView(ws(), viewId)?.title || 'Untitled'
+  const title = getView(viewDoc(viewId), viewId)?.title || 'Untitled'
   const { zip } = await buildExport([viewId])
   const entries = unzipSync(zip)
   const content = Object.keys(entries).filter((p) => p !== 'webnota.json' && !p.startsWith('_files/'))
@@ -78,7 +78,7 @@ ul[data-type=taskList]{list-style:none;padding-left:4px}li[data-checked=true]>*{
  * without KaTeX), page mentions and sub-pages as their titles.
  */
 export async function pageToHtmlFile(viewId: string): Promise<{ name: string; html: string }> {
-  const view = getView(ws(), viewId)
+  const view = getView(viewDoc(viewId), viewId)
   const title = view?.title || 'Untitled'
   const io = await loadDocIO()
   const name = pageDocName(viewId)
@@ -90,7 +90,7 @@ export async function pageToHtmlFile(viewId: string): Promise<{ name: string; ht
     release()
   }
   const dom = new DOMParser().parseFromString(`<body>${body}</body>`, 'text/html')
-  const titles = new Map(listViews(ws()).map((v) => [v.id, v.title || 'Untitled']))
+  const titles = new Map(allViews().map((v) => [v.id, v.title || 'Untitled']))
 
   for (const fig of dom.querySelectorAll<HTMLElement>('[data-image]')) {
     const src = fig.getAttribute('data-file') ?? ''

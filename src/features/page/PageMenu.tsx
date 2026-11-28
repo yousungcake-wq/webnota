@@ -16,7 +16,7 @@ import {
   StarOff,
   Trash2,
 } from 'lucide-react'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import { updateView, type ViewMeta } from '@/core/model/views'
 import { href, navigate } from '@/core/store/router'
@@ -81,7 +81,7 @@ export function PageMenu({
     {
       label: page.locked ? t('page.unlock') : t('page.lock'),
       icon: page.locked ? LockOpen : Lock,
-      onSelect: () => updateView(ws(), page.id, { locked: !page.locked }),
+      onSelect: () => updateView(viewDoc(page.id), page.id, { locked: !page.locked }),
     },
     { label: t('page.info'), icon: Info, onSelect: () => openViewInfo(page.id) },
     // M8-05~07: one page out (databases have their own CSV export)

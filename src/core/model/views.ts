@@ -108,6 +108,20 @@ function favoritesOf(doc: Y.Doc, create: boolean): Y.Map<string> | undefined {
 }
 
 /** Current user's favorites in their order (ids may point to deleted views). */
+/**
+ * Marks a view as a favorite of the current user in `doc` — the home workspace even for a
+ * shared space's view (favorites are personal, M9-03), so the view need not be in `doc`.
+ */
+export function setFavorite(doc: Y.Doc, id: string, on: boolean) {
+  assertWritable()
+  doc.transact(() => {
+    if (on) {
+      const favs = favoritesOf(doc, true)
+      if (!favs.has(id)) favs.set(id, generateKeyBetween(maxValue(favs), null))
+    } else favoritesOf(doc, false)?.delete(id)
+  })
+}
+
 export function listFavoriteIds(doc: Y.Doc): string[] {
   const favs = favoritesOf(doc, false)
   if (!favs) return []

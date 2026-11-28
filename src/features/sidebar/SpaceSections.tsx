@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus, Users } from 'lucide-react'
 import { useRef } from 'react'
 import { ws } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
@@ -57,6 +57,11 @@ export function SpaceSections({ currentId }: { currentId?: string }) {
               <span className="space-head-name" data-drag-label onClick={() => toggleSpaceFolded(s.id)}>
                 <SpaceBadge space={s} />
                 <span className="space-name">{s.name || t('space.untitled')}</span>
+                {s.repo && (
+                  <span className="space-shared" title={t('space.sharedBadge')} aria-label={t('space.sharedBadge')}>
+                    <Users size={12} aria-hidden />
+                  </span>
+                )}
               </span>
               <span className="space-head-actions">
                 <SpaceActions spaceId={s.id} />

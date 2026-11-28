@@ -133,6 +133,7 @@ export class FakeGithub {
 
     if (rest === '') return ok({ default_branch: 'main', private: repo.isPrivate, size: 1, full_name: repo.fullName })
     if (rest === '/git/ref/heads/main') return ok({ object: { sha: repo.head } })
+    if (rest === '/topics' && method === 'PUT') return ok({ names: body().names })
     let m = /^\/git\/commits\/(\w+)$/.exec(rest)
     if (m && method === 'GET') return ok({ sha: m[1], tree: { sha: repo.commits.get(m[1]!)!.tree } })
     m = /^\/git\/trees\/(\w+)$/.exec(rest)

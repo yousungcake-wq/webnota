@@ -275,3 +275,33 @@ export async function squashHistory(account: Account, token: string): Promise<'d
   await api.forceHead(root)
   return 'done'
 }
+
+/** `팀 노트` → `webnota-space-<id>`; ASCII names keep a readable slug: `Team Notes` → `webnota-space-team-notes`. */
+export function spaceRepoName(name: string, id: string) {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return `webnota-space-${slug || id.slice(0, 8)}`
+}
+
+/**
+ * A shared space's own private repository (M9-03, SH-02): `webnota-space-<slug>` on the
+ * user's account (a number is added when the name is taken), topic `webnota-space`, with a
+ * first commit so the Git Data API can work on it. Its branch is remembered for sync.
+ */
+export async function createSpaceRepository(token: string, name: string, id: string) {
+  const gh = new GitHubClient(token)
+  const user = await gh.getUser()
+  const base = spaceRepoName(name, id)
+  let repoName = base
+  for (let i = 2; await gh.getRepo(user.login, repoName); i++) repoName = `${base}-${i}`
+  const created = await gh.createRepo(repoName, t('sync.spaceRepoDescription', { name }))
+  await gh.setTopics(user.login, repoName, ['webnota-space']).catch(() => {}) // a label only
+  const branch = created.default_branch || 'main'
+  const api = new GitHubGitApi(gh, user.login, repoName, branch)
+  for (let i = 0; i < 5 && !(await api.getHead()); i++) await new Promise((r) => setTimeout(r, 600 * (i + 1)))
+  localStorage.setItem(`webnota:branch:${user.login}/${repoName}`, branch)
+  return { owner: user.login, repo: repoName, branch }
+}

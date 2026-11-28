@@ -524,6 +524,14 @@ export const ko = {
   'flag.debugLog.desc': '동기화 과정을 브라우저 콘솔에 기록합니다',
   'update.ready': '업데이트가 준비되었습니다',
   'update.reload': '새로 고침',
+  'sync.spaceRepoDescription': 'WebNota 공유 스페이스 "{name}"의 데이터 (자동 관리)',
+  'space.shared': '공유 스페이스',
+  'space.sharedHint':
+    '이 스페이스만의 비공개 GitHub 저장소를 만들고, 초대한 사람과 함께 씁니다. 개인 스페이스의 페이지는 보이지 않습니다.',
+  'space.sharedNeedsGithub': 'GitHub에 연결하면 만들 수 있습니다',
+  'space.creating': '저장소를 만드는 중…',
+  'space.createFailed': '공유 스페이스를 만들지 못했습니다: {error}',
+  'space.sharedBadge': '공유됨',
 } satisfies Record<string, string>
 
 export type MessageKey = keyof typeof ko

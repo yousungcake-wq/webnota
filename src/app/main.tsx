@@ -6,6 +6,7 @@ import { getLang, initI18n, t } from '@/core/i18n'
 import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
 import { currentWorkspaceId } from '@/core/docs/slots'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
+import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
 import { debugFlag } from '@/platform/debug'
 import { captureInstall } from '@/platform/install'
@@ -39,6 +40,8 @@ async function boot() {
     ctx: { defaultSpaceName: t('space.default') },
     ...(debugFlag('schema-newer') ? { appVersion: 0 } : {}),
   })
+  // shared spaces' view trees, before anything lists or opens views (M9-03)
+  await attachSharedSpaces(wsDoc)
   configureUi({
     ok: t('common.ok'),
     cancel: t('common.cancel'),

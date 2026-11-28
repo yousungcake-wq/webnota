@@ -1,6 +1,6 @@
 import type * as DragNs from './drag'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { listViews, moveView, type ViewMeta } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import type { TreeRow } from './flatten'
@@ -125,7 +125,7 @@ export function beginListDrag(
 /** Keyboard moves on a focused row (WS-03): Alt+Shift+↑/↓ reorder, →/← indent/outdent. */
 export function keyboardMove(e: ReactKeyboardEvent, view: ViewMeta) {
   if (!e.altKey || !e.shiftKey) return
-  const doc = ws()
+  const doc = viewDoc(view.id)
   const live = listViews(doc).filter((v) => !v.deletedAt && v.spaceId === view.spaceId)
   const sibs = live.filter((v) => v.parentId === view.parentId)
   const at = sibs.findIndex((v) => v.id === view.id)

@@ -1,6 +1,6 @@
 import { Upload } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { viewDoc } from '@/core/docs/workspace'
 import { t } from '@/core/i18n'
 import { updateView, type IconValue } from '@/core/model/views'
 import { useLayout } from '@/platform/layout'
@@ -42,7 +42,7 @@ export function IconPicker({
             void uploadImage(f, { maxSide: 256 }).then((id) => {
               setBusy(false)
               if (!id) return
-              updateView(ws(), viewId, { icon: { type: 'file', value: id } })
+              updateView(viewDoc(viewId), viewId, { icon: { type: 'file', value: id } })
               onClose()
             })
           }}
@@ -55,7 +55,7 @@ export function IconPicker({
         <EmojiPicker
           current={current}
           onPick={(icon) => {
-            updateView(ws(), viewId, { icon })
+            updateView(viewDoc(viewId), viewId, { icon })
             onClose()
           }}
         />
