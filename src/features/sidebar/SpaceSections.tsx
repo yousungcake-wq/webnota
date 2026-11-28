@@ -7,7 +7,7 @@ import { foldedSpacesStore, toggleSpaceFolded } from '@/core/store/prefs'
 import { useStore } from '@/core/store/useStore'
 import { useSpaces } from '@/core/store/views'
 import { newView } from '@/features/page'
-import { SpaceActions, SpaceBadge } from '@/features/spaces'
+import { SpaceActions, SpaceBadge, memberCount } from '@/features/spaces'
 import { IconButton } from '@/ui'
 import { beginListDrag, preloadDrag } from './dragStart'
 import { PageTree } from './PageTree'
@@ -60,6 +60,7 @@ export function SpaceSections({ currentId }: { currentId?: string }) {
                 {s.repo && (
                   <span className="space-shared" title={t('space.sharedBadge')} aria-label={t('space.sharedBadge')}>
                     <Users size={12} aria-hidden />
+                    {memberCount(s.id) && <span className="space-shared-count">{memberCount(s.id)}</span>}
                   </span>
                 )}
               </span>

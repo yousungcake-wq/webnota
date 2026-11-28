@@ -32,11 +32,14 @@ const useSystemTheme = () => useSyncExternalStore(subscribeScheme, () => (darkQu
 
 const WorkspaceSettings = lazy(loadWorkspaceSettings)
 const IoSection = lazy(loadIoSection)
+const SpaceMembers = lazy(loadSpaceMembers)
 const InstallCard = lazy(() => loadInstall().then((m) => ({ default: m.InstallCard })))
 import { SyncLog } from './SyncLog'
 import { loadSettingsMessages, st, stParts } from './i18n'
 import { canVibrate, haptic, hapticsOn, setHapticsOn } from '@/platform/haptics'
 import { loadInstall } from '@/features/install'
+import { loadSpaceMembers } from '@/features/spaces'
+import { useSpaces } from '@/core/store/views'
 
 // settings strings are a lazy dictionary (M7-00): loaded with this chunk
 const messages = loadSettingsMessages()
@@ -268,6 +271,8 @@ export function SettingsView() {
           />
         </section>
       )}
+
+      <SharedSpacesCard />
 
       <DeviceData connected={!!sync.account} />
 
@@ -522,6 +527,27 @@ function DeviceData({ connected }: { connected: boolean }) {
       </div>
       <p className="muted small">{st('data.clearCacheDesc')}</p>
       <p className="muted small">{st('data.deleteDesc')}</p>
+    </section>
+  )
+}
+
+/** Settings → shared spaces and their members (ST-03, M9-04). */
+function SharedSpacesCard() {
+  const shared = useSpaces().filter((s) => s.repo)
+  if (!shared.length) return null
+  return (
+    <section className="card" data-shared-spaces>
+      <h2>{t('space.members')}</h2>
+      {shared.map((s) => (
+        <details key={s.id}>
+          <summary>
+            {s.name} <code className="small">{s.repo}</code>
+          </summary>
+          <Suspense fallback={null}>
+            <SpaceMembers spaceId={s.id} repo={s.repo!} />
+          </Suspense>
+        </details>
+      ))}
     </section>
   )
 }

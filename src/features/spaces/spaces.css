@@ -106,3 +106,53 @@
   flex: 1;
   min-width: 0;
 }
+
+/* shared space members (M9-04) */
+.space-member-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.space-member-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.space-member-list li.is-pending .space-member-name {
+  color: var(--text-3);
+}
+.space-member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.space-invite {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.space-invite .field {
+  flex: 1;
+  min-width: 160px;
+}
+.space-role {
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg-elev);
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .space-member-list li {
+    min-height: 44px;
+  }
+  .space-role {
+    height: 44px;
+  }
+}

@@ -115,6 +115,55 @@ export class GitHubClient {
     })
   }
 
+  // ---- shared space members (M9-04, SH-02): the repository's collaborators ----
+
+  listCollaborators(owner: string, repo: string) {
+    return this.request<
+      { login: string; avatar_url: string; role_name?: string; permissions?: Record<string, boolean> }[]
+    >('GET', `/repos/${owner}/${repo}/collaborators?per_page=100`)
+  }
+  listInvitations(owner: string, repo: string) {
+    return this.request<{ id: number; invitee: { login: string; avatar_url: string } | null; permissions: string }[]>(
+      'GET',
+      `/repos/${owner}/${repo}/invitations?per_page=100`,
+    )
+  }
+  /** Invites a GitHub user (`push` = member, `pull` = read-only guest — organisation repositories only, `admin`). */
+  addCollaborator(owner: string, repo: string, login: string, permission: 'pull' | 'push' | 'admin' = 'push') {
+    return this.request('PUT', `/repos/${owner}/${repo}/collaborators/${encodeURIComponent(login)}`, { permission })
+  }
+  removeCollaborator(owner: string, repo: string, login: string) {
+    return this.request('DELETE', `/repos/${owner}/${repo}/collaborators/${encodeURIComponent(login)}`)
+  }
+  cancelInvitation(owner: string, repo: string, id: number) {
+    return this.request('DELETE', `/repos/${owner}/${repo}/invitations/${id}`)
+  }
+  /** Invitations waiting for this user (M9-05). */
+  myInvitations() {
+    return this.request<
+      {
+        id: number
+        repository: { full_name: string; owner: { login: string }; name: string }
+        inviter: { login: string } | null
+      }[]
+    >('GET', '/user/repository_invitations?per_page=100')
+  }
+  acceptInvitation(id: number) {
+    return this.request('PATCH', `/user/repository_invitations/${id}`)
+  }
+  /** Repositories this user collaborates on (to find shared spaces, M9-05). */
+  myRepos() {
+    return this.request<
+      {
+        full_name: string
+        name: string
+        owner: { login: string }
+        topics?: string[]
+        permissions?: Record<string, boolean>
+      }[]
+    >('GET', '/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated')
+  }
+
   /** Repository topics (a shared space's repository is tagged `webnota-space`, M9-03). */
   setTopics(owner: string, repo: string, names: string[]) {
     return this.request('PUT', `/repos/${owner}/${repo}/topics`, { names })

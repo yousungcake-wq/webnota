@@ -129,3 +129,7 @@
   margin-left: 4px;
   flex: none;
 }
+.space-shared-count {
+  font-size: 11px;
+  margin-left: 2px;
+}

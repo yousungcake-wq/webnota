@@ -7,6 +7,7 @@ import { setCurrentSpace } from '@/core/store/prefs'
 import { useSync } from '@/core/store/sync'
 import { Button, confirmDialog, Dialog, IconButton, Input, Switch, toast } from '@/ui'
 import { SPACE_COLORS, SpaceBadge } from './SpaceBadge'
+import { SpaceMembers } from './SpaceMembers'
 
 const EMOJIS = ['', '🏠', '💼', '📚', '🎯', '🚀', '💡', '🧪', '🎨', '🛒', '✈️', '❤️', '🌱', '⭐️']
 
@@ -114,6 +115,7 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
         {!shared && !existing?.repo && (
           <Switch checked={priv} onChange={setPriv} label={t('space.private')} description={t('space.privateHint')} />
         )}
+        {existing?.repo && <SpaceMembers spaceId={existing.id} repo={existing.repo} />}
         {existing && (
           <div className="space-form-actions">
             <IconButton

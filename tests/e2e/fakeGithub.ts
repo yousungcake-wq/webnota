@@ -7,7 +7,9 @@ export class FakeRepo {
   trees = new Map<string, Map<string, string>>()
   commits = new Map<string, { tree: string; parents: string[]; message: string }>()
   head: string
-  collaborators = new Set<string>()
+  collaborators = new Map<string, 'pull' | 'push' | 'admin'>()
+  invitations = new Map<number, { login: string; permission: string }>()
+  topics: string[] = []
   private n = 0
 
   constructor(
@@ -47,11 +49,15 @@ export class FakeRepo {
   canAccess(login: string) {
     return login === this.owner || this.collaborators.has(login)
   }
+  canPush(login: string) {
+    return login === this.owner || ['push', 'admin'].includes(this.collaborators.get(login) ?? '')
+  }
 }
 
 /** Repositories shared by every account of a test (two people, one GitHub). */
 export class FakeServer {
   repos = new Map<string, FakeRepo>()
+  nextInvitation = 1
   repo(fullName: string) {
     return this.repos.get(fullName)
   }
@@ -120,6 +126,43 @@ export class FakeGithub {
     const body = () => JSON.parse(req.postData() || '{}') as Record<string, unknown>
 
     if (p === '/user') return ok({ login: this.login, name: null, avatar_url: '' })
+    if (p === '/user/repository_invitations' && method === 'GET') {
+      const out = []
+      for (const r of this.server.repos.values())
+        for (const [id, inv] of r.invitations)
+          if (inv.login === this.login)
+            out.push({
+              id,
+              repository: { full_name: r.fullName, owner: { login: r.owner }, name: r.name },
+              inviter: { login: r.owner },
+            })
+      return ok(out)
+    }
+    const acc = /^\/user\/repository_invitations\/(\d+)$/.exec(p)
+    if (acc && method === 'PATCH') {
+      for (const r of this.server.repos.values()) {
+        const inv = r.invitations.get(Number(acc[1]))
+        if (inv && inv.login === this.login) {
+          r.invitations.delete(Number(acc[1]))
+          r.collaborators.set(inv.login, inv.permission as 'pull' | 'push' | 'admin')
+          return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+        }
+      }
+      return ok({ message: 'Not Found' }, 404)
+    }
+    if (p === '/user/repos' && method === 'GET') {
+      return ok(
+        [...this.server.repos.values()]
+          .filter((r) => r.canAccess(this.login))
+          .map((r) => ({
+            full_name: r.fullName,
+            name: r.name,
+            owner: { login: r.owner },
+            topics: r.topics,
+            permissions: { push: r.canPush(this.login), admin: r.owner === this.login },
+          })),
+      )
+    }
     if (p === '/user/repos' && method === 'POST') {
       const b = body() as { name: string; private?: boolean }
       const r = this.server.ensure(this.login, b.name, b.private !== false)
@@ -132,9 +175,48 @@ export class FakeGithub {
     const rest = rm[3] ?? ''
 
     if (rest === '') return ok({ default_branch: 'main', private: repo.isPrivate, size: 1, full_name: repo.fullName })
+    let m: RegExpExecArray | null
     if (rest === '/git/ref/heads/main') return ok({ object: { sha: repo.head } })
-    if (rest === '/topics' && method === 'PUT') return ok({ names: body().names })
-    let m = /^\/git\/commits\/(\w+)$/.exec(rest)
+    if (rest === '/topics' && method === 'PUT') {
+      repo.topics = body().names as string[]
+      return ok({ names: repo.topics })
+    }
+    if (rest.startsWith('/collaborators') && method === 'GET' && rest.split('?')[0] === '/collaborators')
+      return ok(
+        [[repo.owner, 'admin'] as const, ...repo.collaborators].map(([login, perm]) => ({
+          login,
+          avatar_url: '',
+          role_name: perm === 'push' ? 'write' : perm === 'pull' ? 'read' : 'admin',
+        })),
+      )
+    if (rest.split('?')[0] === '/invitations' && method === 'GET')
+      return ok(
+        [...repo.invitations].map(([id, inv]) => ({
+          id,
+          invitee: { login: inv.login, avatar_url: '' },
+          permissions: inv.permission,
+        })),
+      )
+    m = /^\/collaborators\/([^/]+)$/.exec(rest)
+    if (m && method === 'PUT') {
+      if (repo.owner !== this.login) return ok({ message: 'Must have admin rights' }, 403)
+      const id = this.server.nextInvitation++
+      repo.invitations.set(id, {
+        login: decodeURIComponent(m[1]!),
+        permission: (body().permission as string) ?? 'push',
+      })
+      return ok({ id }, 201)
+    }
+    if (m && method === 'DELETE') {
+      repo.collaborators.delete(decodeURIComponent(m[1]!))
+      return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+    }
+    m = /^\/invitations\/(\d+)$/.exec(rest)
+    if (m && method === 'DELETE') {
+      repo.invitations.delete(Number(m[1]))
+      return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } })
+    }
+    m = /^\/git\/commits\/(\w+)$/.exec(rest)
     if (m && method === 'GET') return ok({ sha: m[1], tree: { sha: repo.commits.get(m[1]!)!.tree } })
     m = /^\/git\/trees\/(\w+)$/.exec(rest)
     if (m && method === 'GET')
