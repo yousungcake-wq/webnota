@@ -67,7 +67,11 @@ function PushSwitch() {
         onChange={(next) => {
           setBusy(true)
           void (next ? enablePush() : disablePush().then(() => false))
-            .then((ok) => setOn(!!ok))
+            .then((ok) => {
+              setOn(!!ok)
+              // asked but not allowed: say how to allow it
+              if (next && !ok) toast(nt('notif.blocked'), { tone: 'error' })
+            })
             .catch((e: unknown) =>
               toast(nt('notif.pushFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' }),
             )

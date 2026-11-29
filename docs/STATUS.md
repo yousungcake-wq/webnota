@@ -19,6 +19,9 @@
 
 ## 알려진 문제·주의
 
+- **시작 번들은 CI 기준(`GITHUB_PAGES=true`)으로 재야 합니다.** 로컬 기본 빌드보다 0.1~0.2KB 큽니다 — M10-02~04 배포가 125.0KB로 멈췄던 원인. 확인: `GITHUB_PAGES=true npm run build && node scripts/check-size.mjs`. 2026-11-29 기준 123.1/125KB. 앱 시작(main·App)은 `@/features/spaces`를 정적 import하지 말고 `@/features/joining`(키·지연 로더)만 씁니다 — spaces index를 시작 번들에 넣으면 스페이스 메뉴까지 딸려 옴.
+- **M10 (알림)**: 리마인더 색인 `core/docs/reminderIndex.ts`(+나를 멘션 수집, 첫 스캔은 읽음 처리), 알림함 메시지 `core/store/events.ts`(참여 요청·참여됨·멘션), 푸시는 Worker `worker/src/push.ts`(Durable Object `PushTimer`·`VapidKeys`, 시각만 받음) + 서비스 워커 `public/push-sw.js`(IndexedDB `wn:push`에서 제목 읽음). 실제 푸시 서비스(FCM·Apple)로 보내는 것은 실기기에서만 확인 가능.
+
 - **M8 (가져오기·내보내기·템플릿)**: 가져오기는 `features/io/importer.ts`(`importFiles`·`importZip`, Notion·Markdown·텍스트·HTML 모두 `importTree` 한 경로, 대상 스페이스 `into`), 내보내기는 `exporter.ts`(전체, `_yjs/` 포함)·`pageExport.ts`(페이지 Markdown/HTML), 진행·멈추기는 `progress.ts`. 템플릿은 `features/templates`(언어별 `contentKo/En.ts`). **시트 두 개(메뉴+하위 메뉴)가 함께 닫힐 때 history 카운트 버그를 고침(M8-09)** — `platform/history.ts`는 `go(-n)` 한 번에 popstate 한 번. 성능 측정 전 반드시 `pkill -f "vite preview"`(남은 서버가 이전 빌드를 내보냄). 헤드리스 Chromium은 한글 다운로드 파일 이름을 "download"로 저장(실제 브라우저는 정상) — e2e는 앵커의 `download` 속성을 기록해 확인.
 - **M7 (모바일)**: 시트는 `ui/overlay/Sheet.tsx`(단계 auto/full, 제스처는 지연 `sheetGestures.ts`), Sheet·Popover 자체도 지연(`overlay/lazy.tsx`, 유휴 시 `preloadOverlays`). 터치 영역 규칙·자동 감사는 spec/12(`tests/e2e/touchAudit.ts`, 새 폰 화면은 `mobile.touch.spec.ts`에 추가). 진동은 `platform/haptics.ts`의 `haptic()`만. 폰 판정은 화면 짧은 변 < 500도 폰(가로 폰). 하단 탭 전환은 `App.tsx`의 `switchTab`(탭→탭 replace, 탭→홈 뒤로), 시작 화면 아래 홈은 `ensureHomeBelow`. 서비스 워커는 `registerType: 'prompt'` + `platform/sw.ts` 직접 등록(첫 화면 뒤 유휴+3초) — DECISIONS 023. **에디터 청크를 부팅 직후(i18n 준비 전) import하면 데스크탑 e2e 다수가 깨짐**(원인: 에디터 모듈이 import 때 문자열 등을 읽음) — 미리 받기는 유휴 시간에만. Chrome은 스와이프 직후 탭의 click을 보내지 않으므로 스와이프 버튼은 pointerup에서 동작.
 - 시작 번들 118.4/125KB (M8-00): 데스크탑 셸은 `desktopShell` 청크.

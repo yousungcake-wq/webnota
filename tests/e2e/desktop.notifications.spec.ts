@@ -137,3 +137,23 @@ test('push while closed: the switch subscribes, the worker gets only times, the 
   await expect(sw).toHaveAttribute('aria-checked', 'false')
   await expect.poll(() => posts.some((p) => p.path === '/push/unsubscribe')).toBe(true)
 })
+
+test('notifications refused by the browser: switches stay off and say how to allow them (M10-05)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('webnota:worker', 'https://worker.test')
+    // the person says "Block" in the browser's prompt
+    Object.defineProperty(Notification, 'permission', { get: () => 'default', configurable: true })
+    Notification.requestPermission = async () => 'denied'
+  })
+  await openApp(page)
+  await page.goto('/#/settings')
+  const card = page.locator('[data-notification-settings]')
+  const device = card.getByRole('switch', { name: '기기 알림 받기' })
+  await device.click()
+  await expect(device).toHaveAttribute('aria-checked', 'false')
+  await expect(card).toContainText('알림이 차단되어 있어요')
+  const push = card.getByRole('switch', { name: /푸시/ })
+  await push.click()
+  await expect(push).toHaveAttribute('aria-checked', 'false')
+  await expect(page.locator('.toast', { hasText: '알림이 차단되어 있어요' })).toBeVisible()
+})
