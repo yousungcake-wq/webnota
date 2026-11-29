@@ -65,6 +65,17 @@ export class FakeRepo {
 export class FakeServer {
   repos = new Map<string, FakeRepo>()
   nextInvitation = 1
+  /** GitHub refuses the app accepting invitations (the person accepts by hand, feedback 3-1) */
+  acceptForbidden = false
+  /** Someone accepts their invitation on GitHub's own page. */
+  acceptByHand(login: string, repo: string) {
+    const r = this.repos.get(repo)!
+    for (const [id, inv] of r.invitations)
+      if (inv.login === login) {
+        r.invitations.delete(id)
+        r.collaborators.set(login, inv.permission as 'pull' | 'push' | 'admin')
+      }
+  }
   repo(fullName: string) {
     return this.repos.get(fullName)
   }
@@ -147,6 +158,7 @@ export class FakeGithub {
     }
     const acc = /^\/user\/repository_invitations\/(\d+)$/.exec(p)
     if (acc && method === 'PATCH') {
+      if (this.server.acceptForbidden) return ok({ message: 'Resource not accessible by integration' }, 403)
       for (const r of this.server.repos.values()) {
         const inv = r.invitations.get(Number(acc[1]))
         if (inv && inv.login === this.login) {
@@ -350,6 +362,18 @@ export async function installFakeWorker(page: Page, gh: FakeGithub, opts: { enab
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     if (req.method() === 'GET') return reply({ enabled: opts.enabled !== false })
     const b = JSON.parse(req.postData() || '{}') as { repo: string; link: string }
+    if (req.url().endsWith('/join/status')) {
+      const r = gh.server.repo(b.repo)!
+      if (r.canAccess(gh.login)) return reply({ status: 'member' })
+      const sha = r.trees.get(r.commits.get(r.head)!.tree)!.get('.webnota/requests.json')
+      const f = (sha ? JSON.parse(r.blobs.get(sha)!.toString()) : {}) as {
+        requests?: { login: string }[]
+        approved?: { login: string; invitationId: number }[]
+      }
+      const a = f.approved?.find((x) => x.login === gh.login)
+      if (a) return reply({ status: 'invited', invitationId: a.invitationId })
+      return reply({ status: f.requests?.some((x) => x.login === gh.login) ? 'requested' : 'none' })
+    }
     const repo = gh.server.repo(b.repo)
     if (!repo) return reply({ error: 'app_not_installed' }, 404)
     const tree = repo.trees.get(repo.commits.get(repo.head)!.tree)!
@@ -362,15 +386,18 @@ export async function installFakeWorker(page: Page, gh: FakeGithub, opts: { enab
     if (!check.ok) return reply({ error: check.error }, 404)
     if (repo.canAccess(gh.login)) return reply({ status: 'member', repo: b.repo })
     if (check.link.mode === 'auto') {
-      repo.invitations.set(gh.server.nextInvitation++, { login: gh.login, permission: 'push' })
-      return reply({ status: 'invited', repo: b.repo })
+      const invitationId = gh.server.nextInvitation++
+      repo.invitations.set(invitationId, { login: gh.login, permission: 'push' })
+      return reply({ status: 'invited', repo: b.repo, invitationId })
     }
-    const requests = ((read('.webnota/requests.json')?.requests ?? []) as { login: string }[]).filter(
-      (r) => r.login !== gh.login,
-    )
+    const file = (read('.webnota/requests.json') ?? {}) as { requests?: { login: string }[]; approved?: unknown[] }
+    const requests = (file.requests ?? []).filter((r) => r.login !== gh.login)
     requests.push({ login: gh.login, linkId: id, at: Date.now() } as { login: string })
     const t = new Map(tree)
-    t.set('.webnota/requests.json', repo.putBlob(Buffer.from(JSON.stringify({ requests }))))
+    t.set(
+      '.webnota/requests.json',
+      repo.putBlob(Buffer.from(JSON.stringify({ requests, approved: file.approved ?? [] }))),
+    )
     repo.head = repo.putCommit(repo.putTree(t), [repo.head], 'join request', 'webnota[bot]')
     return reply({ status: 'requested', repo: b.repo })
   })

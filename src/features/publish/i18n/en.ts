@@ -25,4 +25,6 @@ export const en: Record<PubKey, string> = {
   'pub.sitesEmpty': 'Nothing published yet. Publish from a page’s Share → Publish.',
   'pub.sitesHint': 'All published pages: {url}',
   'pub.loading': 'Loading…',
+  'pub.autoUpdate': 'Update when I edit',
+  'pub.autoUpdateHint': 'about a minute after you edit the page',
 }

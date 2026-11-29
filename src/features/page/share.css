@@ -73,3 +73,14 @@
   overflow-wrap: anywhere;
   font-size: 0.875rem;
 }
+.share-address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.share-address p {
+  margin: 0;
+}

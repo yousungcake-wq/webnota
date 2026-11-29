@@ -126,10 +126,17 @@ function ShareTab({ page }: { page: ViewMeta }) {
           <Users size={16} aria-hidden /> {sh('share.sharedIn', { space: space.name })}
         </p>
         {guest && <p className="share-note">{sh('share.guest')}</p>}
-        <div className="share-actions">
+        <Suspense fallback={<Skeleton />}>
+          <SpaceMembers spaceId={space.id} repo={space.repo} />
+        </Suspense>
+        {/* the page's own address, for people already in (not an invitation — feedback 3-1) */}
+        <section className="share-address" data-page-address>
           <Button icon={Link} onClick={copyLink}>
             {sh('share.copyLink')}
           </Button>
+          <p className="muted small">{sh('share.copyLinkHint')}</p>
+        </section>
+        <div className="share-actions">
           {!guest && (
             <Button
               disabled={busy}
@@ -143,9 +150,6 @@ function ShareTab({ page }: { page: ViewMeta }) {
             </Button>
           )}
         </div>
-        <Suspense fallback={<Skeleton />}>
-          <SpaceMembers spaceId={space.id} repo={space.repo} />
-        </Suspense>
       </div>
     )
   }

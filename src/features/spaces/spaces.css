@@ -194,3 +194,24 @@
   min-height: 44px;
   line-height: 1.4;
 }
+
+/* inviting, one place (feedback 3-1) */
+.invite-box,
+.join-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-side);
+}
+.invite-box .invite-links {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.invite-box .muted.small svg {
+  vertical-align: -2px;
+}

@@ -19,7 +19,7 @@
  *   APP_ID, APP_PRIVATE_KEY (optional: invite links)
  */
 
-import { invitesEnabled, join, type InviteEnv } from './invites'
+import { invitesEnabled, join, joinStatus, type InviteEnv } from './invites'
 import { isFetchable, parseMeta } from './unfurl'
 
 export interface Env extends InviteEnv {
@@ -63,6 +63,13 @@ export default {
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, cors)
       if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
       return unfurl(url.searchParams.get('url') ?? '', cors, ctx)
+    }
+    if (url.pathname === '/join/status') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })
+      if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
+      if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors)
+      const r = await joinStatus(env, req)
+      return json(r.body, r.status, cors)
     }
     if (url.pathname === '/join') {
       if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })

@@ -23,5 +23,7 @@ export const ko = {
   'pub.sitesEmpty': '게시한 페이지가 없습니다. 페이지의 공유 → 게시에서 게시할 수 있습니다.',
   'pub.sitesHint': '게시한 페이지 목록: {url}',
   'pub.loading': '불러오는 중…',
+  'pub.autoUpdate': '고치면 자동으로 업데이트',
+  'pub.autoUpdateHint': '페이지를 고치고 1분쯤 지나면 게시한 페이지도 바뀌어요',
 }
 export type PubKey = keyof typeof ko

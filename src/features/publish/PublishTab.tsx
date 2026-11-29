@@ -22,6 +22,7 @@ export function PublishTab({ page }: { page: ViewMeta }) {
   const [login, setLogin] = useState('')
   const [slug, setSlug] = useState('')
   const [withChildren, setWithChildren] = useState(false)
+  const [autoUpdate, setAutoUpdate] = useState(true)
   const [busy, setBusy] = useState(false)
   const [round, setRound] = useState(0)
 
@@ -37,6 +38,7 @@ export function PublishTab({ page }: { page: ViewMeta }) {
         setEntry(e)
         setSlug(e?.slug ?? m.slugify(page.title, page.id))
         setWithChildren(e?.withChildren ?? false)
+        setAutoUpdate(e?.autoUpdate !== false)
       })
       .catch(() => alive && setEntry(null))
     return () => {
@@ -53,7 +55,7 @@ export function PublishTab({ page }: { page: ViewMeta }) {
     )
   if (entry === undefined) return <p className="share-note">{pt('pub.loading')}</p>
 
-  const publish = async (update: boolean) => {
+  const publish = async (update: boolean, auto = autoUpdate) => {
     if (!update) {
       const ok = await confirmDialog({
         title: pt('pub.confirmTitle'),
@@ -65,7 +67,8 @@ export function PublishTab({ page }: { page: ViewMeta }) {
     setBusy(true)
     try {
       const m = await loadPublish()
-      await m.publishPage(page, { slug: m.slugify(slug, page.id), withChildren })
+      await m.publishPage(page, { slug: m.slugify(slug, page.id), withChildren, autoUpdate: auto })
+      void import('./autoUpdate').then((a) => a.startAutoUpdate())
       toast(update ? pt('pub.updated') : pt('pub.done'))
       setRound((n) => n + 1)
     } catch (e) {
@@ -100,6 +103,23 @@ export function PublishTab({ page }: { page: ViewMeta }) {
       <label className="share-check">
         <input type="checkbox" checked={withChildren} onChange={(e) => setWithChildren(e.target.checked)} />
         <span>{pt('pub.withChildren')}</span>
+      </label>
+      <label className="share-check">
+        <input
+          type="checkbox"
+          checked={autoUpdate}
+          disabled={busy}
+          onChange={(e) => {
+            const next = e.target.checked
+            setAutoUpdate(next)
+            // already published: the choice is saved right away (with an update)
+            if (entry) void publish(true, next)
+          }}
+        />
+        <span>
+          {pt('pub.autoUpdate')}
+          <small className="muted"> · {pt('pub.autoUpdateHint')}</small>
+        </span>
       </label>
     </>
   )

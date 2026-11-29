@@ -39,35 +39,71 @@ export function joinErrorMessage(e: unknown) {
 // ---- spaces asked to join by link, waiting for the owner (M9-12) ----
 
 const PENDING = () => wsKey(PENDING_JOINS_SUFFIX)
-export function pendingJoins(): string[] {
+/** A space asked to join by link: waiting for the owner, or for the invitation to be accepted. */
+export interface PendingJoin {
+  repo: string
+  link: string | null
+  /** told the person to accept the invitation by hand already */
+  told?: boolean
+}
+export function pendingJoins(): PendingJoin[] {
   try {
-    return JSON.parse(localStorage.getItem(PENDING()) || '[]') as string[]
+    const list = JSON.parse(localStorage.getItem(PENDING()) || '[]') as (string | PendingJoin)[]
+    return list.map((x) => (typeof x === 'string' ? { repo: x, link: null } : x))
   } catch {
     return []
   }
 }
-function setPending(repos: string[]) {
-  if (repos.length) localStorage.setItem(PENDING(), JSON.stringify([...new Set(repos)]))
+function setPending(list: PendingJoin[]) {
+  const byRepo = new Map(list.map((p) => [p.repo, p]))
+  if (byRepo.size) localStorage.setItem(PENDING(), JSON.stringify([...byRepo.values()]))
   else localStorage.removeItem(PENDING())
 }
-export function addPendingJoin(repo: string) {
-  setPending([...pendingJoins(), repo])
+export function addPendingJoin(repo: string, link: string | null) {
+  setPending([...pendingJoins().filter((p) => p.repo !== repo), { repo, link }])
   watchPendingJoins()
 }
+const dropPending = (repo: string) => setPending(pendingJoins().filter((p) => p.repo !== repo))
 
-/** Once the owner allowed a request, its GitHub invitation shows up: accept it and add the space. */
+/** Adds a space this account can open now (after its invitation was accepted). */
+export async function addOpenedSpace(repo: string) {
+  const added = await addSharedSpace({ repo, invitationId: null, inviter: null, canPush: true })
+  dropPending(repo)
+  return added
+}
+
+/**
+ * Spaces waiting to be joined (feedback 3-1): once the owner allowed the request (or the
+ * person accepted the invitation by hand), accept it and add the space. If the app may not
+ * accept it, say once how to — the space is added by itself afterwards.
+ */
 export async function checkPendingJoins() {
-  const repos = pendingJoins()
-  if (!repos.length) return
+  const list = pendingJoins()
+  if (!list.length) return
   const token = await freshToken()
   if (!token) return
   const { invites } = await import('@/core/sync/remote')
-  for (const repo of repos) {
-    const inv = await invites.invitationTo(token, repo).catch(() => null)
-    if (!inv) continue
+  for (const p of list) {
     try {
-      const added = await addSharedSpace({ repo, invitationId: inv.id, inviter: inv.inviter, canPush: true })
-      setPending(pendingJoins().filter((r) => r !== repo))
+      let open = await invites.canOpen(token, p.repo)
+      if (!open && p.link) {
+        const answer = await invites.joinStatus(token, p.repo, p.link)
+        if (answer.status === 'invited' || answer.status === 'member') {
+          open = await invites.acceptInvitation(token, p.repo, answer.invitationId)
+          if (!open && !p.told) {
+            setPending([...pendingJoins().filter((x) => x.repo !== p.repo), { ...p, told: true }])
+            await loadShareMessages()
+            toast(sh('join.allowed', { repo: p.repo }), {
+              action: {
+                label: sh('join.acceptGo'),
+                onClick: () => window.open(invites.invitationPage(p.repo), '_blank'),
+              },
+            })
+          }
+        }
+      }
+      if (!open) continue
+      const added = await addOpenedSpace(p.repo)
       await loadShareMessages()
       toast(sh('join.done', { name: added.name }))
     } catch {

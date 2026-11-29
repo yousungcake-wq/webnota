@@ -80,3 +80,47 @@ test('publish a page with a sub-page and an image, update, list in Settings, unp
   await expect(sites).toContainText('게시한 페이지가 없습니다')
   expect(site.files().filter((f) => f.startsWith('p/') || f.startsWith('files/'))).toEqual([])
 })
+
+test('published pages update themselves after edits, unless turned off (feedback 3-4)', async ({ page }) => {
+  test.setTimeout(90_000)
+  const gh = new FakeGithub()
+  await gh.install(page)
+  await page.addInitScript(() => localStorage.setItem('webnota:test-autopublish-ms', '1500'))
+  await openApp(page)
+  await connectFake(page)
+  await page.goto('/')
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.fill('.page-title', 'Live Page')
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('first words')
+  await page.locator('[data-share-button]').click()
+  const panel = page.locator('[data-share-panel]')
+  await panel.getByRole('radio', { name: '게시' }).click()
+  await expect(panel.getByLabel(/고치면 자동으로 업데이트/)).toBeChecked()
+  await panel.getByRole('button', { name: '웹에 게시' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '웹에 게시' }).click()
+  await expect(panel.locator('[data-published-url]')).toBeVisible({ timeout: 20000 })
+  await page.keyboard.press('Escape')
+  const site = () => gh.server.repo('tester/webnota-sites')!.read('p/live-page/index.html') ?? ''
+
+  // an edit: no "update" button press
+  await page.locator('.wn-editor p').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' and more')
+  await expect.poll(site, { timeout: 20000 }).toContain('first words and more')
+
+  // turned off: edits stay on the device
+  await page.locator('[data-share-button]').click()
+  await panel.getByRole('radio', { name: '게시' }).click()
+  await panel.getByLabel(/고치면 자동으로 업데이트/).uncheck()
+  await expect
+    .poll(() => JSON.parse(gh.server.repo('tester/webnota-sites')!.read('sites.json')!).pages[0].autoUpdate)
+    .toBe(false)
+  await page.keyboard.press('Escape')
+  await page.locator('.wn-editor p').first().click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' secret')
+  await page.waitForTimeout(5000)
+  expect(site()).not.toContain('secret')
+})

@@ -40,7 +40,7 @@ test('share button: a personal page goes into a new shared space, then invite fr
   const members = panel.locator('[data-space-members]')
   await members.getByLabel('상대의 계정 아이디').fill('friend')
   await members.getByRole('button', { name: '초대' }).click()
-  await expect(members).toContainText('초대 대기 중')
+  await expect(members).toContainText('수락 기다리는 중')
   expect([...gh.server.repo('tester/webnota-space-trip')!.invitations.values()].map((i) => i.login)).toEqual(['friend'])
 
   // the page is in the space's repository

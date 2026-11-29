@@ -12,7 +12,7 @@ export const ko = {
   'space.removeMember': '멤버 내보내기',
   'space.removeMemberOf': '@{login} 내보내기',
   'space.cancelInvite': '@{login} 초대 취소',
-  'space.pending': '초대 대기 중',
+  'space.pending': '수락 기다리는 중',
   'space.roleOwner': '소유자',
   'space.roleMember': '멤버',
   'space.roleGuest': '게스트(읽기)',
@@ -35,8 +35,7 @@ export const ko = {
     '이 스페이스만의 비공개 공간을 만들어 초대한 사람과 함께 씁니다. 개인 스페이스의 페이지는 보이지 않습니다.',
   'space.removeMemberConfirm':
     '@{login}님을 이 공유 스페이스에서 내보낼까요? 저장소 협업자에서 빠지며, 그 사람 기기의 사본은 읽기 전용이 됩니다.',
-  'space.personalRepoNote':
-    '개인 계정 저장소라 초대한 사람은 모두 편집할 수 있는 멤버입니다(읽기 전용 게스트는 조직 저장소에서만).',
+  'space.personalRepoNote': '초대한 사람은 모두 이 스페이스를 보고 편집할 수 있어요.',
   'move.title': '다른 스페이스로 옮기기',
   'move.toShared':
     '‘{title}’을(를) 공유 스페이스 ‘{space}’로 옮깁니다. 그 스페이스 멤버 모두가 보고 편집할 수 있습니다. 하위 페이지·데이터베이스·첨부 파일도 함께 옮겨집니다.',
@@ -59,7 +58,7 @@ export const ko = {
   'share.newSpaceName': '스페이스 이름',
   'share.createAndMove': '만들고 옮기기',
   'share.working': '옮기는 중…',
-  'share.copyLink': '링크 복사',
+  'share.copyLink': '이 페이지 주소 복사',
   'share.linkCopied': '링크를 복사했습니다. 이 스페이스 멤버만 열 수 있습니다',
   'share.makePrivate': '개인 스페이스로 옮기기',
   'share.guest': '이 스페이스에서 나는 읽기 전용입니다.',
@@ -81,11 +80,11 @@ export const ko = {
   'join.err.app_not_installed': '이 스페이스의 주인이 tarte.eat 연결을 마치지 않았습니다',
   'join.err.other': '참여하지 못했습니다: {error}',
   'links.title': '초대 링크',
-  'links.hint': '상대 아이디를 몰라도 링크로 초대할 수 있습니다. 받은 사람은 계정으로 로그인해 참여합니다.',
-  'links.new': '새 링크 만들기',
+  'links.hint': '이 링크를 받은 사람은 로그인만 하면 이 스페이스에 들어와요. 메신저로 보내 주세요.',
+  'links.new': '초대 링크 만들기',
   'links.mode': '참여 방식',
-  'links.modeAuto': '바로 참여',
-  'links.modeApprove': '승인 필요',
+  'links.modeAuto': '누구나 바로 들어오기',
+  'links.modeApprove': '내가 허용하면 들어오기',
   'links.copy': '링크 복사',
   'links.copied': '초대 링크를 복사했습니다',
   'links.delete': '링크 삭제',
@@ -114,5 +113,15 @@ export const ko = {
   'end.left': '‘{name}’ 스페이스에서 나갔습니다',
   'end.deleted': '‘{name}’ 스페이스를 삭제했습니다',
   'end.failed': '처리하지 못했습니다: {error}',
+  'join.acceptStep':
+    '마지막 단계예요. 아래 버튼으로 열리는 화면에서 초대 수락(Accept invitation)을 눌러 주세요. 수락하면 여기서 저절로 추가돼요.',
+  'join.acceptGo': '초대 수락하러 가기',
+  'join.waiting': '수락을 기다리는 중…',
+  'join.allowed': '‘{repo}’ 참여가 허용됐어요. 마지막으로 초대를 수락해 주세요',
+  'invite.title': '사람 초대하기',
+  'invite.byLink': '링크로 초대',
+  'invite.byId': '아이디로 초대',
+  'share.copyLinkHint':
+    '이미 멤버인 사람에게 이 페이지를 바로 열어 줄 때 써요. 새 사람을 들이려면 위의 "사람 초대하기"를 쓰세요.',
 }
 export type ShareKey = keyof typeof ko

@@ -32,6 +32,12 @@ export interface JoinRequest {
   linkId: string
   at: number
 }
+/** Requests the owner allowed: the GitHub invitation to accept (feedback 3-1). */
+export interface ApprovedRequest {
+  login: string
+  invitationId: number
+  at: number
+}
 
 const API = 'https://api.github.com'
 const UA = 'webnota-auth-worker'
@@ -197,11 +203,13 @@ export async function join(env: InviteEnv, req: Request): Promise<{ status: numb
   if (login === owner) return { status: 200, body: { status: 'member', repo: `${owner}/${name}` } }
 
   if (check.link.mode === 'auto') {
-    const put = await gh(`/repos/${owner}/${name}/collaborators/${encodeURIComponent(login)}`, token, {
+    const put = await gh<{ id?: number }>(`/repos/${owner}/${name}/collaborators/${encodeURIComponent(login)}`, token, {
       method: 'PUT',
       body: JSON.stringify({ permission: 'push' }),
     })
-    if (put.status === 201) return { status: 200, body: { status: 'invited', repo: `${owner}/${name}` } }
+    // the invitation's number: the joining app accepts it right away (feedback 3-1)
+    if (put.status === 201)
+      return { status: 200, body: { status: 'invited', repo: `${owner}/${name}`, invitationId: put.data?.id ?? null } }
     if (put.status === 204) return { status: 200, body: { status: 'member', repo: `${owner}/${name}` } }
     return { status: 502, body: { error: 'invite_failed', github: put.status } }
   }
@@ -225,4 +233,54 @@ export async function join(env: InviteEnv, req: Request): Promise<{ status: numb
     if (w.status !== 409 && w.status !== 422) break // 409/422: changed meanwhile, retry
   }
   return { status: 502, body: { error: 'request_failed' } }
+}
+
+/**
+ * `POST /join/status` `{ repo, link }` with the requester's token (an "ask to join" link):
+ * `{ status: 'requested' | 'invited' | 'member', invitationId? }` — once the owner allowed
+ * it, the invitation to accept. Same link check as joining.
+ */
+export async function joinStatus(env: InviteEnv, req: Request): Promise<{ status: number; body: unknown }> {
+  if (!invitesEnabled(env)) return { status: 501, body: { error: 'not_configured' } }
+  const userToken = /^Bearer (.{10,512})$/.exec(req.headers.get('Authorization') ?? '')?.[1]
+  if (!userToken) return { status: 401, body: { error: 'no_token' } }
+  let b: { repo?: unknown; link?: unknown }
+  try {
+    b = await req.json()
+  } catch {
+    return { status: 400, body: { error: 'invalid_json' } }
+  }
+  const [owner, name] = typeof b.repo === 'string' ? b.repo.split('/') : []
+  const [id, secret] = typeof b.link === 'string' ? b.link.split('.') : []
+  if (
+    !owner ||
+    !name ||
+    !REPO_RE.test(owner) ||
+    !REPO_RE.test(name) ||
+    !id ||
+    !secret ||
+    !ID_RE.test(id) ||
+    !ID_RE.test(secret)
+  )
+    return { status: 400, body: { error: 'invalid_link' } }
+  const user = await gh<{ login: string }>('/user', userToken)
+  if (user.status !== 200 || !user.data?.login) return { status: 401, body: { error: 'bad_token' } }
+  const login = user.data.login
+  const token = await installationToken(env, owner, name)
+  if (!token) return { status: 404, body: { error: 'app_not_installed' } }
+  const { value: links } = await readJson<{ links: InviteLink[] }>(token, owner, name, INVITES_PATH)
+  if (!checkLink(links?.links ?? [], id, secret, Date.now()).ok)
+    return { status: 404, body: { error: 'link_not_found' } }
+  const member = await gh(`/repos/${owner}/${name}/collaborators/${encodeURIComponent(login)}`, token)
+  if (member.status === 204) return { status: 200, body: { status: 'member' } }
+  const { value } = await readJson<{ requests?: JoinRequest[]; approved?: ApprovedRequest[] }>(
+    token,
+    owner,
+    name,
+    REQUESTS_PATH,
+  )
+  const ok = value?.approved?.find((a) => a.login === login)
+  if (ok) return { status: 200, body: { status: 'invited', invitationId: ok.invitationId } }
+  if (value?.requests?.some((r) => r.login === login)) return { status: 200, body: { status: 'requested' } }
+  return { status: 200, body: { status: 'none' } }
 }

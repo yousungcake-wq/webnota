@@ -3,10 +3,10 @@ import { use, useCallback, useEffect, useState } from 'react'
 import { freshToken } from '@/core/auth/auth'
 import { loadShareMessages, sh } from './i18n'
 import { useSync } from '@/core/store/sync'
-import { Button, confirmDialog, Input, toast } from '@/ui'
+import { Button, confirmDialog, Input, Segmented, toast } from '@/ui'
 import { COUNT_KEY } from './memberCount'
 import { rememberMembers } from '@/core/store/members'
-import { InviteLinks } from './InviteLinks'
+import { InviteLinks, JoinRequests } from './InviteLinks'
 
 type Role = 'admin' | 'push' | 'pull'
 interface Member {
@@ -55,6 +55,15 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
   const [busy, setBusy] = useState(false)
 
   const [round, setRound] = useState(0)
+  const [linksOn, setLinksOn] = useState(false)
+  const [tab, setTab] = useState<'link' | 'id'>('link')
+  useEffect(() => {
+    let alive = true
+    void import('@/core/sync/remote').then((m) => m.invites.invitesAvailable()).then((on) => alive && setLinksOn(on))
+    return () => {
+      alive = false
+    }
+  }, [])
   const load = useCallback(async () => setRound((n) => n + 1), [])
   useEffect(() => {
     let alive = true
@@ -119,6 +128,59 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
     <fieldset className="space-members" data-space-members>
       <legend>{sh('space.members')}</legend>
       {error && <p className="error small">{error}</p>}
+      {iAmOwner && <JoinRequests spaceId={spaceId} repo={repo} onMembersChanged={() => void load()} />}
+      {/* inviting, one clear place: by link (when set up) or by account ID (feedback 3-1) */}
+      {iAmOwner && (
+        <section className="invite-box" data-invite-box>
+          <h4 className="space-sub">{sh('invite.title')}</h4>
+          {linksOn && (
+            <Segmented
+              label={sh('invite.title')}
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'link', label: sh('invite.byLink') },
+                { value: 'id', label: sh('invite.byId') },
+              ]}
+            />
+          )}
+          {linksOn && tab === 'link' ? (
+            <InviteLinks spaceId={spaceId} repo={repo} />
+          ) : (
+            <div className="space-invite">
+              <Input
+                label={sh('space.inviteLabel')}
+                value={login}
+                placeholder="octocat"
+                autoCapitalize="none"
+                autoCorrect="off"
+                onChange={(e) => setLogin(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void invite()
+                  }
+                }}
+              />
+              {!personal && (
+                <select
+                  className="space-role"
+                  aria-label={sh('space.role')}
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as Role)}
+                >
+                  <option value="push">{sh('space.roleMember')}</option>
+                  <option value="pull">{sh('space.roleGuest')}</option>
+                  <option value="admin">{sh('space.roleOwner')}</option>
+                </select>
+              )}
+              <Button variant="primary" disabled={busy || !login.trim()} onClick={() => void invite()}>
+                {sh('space.invite')}
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
       {!members && !error && <p className="muted small">{sh('space.loading')}</p>}
       {members && (
         <ul className="space-member-list">
@@ -156,41 +218,7 @@ export function SpaceMembers({ spaceId, repo }: { spaceId: string; repo: string 
           ))}
         </ul>
       )}
-      {iAmOwner && (
-        <div className="space-invite">
-          <Input
-            label={sh('space.inviteLabel')}
-            value={login}
-            placeholder="octocat"
-            autoCapitalize="none"
-            autoCorrect="off"
-            onChange={(e) => setLogin(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void invite()
-              }
-            }}
-          />
-          {!personal && (
-            <select
-              className="space-role"
-              aria-label={sh('space.role')}
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-            >
-              <option value="push">{sh('space.roleMember')}</option>
-              <option value="pull">{sh('space.roleGuest')}</option>
-              <option value="admin">{sh('space.roleOwner')}</option>
-            </select>
-          )}
-          <Button variant="primary" disabled={busy || !login.trim()} onClick={() => void invite()}>
-            {sh('space.invite')}
-          </Button>
-        </div>
-      )}
       <p className="muted small">{personal ? sh('space.personalRepoNote') : sh('space.inviteNote')}</p>
-      {iAmOwner && <InviteLinks spaceId={spaceId} repo={repo} onMembersChanged={() => void load()} />}
     </fieldset>
   )
 }

@@ -112,24 +112,36 @@ export const setLinkMode = (token: string, repo: string, id: string, mode: LinkM
 export const deleteLink = (token: string, repo: string, id: string) =>
   updateLinks(token, repo, (links) => links.filter((l) => l.id !== id), 'WebNota: delete invite link')
 
-export async function readRequests(token: string, repo: string) {
-  const r = await new GitHubClient(token).getJson<{ requests: JoinRequest[] }>(...split(repo), REQUESTS_PATH)
-  return { requests: r.value?.requests ?? [], sha: r.sha }
+export interface ApprovedRequest {
+  login: string
+  invitationId: number
+  at: number
+}
+interface RequestsFile {
+  requests: JoinRequest[]
+  /** allowed by the owner: the invitation the requester's app accepts (feedback 3-1) */
+  approved?: ApprovedRequest[]
 }
 
-async function dropRequest(token: string, repo: string, login: string) {
+export async function readRequests(token: string, repo: string) {
+  const r = await new GitHubClient(token).getJson<RequestsFile>(...split(repo), REQUESTS_PATH)
+  return { requests: r.value?.requests ?? [], approved: r.value?.approved ?? [], sha: r.sha }
+}
+
+/** Rewrites the requests file: `login` leaves the waiting list (and joins `approved` with an invitation). */
+async function settleRequest(token: string, repo: string, login: string, invitationId: number | null) {
   const gh = new GitHubClient(token)
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { requests, sha } = await readRequests(token, repo)
-    if (!requests.some((r) => r.login === login)) return
+    const { requests, approved, sha } = await readRequests(token, repo)
+    const next: RequestsFile = {
+      requests: requests.filter((r) => r.login !== login),
+      approved: [
+        ...approved.filter((a) => a.login !== login && a.at > Date.now() - 30 * 24 * 3600_000),
+        ...(invitationId ? [{ login, invitationId, at: Date.now() }] : []),
+      ],
+    }
     try {
-      await gh.putJson(
-        ...split(repo),
-        REQUESTS_PATH,
-        { requests: requests.filter((r) => r.login !== login) },
-        sha,
-        `WebNota: handled join request from @${login}`,
-      )
+      await gh.putJson(...split(repo), REQUESTS_PATH, next, sha, `tarte.eat: join request from @${login} handled`)
       return
     } catch (e) {
       if (attempt === 2) throw e
@@ -137,30 +149,63 @@ async function dropRequest(token: string, repo: string, login: string) {
   }
 }
 
-/** Allow: the owner invites them (their own token), then the request goes. */
+/** Allow: the owner invites them (their own token); the invitation is noted for their app to accept. */
 export async function approveRequest(token: string, repo: string, login: string) {
-  await new GitHubClient(token).addCollaborator(...split(repo), login, 'push')
-  await dropRequest(token, repo, login)
+  const inv = (await new GitHubClient(token).addCollaborator(...split(repo), login, 'push')) as
+    { id?: number } | undefined
+  await settleRequest(token, repo, login, inv?.id ?? null)
 }
-export const denyRequest = dropRequest
+export const denyRequest = (token: string, repo: string, login: string) => settleRequest(token, repo, login, null)
 
-/** Opening a link: asks the worker to let this account in. */
-export async function joinWithLink(token: string, repo: string, link: string): Promise<JoinStatus> {
+export interface JoinAnswer {
+  status: JoinStatus | 'none'
+  /** a GitHub invitation to accept (join right away, or an allowed request) */
+  invitationId?: number | null
+}
+
+async function askWorker(path: string, token: string, repo: string, link: string): Promise<JoinAnswer> {
   const url = workerUrl()
   if (!url) throw new Error('not_configured')
-  const res = await fetch(`${url}/join`, {
+  const res = await fetch(`${url}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ repo, link }),
   })
-  const data = (await res.json().catch(() => ({}))) as { status?: JoinStatus; error?: string }
+  const data = (await res.json().catch(() => ({}))) as JoinAnswer & { error?: string }
   if (!res.ok || !data.status) throw new Error(data.error ?? `http_${res.status}`)
-  return data.status
+  return data
 }
 
-/** The pending GitHub invitation to `repo` for this account, if any (after a link let them in). */
-export async function invitationTo(token: string, repo: string) {
-  const list = await new GitHubClient(token).myInvitations()
-  const inv = list.find((i) => i.repository.full_name.toLowerCase() === repo.toLowerCase())
-  return inv ? { id: inv.id, inviter: inv.inviter?.login ?? null } : null
+/** Opening a link: asks the worker to let this account in. */
+export const joinWithLink = (token: string, repo: string, link: string) => askWorker('/join', token, repo, link)
+/** An "ask to join" link: has the owner allowed it yet? */
+export const joinStatus = (token: string, repo: string, link: string) => askWorker('/join/status', token, repo, link)
+
+/** GitHub's page where an invitation is accepted by hand (when the app may not accept it). */
+export const invitationPage = (repo: string) => `https://github.com/${repo}/invitations`
+
+/**
+ * Accepts an invitation and waits until the repository opens for this account. False when
+ * GitHub would not let the app accept it — the person accepts on `invitationPage`.
+ */
+export async function acceptInvitation(token: string, repo: string, invitationId: number | null | undefined) {
+  const gh = new GitHubClient(token)
+  if (invitationId) {
+    try {
+      await gh.acceptInvitation(invitationId)
+    } catch {
+      return false
+    }
+  }
+  return canOpen(token, repo, 5)
+}
+
+/** Whether this account can open `repo` now (retried a few times: access shows up with a delay). */
+export async function canOpen(token: string, repo: string, tries = 1) {
+  const gh = new GitHubClient(token)
+  for (let i = 0; i < tries; i++) {
+    if (await gh.getRepo(...split(repo)).catch(() => null)) return true
+    if (i < tries - 1) await new Promise((r) => setTimeout(r, 800 * (i + 1)))
+  }
+  return false
 }

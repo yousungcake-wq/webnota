@@ -25,7 +25,14 @@ export interface Published {
   /** File ids its pages use. */
   files: string[]
   publishedAt: number
+  /** Republish by itself after edits (feedback 3-4); missing = on. */
+  autoUpdate?: boolean
+  /** The ids of the pages it publishes (itself and its sub-pages), to notice their edits. */
+  views?: string[]
 }
+
+/** Whether a published page republishes itself after edits (on unless turned off). */
+export const autoUpdates = (p: Published) => p.autoUpdate !== false
 export interface Manifest {
   pages: Published[]
 }
@@ -67,7 +74,9 @@ async function connection() {
 export async function readManifest(): Promise<{ manifest: Manifest; login: string }> {
   const { gh, login } = await connection()
   const r = await gh.getJson<Manifest>(login, SITES_REPO, MANIFEST)
-  return { manifest: r.value ?? { pages: [] }, login }
+  const manifest = r.value ?? { pages: [] }
+  rememberPublished(manifest)
+  return { manifest, login }
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -121,7 +130,7 @@ const text = (s: string) => new TextEncoder().encode(s)
  * Publishes (or updates) a page — with its sub-pages if asked — and returns its address.
  * Files the page no longer uses, and sub-pages no longer there, are removed.
  */
-export async function publishPage(view: ViewMeta, opts: { slug: string; withChildren: boolean }) {
+export async function publishPage(view: ViewMeta, opts: { slug: string; withChildren: boolean; autoUpdate?: boolean }) {
   const c = await connection()
   const api = await ensureSiteRepo(c)
   const { manifest } = await readManifest()
@@ -159,13 +168,16 @@ export async function publishPage(view: ViewMeta, opts: { slug: string; withChil
     paths,
     files: [...used],
     publishedAt: Date.now(),
+    autoUpdate: opts.autoUpdate ?? prev?.autoUpdate ?? true,
+    views: [...dir.keys()],
   }
   const next: Manifest = { pages: [...manifest.pages.filter((p) => p.viewId !== view.id), entry] }
   for (const old of prev?.paths ?? []) if (!paths.includes(old)) files.set(old, null)
   for (const id of unusedFiles(prev, next)) files.set(`files/${id}`, null)
   files.set(MANIFEST, text(JSON.stringify(next, null, 2)))
   files.set('index.html', text(indexHtml(c.login, next)))
-  await commit(api, files, `WebNota: publish ${slug}`)
+  await commit(api, files, `tarte.eat: publish ${slug}`)
+  rememberPublished(next)
   return { url: pageUrl(c.login, slug), entry }
 }
 
@@ -189,5 +201,24 @@ export async function unpublishPage(viewId: string) {
   for (const id of unusedFiles(prev, next)) files.set(`files/${id}`, null)
   files.set(MANIFEST, text(JSON.stringify(next, null, 2)))
   files.set('index.html', text(indexHtml(c.login, next)))
-  await commit(api, files, `WebNota: unpublish ${prev.slug}`)
+  await commit(api, files, `tarte.eat: unpublish ${prev.slug}`)
+  rememberPublished(next)
+}
+
+// ---- what this device knows is published (for auto updates, feedback 3-4) ----
+
+const LOCAL = 'webnota:published'
+export function publishedHere(): Published[] {
+  try {
+    return (JSON.parse(localStorage.getItem(LOCAL) || 'null') as Manifest | null)?.pages ?? []
+  } catch {
+    return []
+  }
+}
+function rememberPublished(m: Manifest) {
+  try {
+    localStorage.setItem(LOCAL, JSON.stringify({ pages: m.pages }))
+  } catch {
+    /* a convenience */
+  }
 }

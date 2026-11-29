@@ -53,7 +53,7 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   const members = owner.locator('[data-space-members]')
   await members.getByLabel('상대의 계정 아이디').fill('friend')
   await members.getByRole('button', { name: '초대' }).click()
-  await expect(members).toContainText('초대 대기 중')
+  await expect(members).toContainText('수락 기다리는 중')
   await owner.keyboard.press('Escape')
 
   // friend: own private page, then accept and add the shared space

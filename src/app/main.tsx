@@ -8,6 +8,7 @@ import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
 import { listSpaces } from '@/core/model/views'
 import { JOIN_AFTER_CONNECT_KEY, loadPendingJoins, PENDING_JOINS_SUFFIX } from '@/features/spaces'
 import { markStarted } from '@/features/start'
+import { loadAutoUpdate } from '@/features/publish'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
@@ -142,6 +143,8 @@ async function boot() {
     }
   })
   const account = syncStore.get().account
+  // published pages republish themselves after edits (feedback 3-4)
+  if (account && localStorage.getItem('webnota:published')) void loadAutoUpdate().then((m) => m.startAutoUpdate())
   if (account && listSpaces(wsDoc).some((sp) => sp.repo?.split('/')[0] === account.login))
     void loadPendingJoins().then((m) => m.watchJoinRequests(account.login))
   if (localStorage.getItem(wsKey(PENDING_JOINS_SUFFIX))) void loadPendingJoins().then((m) => m.watchPendingJoins())

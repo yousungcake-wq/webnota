@@ -6,7 +6,7 @@ import { setCurrentSpace } from '@/core/store/prefs'
 import { navigate, type Route } from '@/core/store/router'
 import { useSync } from '@/core/store/sync'
 import { Button, Dialog, toast } from '@/ui'
-import { addPendingJoin, addSharedSpace, joinErrorMessage } from './addSpace'
+import { addOpenedSpace, addPendingJoin, checkPendingJoins, joinErrorMessage } from './addSpace'
 import { loadShareMessages, sh } from './i18n'
 import { JOIN_AFTER_CONNECT_KEY as JOIN_AFTER_CONNECT } from './joinKeys'
 
@@ -21,7 +21,7 @@ const KNOWN = ['link_not_found', 'link_expired', 'not_configured', 'app_not_inst
 export default function JoinLinkDialog({ repo, link }: { repo: string; link: string }) {
   use(loadShareMessages())
   const account = useSync().account
-  const [state, setState] = useState<'idle' | 'busy' | 'requested'>('idle')
+  const [state, setState] = useState<'idle' | 'busy' | 'requested' | 'accept'>('idle')
   const [error, setError] = useState<string | null>(null)
   // leave only after the dialog has closed: its history entry is popped on close, and a
   // navigation made before that pop would be undone by it (MB-14)
@@ -48,18 +48,21 @@ export default function JoinLinkDialog({ repo, link }: { repo: string; link: str
       const token = await freshToken()
       if (!token) throw new Error(sh('space.membersOffline'))
       const { invites } = await import('@/core/sync/remote')
-      const status = await invites.joinWithLink(token, repo, link)
-      if (status === 'requested') {
-        addPendingJoin(repo)
+      const answer = await invites.joinWithLink(token, repo, link)
+      if (answer.status === 'requested') {
+        addPendingJoin(repo, link)
         return setState('requested')
       }
-      const inv = await invites.invitationTo(token, repo)
-      const added = await addSharedSpace({
-        repo,
-        invitationId: inv?.id ?? null,
-        inviter: inv?.inviter ?? null,
-        canPush: true,
-      })
+      // let in: accept the invitation (or, if the app may not, the person does it by hand)
+      const open =
+        answer.status === 'member'
+          ? await invites.canOpen(token, repo, 3)
+          : await invites.acceptInvitation(token, repo, answer.invitationId)
+      if (!open) {
+        addPendingJoin(repo, link)
+        return setState('accept')
+      }
+      const added = await addOpenedSpace(repo)
       toast(sh('join.done', { name: added.name }))
       close()
     } catch (e) {
@@ -83,7 +86,9 @@ export default function JoinLinkDialog({ repo, link }: { repo: string; link: str
             {error}
           </p>
         )}
-        {state === 'requested' ? (
+        {state === 'accept' ? (
+          <AcceptStep repo={repo} onDone={close} />
+        ) : state === 'requested' ? (
           <p className="muted" role="status">
             {sh('join.requested')}
           </p>
@@ -101,5 +106,29 @@ export default function JoinLinkDialog({ repo, link }: { repo: string; link: str
         )}
       </div>
     </Dialog>
+  )
+}
+
+/**
+ * The last step when GitHub does not let the app accept the invitation itself: the person
+ * accepts it on the page that opens; this dialog notices and adds the space (feedback 3-1).
+ */
+function AcceptStep({ repo, onDone }: { repo: string; onDone: () => void }) {
+  useEffect(() => {
+    const t = setInterval(() => {
+      void checkPendingJoins().then(() => {
+        if (listSpaces(ws()).some((s) => s.repo?.toLowerCase() === repo.toLowerCase())) onDone()
+      })
+    }, 3000)
+    return () => clearInterval(t)
+  }, [repo, onDone])
+  return (
+    <>
+      <p role="status">{sh('join.acceptStep')}</p>
+      <Button variant="primary" onClick={() => window.open(`https://github.com/${repo}/invitations`, '_blank')}>
+        {sh('join.acceptGo')}
+      </Button>
+      <p className="muted small">{sh('join.waiting')}</p>
+    </>
   )
 }

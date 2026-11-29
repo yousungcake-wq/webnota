@@ -13,7 +13,7 @@ export const en: Record<ShareKey, string> = {
   'space.removeMember': 'Remove member',
   'space.removeMemberOf': 'Remove @{login}',
   'space.cancelInvite': 'Cancel invitation for @{login}',
-  'space.pending': 'Invitation pending',
+  'space.pending': 'Waiting to accept',
   'space.roleOwner': 'Owner',
   'space.roleMember': 'Member',
   'space.roleGuest': 'Guest (read)',
@@ -36,8 +36,7 @@ export const en: Record<ShareKey, string> = {
     'Creates a private place just for this space, used together with the people you invite. Pages of your personal spaces stay out of it.',
   'space.removeMemberConfirm':
     'Remove @{login} from this shared space? They stop being a repository collaborator, and the copy on their devices turns read-only.',
-  'space.personalRepoNote':
-    'A personal account repository: everyone you invite is a member who can edit (read-only guests only in organisation repositories).',
+  'space.personalRepoNote': 'Everyone you invite can see and edit this space.',
   'move.title': 'Move to another space',
   'move.toShared':
     'Move “{title}” to the shared space “{space}”. Every member of that space can see and edit it. Subpages, databases and attachments move along.',
@@ -60,7 +59,7 @@ export const en: Record<ShareKey, string> = {
   'share.newSpaceName': 'Space name',
   'share.createAndMove': 'Create and move',
   'share.working': 'Moving…',
-  'share.copyLink': 'Copy link',
+  'share.copyLink': 'Copy this page’s address',
   'share.linkCopied': 'Link copied. Only members of this space can open it',
   'share.makePrivate': 'Move to a personal space',
   'share.guest': 'You can only read this space.',
@@ -82,11 +81,10 @@ export const en: Record<ShareKey, string> = {
   'join.err.app_not_installed': "This space's owner has not finished connecting tarte.eat",
   'join.err.other': 'Could not join: {error}',
   'links.title': 'Invite links',
-  'links.hint': "Invite without knowing someone's ID. Whoever gets the link signs in with their account to join.",
-  'links.new': 'New link',
+  'links.new': 'Make an invite link',
   'links.mode': 'Joining',
-  'links.modeAuto': 'Join right away',
-  'links.modeApprove': 'Ask to join',
+  'links.modeAuto': 'Anyone joins right away',
+  'links.modeApprove': 'Join after I allow',
   'links.copy': 'Copy link',
   'links.copied': 'Invite link copied',
   'links.delete': 'Delete link',
@@ -114,4 +112,15 @@ export const en: Record<ShareKey, string> = {
   'end.left': 'Left “{name}”',
   'end.deleted': 'Deleted “{name}”',
   'end.failed': 'Could not do it: {error}',
+  'join.acceptStep':
+    'Last step: on the page that opens, press Accept invitation. The space is added here by itself once you do.',
+  'join.acceptGo': 'Accept the invitation',
+  'join.waiting': 'Waiting for you to accept…',
+  'join.allowed': 'You can join “{repo}” now. Last step: accept the invitation',
+  'invite.title': 'Invite people',
+  'invite.byLink': 'By link',
+  'invite.byId': 'By account ID',
+  'links.hint': 'Whoever gets this link joins this space by signing in. Send it in a chat.',
+  'share.copyLinkHint':
+    'For people already in this space: opens this page. To bring someone new in, use "Invite people" above.',
 }
