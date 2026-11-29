@@ -13,11 +13,11 @@ test('command palette: Ctrl+K, keyboard navigation, commands (WS-07)', async ({ 
   await expect(palette).toBeVisible()
   // empty: recent pages, newest first
   await expect(palette.getByRole('option').first()).toContainText('Palette target')
-  await palette.getByRole('combobox').fill('webnota')
-  await expect(palette.getByRole('option').first()).toContainText('WebNota 시작하기')
+  await palette.getByRole('combobox').fill('tarte')
+  await expect(palette.getByRole('option').first()).toContainText('tarte.eat 시작하기')
   await page.keyboard.press('Enter')
   await expect(palette).toHaveCount(0)
-  await expect(page.locator('.page-title')).toHaveValue('WebNota 시작하기')
+  await expect(page.locator('.page-title')).toHaveValue('tarte.eat 시작하기')
 
   // sidebar button opens it too; commands are searchable
   await page.locator('.sidebar').getByRole('button', { name: /검색/ }).click()

@@ -29,7 +29,8 @@ export const ko = {
   'error.sidebar': '사이드바 오류',
   'error.retry': '다시 시도',
   'error.unexpected': '오류가 발생했습니다: {message}',
-  'schema.newer': '이 데이터는 더 새로운 버전의 WebNota로 저장되었습니다. 앱을 업데이트할 때까지 읽기 전용으로 엽니다.',
+  'schema.newer':
+    '이 데이터는 더 새로운 버전의 tarte.eat로 저장되었습니다. 앱을 업데이트할 때까지 읽기 전용으로 엽니다.',
   'schema.failed': '데이터를 새 형식으로 바꾸지 못해 읽기 전용으로 엽니다. 데이터는 그대로 있습니다.',
   'schema.update': '앱 업데이트',
   'schema.readOnlyToast': '읽기 전용 모드에서는 바꿀 수 없습니다',
@@ -93,15 +94,16 @@ export const ko = {
   'ws.kind': '시작 방법',
   'ws.kind.local': '빈 워크스페이스',
   'ws.kind.repo': '저장소 열기',
-  'ws.localHint': '이 기기에서 바로 시작합니다. 설정에서 GitHub를 연결하면 새 비공개 저장소에 동기화됩니다.',
-  'ws.repo': 'GitHub 저장소',
+  'ws.localHint':
+    '이 기기에서 바로 시작합니다. 설정에서 계정을 연결하면 내 계정에 안전하게 보관되고 다른 기기와 동기화됩니다.',
+  'ws.repo': '계정의 노트 보관함',
   'ws.repoHint': '협업자로 초대받은 저장소도 열 수 있습니다 (쓰기 권한 필요).',
-  'ws.needLogin': '저장소를 열려면 먼저 설정에서 GitHub에 로그인하세요.',
-  'ws.notConnected': 'GitHub에 연결되지 않았습니다.',
+  'ws.needLogin': '먼저 설정에서 계정을 연결하세요.',
+  'ws.notConnected': '계정이 연결되지 않았습니다.',
   'ws.others': '이 기기의 다른 워크스페이스',
   'ws.remove': '이 기기에서 제거',
   'ws.removeConfirm':
-    '"{name}" 워크스페이스를 이 기기에서 제거할까요? 이 기기의 데이터만 지워지고 GitHub 저장소는 그대로입니다. 동기화하지 않은 변경은 사라집니다.',
+    '"{name}" 워크스페이스를 이 기기에서 제거할까요? 이 기기의 데이터만 지워지고 계정에 보관된 노트는 그대로입니다. 동기화하지 않은 변경은 사라집니다.',
   'space.switch': '스페이스 전환',
   'space.untitled': '이름 없는 스페이스',
   'space.new': '새 스페이스',
@@ -245,7 +247,7 @@ export const ko = {
   'page.addIcon': '아이콘 추가',
   'page.removeIcon': '아이콘 제거',
   'page.titleLabel': '페이지 제목',
-  'page.welcomeTitle': 'WebNota 시작하기',
+  'page.welcomeTitle': 'tarte.eat 시작하기',
   'page.movedToTrash': '"{title}"을(를) 휴지통으로 옮겼습니다',
 
   // editor
@@ -361,7 +363,7 @@ export const ko = {
   'block.dbLink': '기존 데이터베이스 연결',
 
   // views
-  'home.title': 'WebNota',
+  'home.title': 'tarte.eat',
   'favorites.empty': '페이지의 ☆ 버튼을 눌러 즐겨찾기에 추가하세요.',
   'search.placeholder': '페이지 제목 검색',
   'search.results': '결과 {count}개',
@@ -402,7 +404,7 @@ export const ko = {
 
   // sync
   'sync.localOnly': '이 기기에만 저장됨',
-  'sync.localOnlyHint': 'GitHub를 연결하면 기기 간 동기화가 됩니다',
+  'sync.localOnlyHint': '계정을 연결하면 다른 기기와 동기화됩니다',
   'sync.idle': '동기화됨',
   'sync.pending': '변경 사항 대기 중',
   'sync.syncing': '동기화 중',
@@ -410,14 +412,14 @@ export const ko = {
   'sync.error': '동기화 오류',
   'sync.lastSynced': '마지막 동기화: {time}',
   'sync.err.appNotInstalled':
-    'WebNota GitHub 앱이 계정에 설치되지 않았거나 "{repo}" 저장소를 허용하지 않았습니다. {url} 에서 설치하고 All repositories를 고른 뒤 다시 연결해 주세요.',
+    '계정 연결을 마치지 못했습니다. {url} 에서 tarte.eat 연결을 허용(모든 저장소 선택)한 뒤 다시 연결해 주세요.',
   'sync.err.noRepoPermission':
-    '저장소 "{repo}"를 만들 권한이 없습니다. GitHub에서 비공개 저장소 "{repo}"를 직접 만들고, 토큰에 해당 저장소의 Contents 읽기/쓰기 권한을 주세요.',
-  'sync.err.expired': 'GitHub 로그인이 만료되었습니다. 다시 연결하세요.',
+    '노트 보관 공간("{repo}")을 만들 권한이 없습니다. 계정을 다시 연결하고 "모든 저장소"를 허용해 주세요.',
+  'sync.err.expired': '계정 연결이 만료되었습니다. 다시 연결하세요.',
   'sync.err.repoNotFound': '{repo} 저장소를 찾을 수 없습니다. 협업자로 초대받았는지 확인하세요.',
   'sync.err.conflict': '동기화 충돌이 계속 발생했습니다. 잠시 후 다시 시도하세요.',
-  'sync.repoDescription': 'WebNota 노트 데이터 (WebNota 앱이 자동으로 관리합니다)',
-  'sync.repoReadme': '# WebNota data\n\nWebNota 앱이 관리하는 노트 데이터입니다. 직접 수정하지 마세요.\n',
+  'sync.repoDescription': 'tarte.eat 노트 데이터 (tarte.eat 앱이 자동으로 관리합니다)',
+  'sync.repoReadme': '# tarte.eat data\n\ntarte.eat 앱이 관리하는 노트 데이터입니다. 직접 수정하지 마세요.\n',
 
   // media (M3)
   'block.cat.media': '미디어',
@@ -451,7 +453,7 @@ export const ko = {
   'file.download': '내려받기',
   'file.delete': '파일 삭제',
   'file.pending': '업로드 대기',
-  'file.pendingHint': '다음 동기화 때 GitHub 저장소에 올라갑니다',
+  'file.pendingHint': '다음 동기화 때 계정에 올라갑니다',
   'block.video': '동영상',
   'block.video.hint': 'YouTube 등 동영상 링크 또는 파일',
   'block.video.kw': '동영상 비디오 유튜브 영상',
@@ -512,7 +514,7 @@ export const ko = {
   'files.notImage': '이미지 파일을 고르세요',
   // files (SY-04)
   'files.loading': '불러오는 중…',
-  'files.notConnected': 'GitHub에 연결하면 이 파일을 볼 수 있습니다',
+  'files.notConnected': '계정을 연결하면 이 파일을 볼 수 있습니다',
   'files.offline': '오프라인 — 연결되면 표시됩니다',
   'files.missing': '아직 다른 기기에서 올라오지 않은 파일입니다',
   'files.error': '파일을 불러오지 못했습니다',
@@ -529,7 +531,7 @@ export const ko = {
   'flag.debugLog.desc': '동기화 과정을 브라우저 콘솔에 기록합니다',
   'update.ready': '업데이트가 준비되었습니다',
   'update.reload': '새로 고침',
-  'sync.spaceRepoDescription': 'WebNota 공유 스페이스 "{name}"의 데이터 (자동 관리)',
+  'sync.spaceRepoDescription': 'tarte.eat 공유 스페이스 "{name}"의 데이터 (자동 관리)',
   'space.joinRequests': '참여 요청 {n}건',
   'space.leave': '스페이스 나가기',
   'space.activeNow': '지금 함께 편집 중',

@@ -40,7 +40,7 @@ describe('design tokens', () => {
 
   it('the system-dark and forced-dark blocks define the same values', () => {
     const media = tokens.slice(tokens.indexOf('@media (prefers-color-scheme: dark)'))
-    expect(decls(block(media, ":root:not([data-theme='light'])"))).toEqual(
+    expect(decls(block(media, ":root:not([data-theme='light']):not([data-theme='main'])"))).toEqual(
       decls(block(tokens, ":root[data-theme='dark']")),
     )
   })

@@ -66,7 +66,7 @@ test('a member leaves a shared space; the owner deletes (archives) it — links 
   // owner deletes it: archive by default
   await spaceMenu(o, 'Crew', '스페이스 삭제')
   const del = o.getByRole('dialog', { name: '공유 스페이스 삭제' })
-  await expect(del.getByRole('radio', { name: /저장소 보관/ })).toBeChecked()
+  await expect(del.getByRole('radio', { name: /보관/ })).toBeChecked()
   await del.getByRole('button', { name: '삭제' }).click()
   await expect(crew).toHaveCount(0)
   expect(repo.archived).toBe(true)

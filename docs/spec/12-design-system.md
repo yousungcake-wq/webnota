@@ -71,3 +71,8 @@ CSS 파일 배치 (M0-09 ✅):
 - WCAG 2.1 AA: 색 대비, 키보드 전용 조작, 포커스 표시, 스크린 리더 레이블.
 - 트리는 `role="tree"`, Grid는 `role="grid"` + `aria-rowindex`, 메뉴는 `role="menu"`.
 - `prefers-reduced-motion`, `prefers-contrast`를 지원합니다.
+
+## M9.2 메인 테마 (tarte.eat)
+
+- 테마: **메인(기본, 크림)** · 라이트 · 다크 · 시스템. `:root[data-theme='main']`(styles/tokens.css)이 라이트 토큰 위에 종이색 `#faf9f5`·따뜻한 먹색 `#2b2722`·테라코타 강조 `#b4532a`(흰 글자 5.0:1, 종이 위 링크 4.7:1)를 덮어씀. 코드·블록 색·표지는 라이트와 같음. 첫 화면 깜빡임 방지로 `index.html`의 작은 스크립트가 저장된 테마(없으면 메인)를 먼저 적용.
+- 로고: `brand/logo-source.webp`(투명)·`brand/logo-bg-source.webp`(주황 `#FF8801`) 1500px 원본 → `scripts/brand-icons.py`가 파비콘·PWA 아이콘(일반·maskable 72% 안전 영역)·애플 터치 아이콘·`public/brand/logo-*.png` 생성.

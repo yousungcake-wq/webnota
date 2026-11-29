@@ -31,7 +31,7 @@ test('publish a page with a sub-page and an image, update, list in Settings, unp
   await page.locator('[data-share-button]').click()
   const panel = page.locator('[data-share-panel]')
   await panel.getByRole('radio', { name: '게시' }).click()
-  await expect(panel).toContainText('누구나 볼 수 있습니다')
+  await expect(panel).toContainText('누구나 주소로 볼 수')
   await expect(panel.getByLabel('주소 이름')).toHaveValue('travel-notes')
   await panel.getByLabel('하위 페이지도 게시').check()
   await panel.getByRole('button', { name: '웹에 게시' }).click()

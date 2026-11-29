@@ -14,5 +14,5 @@ test('phone: create a space from the home screen and switch back', async ({ page
   await expect(page.locator('.tabbar')).toBeVisible()
   await switcher.tap()
   await page.getByRole('menuitemcheckbox', { name: '일반' }).tap()
-  await expect(page.locator('.tree-title')).toHaveText(['WebNota 시작하기'])
+  await expect(page.locator('.tree-title')).toHaveText(['tarte.eat 시작하기'])
 })

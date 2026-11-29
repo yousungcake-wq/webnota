@@ -12,7 +12,7 @@ test('phone: long-press drag reorders pages on the home tree', async ({ page, co
     await page.getByRole('button', { name: '뒤로' }).click()
   }
   const titles = page.locator('.tree .tree-title')
-  await expect(titles).toHaveText(['WebNota 시작하기', 'Xray', 'Yank'])
+  await expect(titles).toHaveText(['tarte.eat 시작하기', 'Xray', 'Yank'])
 
   const from = (await page.locator('.tree-row', { hasText: 'Yank' }).boundingBox())!
   const to = (await page.locator('.tree-row', { hasText: 'Xray' }).boundingBox())!
@@ -25,7 +25,7 @@ test('phone: long-press drag reorders pages on the home tree', async ({ page, co
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect(titles).toHaveText(['WebNota 시작하기', 'Yank', 'Xray'])
+  await expect(titles).toHaveText(['tarte.eat 시작하기', 'Yank', 'Xray'])
   await expect(page.locator('.tabbar')).toBeVisible() // the release did not open the page
 })
 
@@ -36,7 +36,7 @@ test('phone: long press on a tree row or a favorite opens its menu; a short tap 
 }) => {
   await openApp(page)
   await page.getByRole('button', { name: '뒤로' }).click()
-  const row = page.locator('.tree-row', { hasText: 'WebNota 시작하기' })
+  const row = page.locator('.tree-row', { hasText: 'tarte.eat 시작하기' })
   const box = (await row.boundingBox())!
   const cdp = await context.newCDPSession(page)
   const hold = async (x: number, y: number, ms: number) => {

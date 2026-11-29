@@ -30,8 +30,8 @@ export function Sidebar({ route, onClose }: { route: Route; onClose: () => void 
     <aside className="sidebar" aria-label={t('sidebar.label')}>
       <div className="sidebar-top">
         <a className="brand" href={href({ name: 'home' })}>
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={22} height={22} />
-          WebNota
+          <img src={`${import.meta.env.BASE_URL}brand/logo-64.png`} alt="" width={22} height={22} />
+          tarte.eat
         </a>
         <IconButton size="sm" icon={PanelLeftClose} label={t('sidebar.close')} onClick={onClose} />
       </div>

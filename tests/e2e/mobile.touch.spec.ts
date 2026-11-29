@@ -47,7 +47,7 @@ test.describe('touch targets are at least 44×44 (MB-11)', () => {
       bad.push(...(await smallTargets(page, `home tab ${await tab.innerText()}`)))
     }
     await page.locator('.tab', { hasText: '검색' }).tap()
-    await page.fill('.search-box input', 'WebNota')
+    await page.fill('.search-box input', 'tarte.eat')
     await expect(page.locator('.list-title').first()).toBeVisible()
     bad.push(...(await smallTargets(page, 'search results')))
     await page.goto(page.url().replace(/#.*$/, '#/trash'))

@@ -125,7 +125,7 @@
 
 /* dark: keep these two blocks identical */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme='light']):not([data-theme='main']) {
     --bg: #1b1c1f;
     --bg-side: #222327;
     --bg-hover: #2c2e33;
@@ -246,4 +246,33 @@
     --dur-fast: 0ms;
     --dur: 0ms;
   }
+}
+
+/*
+ * "Main" theme (M9.2-02, the default): tarte.eat's warm cream — ivory paper, warm ink,
+ * terracotta accent (white on it 5.0:1, as link text on the paper 4.7:1). Colours not
+ * listed here (code, block colours, covers) are the light theme's.
+ */
+:root[data-theme='main'] {
+  --bg: #faf9f5;
+  --bg-side: #f3f0e8;
+  --bg-hover: #ebe7dc;
+  --bg-active: #e5e0d3;
+  --bg-elev: #fffdf8;
+  --bg-code: #f2eee5;
+  --bg-overlay: rgba(43, 32, 20, 0.32);
+  --text: #2b2722;
+  --text-2: #6b6458;
+  --text-3: #a39b8d;
+  --border: #e8e2d5;
+  --border-strong: #d7cfbe;
+  --accent: #b4532a;
+  --accent-soft: #f6e4d8;
+  --accent-hover: #9c4522;
+  --c-gray-bg: #efebe3;
+  --sel-gray: #ebe6dc;
+  --shadow-sm: 0 1px 3px rgba(60, 40, 20, 0.12);
+  --shadow: 0 8px 28px rgba(60, 40, 20, 0.14), 0 1px 3px rgba(60, 40, 20, 0.08);
+  --shadow-lg: 0 16px 48px rgba(60, 40, 20, 0.2), 0 2px 6px rgba(60, 40, 20, 0.1);
+  color-scheme: light;
 }

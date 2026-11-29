@@ -85,7 +85,7 @@ test('block link: copy, open from elsewhere, the block is scrolled to and flashe
       .dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }))
   }, link)
   await ed.locator('a', { hasText: 'go to block' }).click({ modifiers: ['ControlOrMeta'] })
-  await expect(page.locator('.page-title')).toHaveValue('WebNota 시작하기')
+  await expect(page.locator('.page-title')).toHaveValue('tarte.eat 시작하기')
   await expect(ed.locator('.block-flash')).toHaveCount(1)
   await expect(ed.locator('.block-flash')).toHaveText((await target.textContent()) ?? '')
 })

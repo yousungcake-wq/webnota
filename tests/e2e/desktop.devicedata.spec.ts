@@ -20,7 +20,7 @@ test('settings → data on this device: usage, clear cache, delete everything he
   await expect(dialog).toContainText('영구히 사라집니다') // not connected to GitHub
   await dialog.getByRole('button', { name: '모두 지우기' }).click()
   await expect(page.locator('.wn-editor')).toBeVisible({ timeout: 15000 })
-  await expect(page.locator('.page-title')).toHaveValue('WebNota 시작하기')
+  await expect(page.locator('.page-title')).toHaveValue('tarte.eat 시작하기')
   await expect(page.locator('.sidebar')).not.toContainText('지워질 페이지')
   check()
 })

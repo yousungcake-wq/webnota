@@ -20,6 +20,6 @@ test('icon picker: search emoji (Korean/English), recent, named icon with color 
   await picker.getByRole('radio', { name: '초록' }).click()
   await picker.getByRole('button', { name: 'rocket' }).click()
   await expect(page.locator('.page-icon svg')).toBeVisible()
-  await expect(page.locator('.sidebar .tree-row', { hasText: 'WebNota' }).locator('.tree-icon svg')).toBeVisible()
+  await expect(page.locator('.sidebar .tree-row', { hasText: 'tarte.eat' }).locator('.tree-icon svg')).toBeVisible()
   check()
 })

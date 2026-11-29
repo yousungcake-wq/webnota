@@ -10,7 +10,7 @@ test.describe('desktop', () => {
   test.afterEach(() => assertNoErrors())
 
   test('welcome page is seeded and listed in the sidebar', async ({ page }) => {
-    await expect(page.locator('.wn-editor')).toContainText('WebNota')
+    await expect(page.locator('.wn-editor')).toContainText('tarte.eat')
     await expect(page.locator('.tree-title').first()).toContainText('시작하기')
   })
 

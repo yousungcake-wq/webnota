@@ -51,7 +51,7 @@ test('two accounts: invite → accept and add → both edit the shared page; per
   await crew.locator('.space-head').getByRole('button', { name: '스페이스 설정' }).click()
   await owner.getByRole('menuitem', { name: '스페이스 설정' }).click()
   const members = owner.locator('[data-space-members]')
-  await members.getByLabel('GitHub 사용자 이름').fill('friend')
+  await members.getByLabel('상대의 계정 아이디').fill('friend')
   await members.getByRole('button', { name: '초대' }).click()
   await expect(members).toContainText('초대 대기 중')
   await owner.keyboard.press('Escape')

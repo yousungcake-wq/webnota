@@ -70,7 +70,7 @@ test('members: the owner sees themself, invites by GitHub name, cancels an invit
   const members = page.locator('[data-space-members]')
   await expect(members).toContainText('@tester')
   await expect(members).toContainText('소유자')
-  await members.getByLabel('GitHub 사용자 이름').fill('friend')
+  await members.getByLabel('상대의 계정 아이디').fill('friend')
   await members.getByRole('button', { name: '초대' }).click()
   await expect(members).toContainText('@friend')
   await expect(members).toContainText('초대 대기 중')

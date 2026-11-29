@@ -3,7 +3,7 @@ import type { IoKey } from './ko'
 export const en: Record<IoKey, string> = {
   'io.title': 'Import & export',
   'io.desc':
-    'Import Markdown, text and HTML files (with their images) or a zip exported from Notion as "Markdown & CSV", or export this workspace in a format Notion reads. The export also holds WebNota-only data (webnota.json), so importing it back restores everything.',
+    'Import Markdown, text and HTML files (with their images) or a zip exported from Notion as "Markdown & CSV", or export this workspace in a format Notion reads. The export also holds tarte.eat-only data (webnota.json), so importing it back restores everything.',
   'io.import': 'Import files',
   'io.importFolder': 'Import folder',
   'io.filesSpace': 'Imported files',

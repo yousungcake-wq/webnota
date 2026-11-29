@@ -49,9 +49,9 @@ test('[[ links pages, @ inserts dates and the date chip can be changed (ED-I05)'
   await newPage(page, '날짜 테스트')
   const ed = page.locator('.wn-editor')
   await ed.click()
-  await page.keyboard.type('[[WebNota')
+  await page.keyboard.type('[[tarte.eat')
   await page.keyboard.press('Enter')
-  await expect(ed.locator('.mention[data-kind="page"]')).toHaveText(/WebNota 시작하기/)
+  await expect(ed.locator('.mention[data-kind="page"]')).toHaveText(/tarte.eat 시작하기/)
 
   await page.keyboard.type('due @내일')
   await expect(page.getByRole('listbox', { name: '멘션' }).getByRole('option').first()).toContainText('내일')

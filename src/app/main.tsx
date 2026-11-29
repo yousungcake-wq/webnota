@@ -7,6 +7,7 @@ import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
 import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
 import { listSpaces } from '@/core/model/views'
 import { JOIN_AFTER_CONNECT_KEY, loadPendingJoins, PENDING_JOINS_SUFFIX } from '@/features/spaces'
+import { markStarted } from '@/features/start'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
@@ -66,6 +67,13 @@ async function boot() {
 
   await initUser()
   if (trashAutoEmptyStore.get() && !isReadOnly()) void autoEmptyTrash() // WS-06, device option
+  // the landing page's "use offline" (M9.2-04): before the first-run page moves the route
+  if (location.hash.startsWith('#/start/offline')) markStarted('offline')
+  // people who used the app before the start screen existed (M9.2-04) go straight in
+  if (!localStorage.getItem('webnota:started-checked')) {
+    localStorage.setItem('webnota:started-checked', '1')
+    if (localStorage.getItem(wsKey('seeded'))) markStarted('existing')
+  }
   const welcome = isReadOnly() ? null : seedIfEmpty()
   if (debugFlag('seed-unknown') && !isReadOnly()) await (await import('./qa/seedUnknown')).seedUnknown(wsDoc) // QA: ED-B23
   if (debugFlag('seed-many') && !isReadOnly()) (await import('./qa/seedMany')).seedMany(wsDoc) // QA: virtual tree

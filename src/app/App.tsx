@@ -8,6 +8,9 @@ import { loadHome } from '@/features/home'
 import { loadPageView, PageOverlays } from '@/features/page'
 import { loadSearchView, PaletteHost } from '@/features/search'
 import { loadJoinLinkDialog } from '@/features/spaces'
+import { hasStarted, loadStartView, markStarted } from '@/features/start'
+import { useSync } from '@/core/store/sync'
+import { syncStore } from '@/core/sync/controller'
 import { getLayout, useLayout } from '@/platform/layout'
 import { t } from '@/core/i18n'
 import { EmptyState, ErrorBoundary } from '@/ui'
@@ -33,6 +36,28 @@ const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={null
 
 export function App() {
   const route = useRoute()
+  const account = useSync().account
+  // the start screen (M9.2-04): first run without an account, or `#/start`
+  const offlineLink = route.name === 'start' && route.offline
+  const [started, setStarted] = useState(() => {
+    if (offlineLink) markStarted('offline') // the landing page's "use offline"
+    return hasStarted() || !!syncStore.get().account
+  })
+  // `#/start/offline` (landing page) or `#/start` once connected: into the app
+  useEffect(() => {
+    if (!offlineLink && !(route.name === 'start' && (account || started))) return
+    navigate({ name: 'home' }, { replace: true })
+  }, [offlineLink, route.name, account, started])
+  if (!started && !account && !offlineLink)
+    return (
+      <Lazy>
+        <StartView onDone={() => setStarted(true)} />
+      </Lazy>
+    )
+  return <AppShell route={route} />
+}
+
+function AppShell({ route }: { route: Route }) {
   const layout = useLayout().layout
   const phone = layout === 'phone'
   const pages = useViews()
@@ -75,6 +100,7 @@ export function App() {
 
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const JoinLinkDialog = lazy(loadJoinLinkDialog)
+const StartView = lazy(loadStartView)
 
 /** An invite link (M9-12) opens over the current screen. */
 function JoinOverlay({ route }: { route: Route }) {

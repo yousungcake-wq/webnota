@@ -76,8 +76,8 @@ test('invite links: join right away, ask to join (owner allows), connect first (
   const c = carol.page
   await c.goto(url)
   const cjoin = c.getByRole('dialog', { name: '공유 스페이스 초대' })
-  await expect(cjoin).toContainText('GitHub에 연결하면')
-  await cjoin.getByRole('button', { name: 'GitHub 연결' }).click()
+  await expect(cjoin).toContainText('계정을 연결하면')
+  await cjoin.getByRole('button', { name: '계정 연결' }).click()
   await c.getByLabel('토큰').fill('github_pat_test')
   await c.getByRole('button', { name: '연결', exact: true }).click()
   await expect(cjoin).toBeVisible({ timeout: 15000 }) // back on the link

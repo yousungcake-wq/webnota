@@ -9,7 +9,7 @@ test.describe('i18n', () => {
     await page.goto('/')
     await expect(page.locator('.wn-editor')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.locator('.page-title')).toHaveValue('Getting started with WebNota')
+    await expect(page.locator('.page-title')).toHaveValue('Getting started with tarte.eat')
     await expect(page.locator('.wn-editor')).toContainText('Basics')
     await expect(page.locator('.sidebar')).toContainText('Settings')
 

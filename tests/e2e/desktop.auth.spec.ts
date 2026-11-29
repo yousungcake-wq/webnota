@@ -9,6 +9,6 @@ test('settings say what a token sign-in can reach; shared spaces need the GitHub
   await openApp(page)
   await connectFake(page)
   await expect(page.locator('[data-token-kind]')).toContainText('토큰으로 연결했습니다')
-  await expect(page.locator('[data-token-kind]')).toContainText('GitHub App')
+  await expect(page.locator('[data-token-kind]')).toContainText('계정 연결을 권장')
   check()
 })

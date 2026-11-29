@@ -35,7 +35,7 @@ test('unknown blocks and marks are preserved; the page opens read-only with a no
   await expect(page.getByRole('note')).toContainText('futureMark')
 
   // other pages stay editable
-  await page.locator('.tree-link', { hasText: 'WebNota' }).click()
+  await page.locator('.tree-link', { hasText: 'tarte.eat' }).click()
   await expect(page.locator('.wn-editor')).toHaveAttribute('contenteditable', 'true')
   checkConsole()
 })

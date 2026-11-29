@@ -20,7 +20,7 @@ test.describe('phone swipes (MB-13, M7-04)', () => {
 
   test('swipe a tree row left: favorite and delete buttons; a tap closes it', async ({ page, context }) => {
     await page.getByRole('button', { name: '뒤로' }).click()
-    const row = page.locator('.tree-row', { hasText: 'WebNota 시작하기' })
+    const row = page.locator('.tree-row', { hasText: 'tarte.eat 시작하기' })
     await expect(row).toBeVisible()
     const cdp = await context.newCDPSession(page)
     const box = async () => {
@@ -42,7 +42,7 @@ test.describe('phone swipes (MB-13, M7-04)', () => {
     await fav.tap()
     await expect(fav).toHaveCount(0)
     await page.locator('.tab', { hasText: '즐겨찾기' }).tap()
-    await expect(page.locator('.fav-list .list-title', { hasText: 'WebNota 시작하기' })).toBeVisible()
+    await expect(page.locator('.fav-list .list-title', { hasText: 'tarte.eat 시작하기' })).toBeVisible()
     await page.locator('.tab').first().tap()
 
     // a short swipe springs back
@@ -53,7 +53,7 @@ test.describe('phone swipes (MB-13, M7-04)', () => {
     p = await box()
     await swipe(cdp, p.x, p.y, -200)
     await page.getByRole('button', { name: '휴지통으로 이동' }).tap()
-    await expect(page.locator('.tree-row', { hasText: 'WebNota 시작하기' })).toHaveCount(0)
+    await expect(page.locator('.tree-row', { hasText: 'tarte.eat 시작하기' })).toHaveCount(0)
     await page.locator('.toast').getByRole('button', { name: '실행 취소' }).tap()
     await expect(row).toBeVisible()
   })

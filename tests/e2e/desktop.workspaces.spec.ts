@@ -16,7 +16,7 @@ test('workspaces: create, switch (separate data), remove from the device (WS-01,
 
   // reloaded into the new, empty workspace (gets its own welcome page)
   await expect(switcher).toContainText('Second WS')
-  await expect(page.locator('.sidebar .tree-title')).toHaveText(['WebNota 시작하기'])
+  await expect(page.locator('.sidebar .tree-title')).toHaveText(['tarte.eat 시작하기'])
 
   await switcher.click()
   await page.getByRole('menuitemcheckbox', { name: /이 기기 워크스페이스/ }).click()

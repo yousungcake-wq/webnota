@@ -33,7 +33,7 @@ test('trash: banner on a trashed page, restore all, empty all (WS-06)', async ({
   await trash(page, 'Xray')
   await page.goto('/#/trash')
   await page.getByRole('button', { name: '모두 복원' }).click()
-  await expect(page.locator('.sidebar .tree-title')).toHaveText(['WebNota 시작하기', 'Xray', 'Yank'])
+  await expect(page.locator('.sidebar .tree-title')).toHaveText(['tarte.eat 시작하기', 'Xray', 'Yank'])
 
   await trash(page, 'Xray')
   await trash(page, 'Yank')

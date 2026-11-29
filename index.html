@@ -6,14 +6,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#faf9f5" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="WebNota" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="apple-mobile-web-app-title" content="tarte.eat" />
+    <link rel="icon" href="favicon.png" type="image/png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
-    <title>WebNota</title>
+    <title>tarte.eat</title>
+    <script>
+      // theme before the first paint (no white flash for the cream default, M9.2-02)
+      try {
+        var t = localStorage.getItem('webnota:theme') || 'main'
+        if (t !== 'system') document.documentElement.setAttribute('data-theme', t)
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

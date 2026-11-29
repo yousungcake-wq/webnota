@@ -5,14 +5,14 @@ export const en: Record<HistoryKey, string> = {
   'cleanup.run': 'Clean up',
   'cleanup.running': 'Cleaning up…',
   'cleanup.confirm':
-    'Removes images and files no page uses from the GitHub repository. Files of pages in the trash are kept. Syncs first; removed files cannot be restored.',
+    'Removes images and files no page uses from your account. Files of pages in the trash are kept. Syncs first; removed files cannot be restored.',
   'cleanup.done': 'Removed {removed} unused file(s) ({kept} remaining)',
   'cleanup.nothing': 'No unused files',
   'cleanup.syncFailed': 'Sync failed, so nothing was cleaned up. Please try again later.',
   'cleanup.cache': 'Files stored on this device: {size}',
   'cleanup.hint': 'Removes files of permanently deleted pages and removed blocks from the repository.',
-  'cleanup.needsGithub': 'Connect GitHub to clean up the repository.',
-  'settings.github': 'GitHub sync',
+  'cleanup.needsGithub': 'Connect your account to clean up.',
+  'settings.github': 'Account & sync',
   'settings.privateRepo': 'Private repository {repo}',
   'settings.lastSynced': 'Last synced {time}',
   'settings.syncNow': 'Sync now',
@@ -23,11 +23,11 @@ export const en: Record<HistoryKey, string> = {
   'settings.syncLog.repeat': '({count}×)',
   'settings.syncLog.failed': 'Failed: {error}',
   'settings.disconnect': 'Disconnect',
-  'settings.disconnectTitle': 'Disconnect GitHub',
-  'settings.confirmDisconnect': 'Disconnect GitHub? Notes on this device are kept.',
+  'settings.disconnectTitle': 'Disconnect account',
+  'settings.confirmDisconnect': 'Disconnect your account? Notes on this device are kept.',
   'settings.githubIntro':
-    'Sign in with GitHub to store your notes in a private repository in your account and sync them across devices. Nothing is stored on our servers.',
-  'settings.login': 'Sign in with GitHub',
+    'Connect your account to keep your notes in a private place in your own account and sync them across devices. Nothing is stored on tarte.eat servers.',
+  'settings.login': 'Connect account',
   'settings.pat': 'Connect with a personal access token',
   'settings.patAdvanced': 'Connect with a personal access token (advanced)',
   'settings.patStep1': 'Create a private repository {repo} on GitHub. Including a README is recommended.',
@@ -39,6 +39,7 @@ export const en: Record<HistoryKey, string> = {
   'settings.connecting': 'Connecting…',
   'settings.connect': 'Connect',
   'settings.theme': 'Theme',
+  'settings.theme.main': 'Main',
   'settings.theme.system': 'System',
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
@@ -64,16 +65,16 @@ export const en: Record<HistoryKey, string> = {
   'data.cleared': 'Freed {size}',
   'data.delete': 'Delete data on this device',
   'data.deleteDesc':
-    'Deletes every workspace, setting and cache stored on this device and starts fresh. Your GitHub repositories are not touched.',
-  'data.deleteConfirm': 'Delete all WebNota data on this device? Reconnect to get it back from GitHub.',
+    'Deletes every workspace, setting and cache stored on this device and starts fresh. Notes kept in your account are not touched.',
+  'data.deleteConfirm': 'Delete all tarte.eat data on this device? Reconnect to get it back from your account.',
   'data.deleteUnsynced': '{docs} documents and {files} files not synced yet will be lost.',
-  'data.deleteLocalOnly': 'Not connected to GitHub: every page on this device will be lost for good.',
+  'data.deleteLocalOnly': 'Your account is not connected: every page on this device will be lost for good.',
   'data.deleteRun': 'Delete all',
   'settings.appToken':
-    'Signed in with the GitHub App: it uses only the repositories you picked when installing it. Shared space repositories must be included too (choosing all repositories includes new ones).',
+    'Connected with your account. tarte.eat uses only what you allowed when connecting. For shared spaces, allow "all repositories".',
   'settings.appRepos': 'Change repositories',
   'settings.patToken':
-    'Connected with a token. To use shared spaces, add each space repository to the token — signing in with the GitHub App is recommended.',
+    'Connected with an access token (advanced). Connecting your account is recommended for shared spaces.',
   'settings.deniedSpaces':
     '{count} shared space repositories cannot be reached (removed as a member, or the token / app has no access). The copy on this device stays read-only.',
   'settings.files': 'Files & images',
@@ -81,7 +82,7 @@ export const en: Record<HistoryKey, string> = {
   'settings.imageOriginal.desc':
     'When off, images are scaled to 2560px on the long side and saved as WebP to save space (photo rotation is fixed)',
   'settings.aboutText':
-    'WebNota {version}. Notes are saved on this device (IndexedDB) first and sync automatically once GitHub is connected. Add it to your home screen to use it offline like an app.',
+    'tarte.eat {version}. Notes are saved on this device first and sync automatically once your account is connected. Add it to your home screen to use it offline like an app.',
   'history.size': 'Repository size: {size}',
   'history.sizeUnknown': 'Repository size: unknown',
   'history.big': 'The repository is large. Cleaning up its history is recommended.',
@@ -89,11 +90,11 @@ export const en: Record<HistoryKey, string> = {
   'history.running': 'Cleaning up history…',
   'history.confirmTitle': 'Clean up the repository history?',
   'history.confirm':
-    'Keeps only the current state and removes the older commits on GitHub. Your data stays and other devices keep syncing. This cannot be undone — let your other devices finish syncing first.',
+    'Keeps only the current state and removes the older change history. Your data stays and other devices keep syncing. This cannot be undone — let your other devices finish syncing first.',
   'history.confirmRun': 'Clean up',
   'history.done': 'Repository history cleaned up',
   'history.moved': 'Another device saved meanwhile, so nothing was changed. Try again in a moment.',
   'history.empty': 'No history to clean up',
   'history.hint':
-    'When commits pile up and the repository grows, start again from the current state (GitHub updates the size with a delay).',
+    'When the change history grows large, start again from the current state (the size updates with a delay).',
 }

@@ -38,14 +38,14 @@ export default defineConfig({
       // src/platform/sw.ts (no injected script, no workbox-window in the bundle)
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icon.svg', 'icons/apple-touch-icon-180.png'],
+      includeAssets: ['favicon.png', 'brand/logo-64.png', 'icons/apple-touch-icon-180.png'],
       manifest: {
-        name: 'WebNota',
-        short_name: 'WebNota',
+        name: 'tarte.eat',
+        short_name: 'tarte.eat',
         description: '설치 없이 쓰는 빠른 노트 웹앱',
         lang: 'ko',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#faf9f5',
+        background_color: '#faf9f5',
         display: 'standalone',
         start_url: base,
         scope: base,
@@ -55,7 +55,6 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
         // MB-43: "Share" from other Android apps opens a new page with the text / link
         share_target: {

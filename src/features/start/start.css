@@ -1,0 +1,76 @@
+/* Start screen (M9.2-04) — lazy */
+.start {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: calc(24px + var(--safe-t)) 16px calc(24px + var(--safe-b));
+  background: var(--bg);
+  color: var(--text);
+}
+.start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  text-align: center;
+}
+.start-logo {
+  width: 96px;
+  height: 96px;
+}
+.start-name {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+.start-tagline {
+  margin: 0 0 16px;
+  color: var(--text-2);
+}
+.start-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.start-choice:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+.start-choice.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.start-choice.is-primary:hover {
+  background: var(--accent-hover);
+}
+.start-choice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.start-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.start-choice small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+.start-about {
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}

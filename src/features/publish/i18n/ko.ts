@@ -1,6 +1,6 @@
 export const ko = {
   'pub.tab': '게시',
-  'pub.public': '게시하면 공개 저장소(webnota-sites)에 저장되어 주소를 아는 누구나 볼 수 있습니다.',
+  'pub.public': '게시하면 누구나 주소로 볼 수 있는 공개 페이지가 됩니다.',
   'pub.slug': '주소 이름',
   'pub.withChildren': '하위 페이지도 게시',
   'pub.publish': '웹에 게시',
@@ -18,7 +18,7 @@ export const ko = {
   'pub.unpublished': '게시를 취소했습니다',
   'pub.done': '게시했습니다. 처음에는 열리기까지 1~2분 걸릴 수 있습니다',
   'pub.failed': '게시하지 못했습니다: {error}',
-  'pub.connectFirst': 'GitHub에 연결하면 웹에 게시할 수 있습니다.',
+  'pub.connectFirst': '계정을 연결하면 웹에 게시할 수 있습니다.',
   'pub.sitesTitle': '사이트',
   'pub.sitesEmpty': '게시한 페이지가 없습니다. 페이지의 공유 → 게시에서 게시할 수 있습니다.',
   'pub.sitesHint': '게시한 페이지 목록: {url}',

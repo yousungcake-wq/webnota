@@ -27,17 +27,17 @@ test.describe('tree drag & drop (WS-03)', () => {
     const check = failOnConsoleErrors(page)
     await openApp(page)
     for (const t of ['Xray', 'Yank', 'Zulu']) await newPage(page, t)
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Xray', 'Yank', 'Zulu'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Xray', 'Yank', 'Zulu'])
 
     await drag(page, 'Zulu', 'Xray', 'before')
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Zulu', 'Xray', 'Yank'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Zulu', 'Xray', 'Yank'])
     await expect(page.locator('.page-title')).toHaveValue('Zulu') // drag did not navigate
 
     await drag(page, 'Yank', 'Xray', 'inside')
     await expect(page.locator('.sidebar .tree [aria-level="2"] .tree-title')).toHaveText(['Yank'])
 
     await drag(page, 'Yank', 'Zulu', 'before')
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Yank', 'Zulu', 'Xray'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Yank', 'Zulu', 'Xray'])
 
     // Escape cancels a drag in progress
     const a = (await row(page, 'Xray').boundingBox())!
@@ -46,10 +46,10 @@ test.describe('tree drag & drop (WS-03)', () => {
     await page.mouse.move(a.x + 60, a.y - 80, { steps: 5 })
     await page.keyboard.press('Escape')
     await page.mouse.up()
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Yank', 'Zulu', 'Xray'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Yank', 'Zulu', 'Xray'])
 
     await reload(page)
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Yank', 'Zulu', 'Xray'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Yank', 'Zulu', 'Xray'])
     check()
   })
 
@@ -58,18 +58,18 @@ test.describe('tree drag & drop (WS-03)', () => {
     for (const t of ['Xray', 'Yank']) await newPage(page, t)
     await page.locator('.tree-link', { hasText: 'Yank' }).focus()
     await page.keyboard.press('Alt+Shift+ArrowUp')
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Yank', 'Xray'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Yank', 'Xray'])
     await page.keyboard.press('Alt+Shift+ArrowRight') // into the welcome page
     await expect(page.locator('.sidebar .tree [aria-level="2"] .tree-title')).toHaveText(['Yank'])
     await page.keyboard.press('Alt+Shift+ArrowLeft')
-    await expect(titles(page)).toHaveText(['WebNota 시작하기', 'Yank', 'Xray'])
+    await expect(titles(page)).toHaveText(['tarte.eat 시작하기', 'Yank', 'Xray'])
   })
 })
 
 test('right click on a sidebar row opens its page menu (MB-12, M7-03)', async ({ page }) => {
   const noErrors = failOnConsoleErrors(page)
   await openApp(page)
-  await row(page, 'WebNota 시작하기').click({ button: 'right' })
+  await row(page, 'tarte.eat 시작하기').click({ button: 'right' })
   await expect(page.getByRole('menuitem', { name: '즐겨찾기에 추가' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menuitem', { name: '즐겨찾기에 추가' })).toHaveCount(0)

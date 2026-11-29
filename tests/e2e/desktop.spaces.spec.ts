@@ -30,7 +30,7 @@ test('spaces: all listed, create, new page per space, fold, edit, reorder, delet
   await waitForNewPage(page)
   await page.fill('.page-title', '업무 페이지')
   await expect(section('업무').locator('.tree-title')).toHaveText(['업무 페이지'])
-  await expect(section('일반').locator('.tree-title')).toHaveText(['WebNota 시작하기'])
+  await expect(section('일반').locator('.tree-title')).toHaveText(['tarte.eat 시작하기'])
 
   // fold a space; remembered per device
   await section('일반').locator('.space-head-name').click()
@@ -38,7 +38,7 @@ test('spaces: all listed, create, new page per space, fold, edit, reorder, delet
   await reload(page)
   await expect(section('일반').locator('.tree')).toHaveCount(0)
   await section('일반').getByRole('button', { name: '펼치기' }).click()
-  await expect(section('일반').locator('.tree-title')).toHaveText(['WebNota 시작하기'])
+  await expect(section('일반').locator('.tree-title')).toHaveText(['tarte.eat 시작하기'])
 
   // drag 업무 above 일반 by its header
   const from = (await section('업무').locator('.space-head-name').boundingBox())!
@@ -69,9 +69,9 @@ test('spaces: all listed, create, new page per space, fold, edit, reorder, delet
   check()
 })
 
-test('sidebar: WebNota brand on top, workspace switcher at the bottom (feedback 7)', async ({ page }) => {
+test('sidebar: tarte.eat brand on top, workspace switcher at the bottom (feedback 7)', async ({ page }) => {
   await openApp(page)
-  await expect(page.locator('.sidebar-top .brand')).toHaveText('WebNota')
+  await expect(page.locator('.sidebar-top .brand')).toHaveText('tarte.eat')
   await expect(page.locator('.sidebar-bottom').getByRole('button', { name: '워크스페이스 전환' })).toBeVisible()
   // settings sits above the trash; no second "new page" there (feedback 12)
   await expect(page.locator('.sidebar-bottom .side-link')).toHaveText(['설정', '휴지통'])

@@ -2,7 +2,7 @@
 export const ko = {
   'io.title': '가져오기·내보내기',
   'io.desc':
-    'Markdown·텍스트·HTML 파일(이미지 포함), Notion에서 "Markdown & CSV"로 내보낸 zip을 가져오거나, 이 워크스페이스를 Notion이 읽는 형식으로 내보냅니다. 내보낸 zip에는 WebNota 전용 정보(webnota.json)도 들어 있어 다시 가져오면 그대로 복원됩니다.',
+    'Markdown·텍스트·HTML 파일(이미지 포함), Notion에서 "Markdown & CSV"로 내보낸 zip을 가져오거나, 이 워크스페이스를 Notion이 읽는 형식으로 내보냅니다. 내보낸 zip에는 tarte.eat 전용 정보(webnota.json)도 들어 있어 다시 가져오면 그대로 복원됩니다.',
   'io.import': '파일 가져오기',
   'io.importFolder': '폴더 가져오기',
   'io.filesSpace': '가져온 파일',

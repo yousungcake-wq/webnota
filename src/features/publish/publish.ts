@@ -91,7 +91,7 @@ ${items}
 async function ensureSiteRepo(c: Awaited<ReturnType<typeof connection>>) {
   let info = await c.gh.getRepo(c.login, SITES_REPO)
   if (!info) {
-    const created = await c.gh.createRepo(SITES_REPO, 'WebNota published pages', false)
+    const created = await c.gh.createRepo(SITES_REPO, 'tarte.eat published pages', false)
     info = { default_branch: created.default_branch || 'main', private: false, size: 0, full_name: created.full_name }
     const api = new c.GitHubGitApi(c.gh, c.login, SITES_REPO, info.default_branch)
     for (let i = 0; i < 5 && !(await api.getHead()); i++) await new Promise((r) => setTimeout(r, 600 * (i + 1)))
@@ -145,7 +145,7 @@ export async function publishPage(view: ViewMeta, opts: { slug: string; withChil
         return `${up}files/${fileId}`
       },
       linkFor: (target) => (dir.has(target) ? `${up}${dir.get(target)}` : null),
-      head: '<meta name="generator" content="WebNota">',
+      head: '<meta name="generator" content="tarte.eat">',
     })
     files.set(`${path}index.html`, text(html))
   }

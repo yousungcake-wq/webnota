@@ -2,8 +2,7 @@ import type { PubKey } from './ko'
 
 export const en: Record<PubKey, string> = {
   'pub.tab': 'Publish',
-  'pub.public':
-    'Published pages are stored in a public repository (webnota-sites): anyone with the address can read them.',
+  'pub.public': 'Publishing makes a public page anyone with the address can read.',
   'pub.slug': 'Address name',
   'pub.withChildren': 'Publish sub-pages too',
   'pub.publish': 'Publish to the web',
@@ -21,7 +20,7 @@ export const en: Record<PubKey, string> = {
   'pub.unpublished': 'Unpublished',
   'pub.done': 'Published. The first time it can take a minute or two to open',
   'pub.failed': 'Could not publish: {error}',
-  'pub.connectFirst': 'Connect GitHub to publish to the web.',
+  'pub.connectFirst': 'Connect your account to publish to the web.',
   'pub.sitesTitle': 'Sites',
   'pub.sitesEmpty': 'Nothing published yet. Publish from a page’s Share → Publish.',
   'pub.sitesHint': 'All published pages: {url}',

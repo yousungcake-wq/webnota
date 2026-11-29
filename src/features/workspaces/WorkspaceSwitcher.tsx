@@ -45,7 +45,7 @@ export function WorkspaceSwitcher() {
         {slot.icon ? (
           <span className="ws-icon">{slot.icon}</span>
         ) : (
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={22} height={22} />
+          <img src={`${import.meta.env.BASE_URL}brand/logo-64.png`} alt="" width={22} height={22} />
         )}
         <span className="ws-name">{name}</span>
         <ChevronsUpDown size={14} />

@@ -13,6 +13,8 @@ export type Route =
   | { name: 'settings' }
   /** An invite link to a shared space (M9-12): #/join/<owner>/<repo>/<id>.<secret> */
   | { name: 'join'; repo: string; link: string }
+  /** The start screen (M9.2-04); `#/start/offline` goes straight in without an account. */
+  | { name: 'start'; offline?: boolean }
 
 /**
  * Routes (spec/03, M1-17): a view is `#/w/<workspace>/v/<viewId>`. The workspace part is
@@ -35,6 +37,8 @@ function parse(hash: string): Route {
     }
     case 'page':
       return parts[1] ? { name: 'page', id: decodeURIComponent(parts[1]) } : { name: 'home' }
+    case 'start':
+      return parts[1] === 'offline' ? { name: 'start', offline: true } : { name: 'start' }
     case 'join':
       return parts[1] && parts[2] && parts[3]
         ? { name: 'join', repo: `${decodeURIComponent(parts[1])}/${decodeURIComponent(parts[2])}`, link: parts[3] }
@@ -58,7 +62,9 @@ export function href(route: Route): string {
       ? '#/'
       : route.name === 'join'
         ? `#/join/${route.repo}/${route.link}`
-        : `#/${route.name}`
+        : route.name === 'start'
+          ? `#/start${route.offline ? '/offline' : ''}`
+          : `#/${route.name}`
 }
 
 /** Rewrites legacy / foreign-workspace page URLs to the canonical form, in place. */

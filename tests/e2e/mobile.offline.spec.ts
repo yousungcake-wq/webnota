@@ -20,7 +20,7 @@ test('starts offline from the service worker, edits, and syncs when back online'
   await context.setOffline(true)
   await page.goto('/')
   await expect(page.locator('.home-top .sync-badge.is-off')).toBeVisible()
-  await page.locator('.tree-row', { hasText: 'WebNota' }).locator('.tree-title').tap()
+  await page.locator('.tree-row', { hasText: 'tarte.eat' }).locator('.tree-title').tap()
   await expect(page.locator('.wn-editor')).toBeVisible()
   await page.locator('.wn-editor p').first().click()
   await page.keyboard.press('End')

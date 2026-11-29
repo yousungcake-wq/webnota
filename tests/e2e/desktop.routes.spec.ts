@@ -11,10 +11,10 @@ test('routes: canonical #/w/<ws>/v/<id>; PoC #/page/<id> and foreign workspace i
   const [, ws, id] = m!
 
   await page.goto(`/#/page/${id}`)
-  await expect(page.locator('.page-title')).toHaveValue('WebNota 시작하기')
+  await expect(page.locator('.page-title')).toHaveValue('tarte.eat 시작하기')
   await expect(page).toHaveURL(new RegExp(`#/w/${ws}/v/${id}$`))
 
   await page.goto(`/#/w/someone-elses-ws/v/${id}`)
-  await expect(page.locator('.page-title')).toHaveValue('WebNota 시작하기')
+  await expect(page.locator('.page-title')).toHaveValue('tarte.eat 시작하기')
   await expect(page).toHaveURL(new RegExp(`#/w/${ws}/v/${id}$`))
 })

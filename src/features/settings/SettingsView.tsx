@@ -1,4 +1,4 @@
-import { LogOut, Monitor, Moon, RefreshCw, Sun, Trash2 } from 'lucide-react'
+import { LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, Cake } from 'lucide-react'
 import { Fragment, lazy, Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { appInstallUrl, isAppToken, oauthAvailable, startLogin } from '@/core/auth/auth'
 import { FLAGS, setFlag, type FlagName } from '@/core/flags'
@@ -207,6 +207,7 @@ export function SettingsView() {
           value={theme}
           onChange={setTheme}
           options={[
+            { value: 'main', label: st('settings.theme.main'), icon: Cake },
             { value: 'system', label: st('settings.theme.system'), icon: Monitor },
             { value: 'light', label: st('settings.theme.light'), icon: Sun },
             { value: 'dark', label: st('settings.theme.dark'), icon: Moon },
@@ -215,7 +216,11 @@ export function SettingsView() {
         <p className="settings-now" aria-live="polite">
           {st('settings.now', {
             value: st(
-              (theme === 'system' ? systemTheme : theme) === 'dark' ? 'settings.theme.dark' : 'settings.theme.light',
+              theme === 'main'
+                ? 'settings.theme.main'
+                : (theme === 'system' ? systemTheme : theme) === 'dark'
+                  ? 'settings.theme.dark'
+                  : 'settings.theme.light',
             ),
           })}
           {theme === 'system' && ` · ${st('settings.theme.followsSystem')}`}

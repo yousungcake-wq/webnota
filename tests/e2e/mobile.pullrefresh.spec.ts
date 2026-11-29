@@ -38,7 +38,7 @@ test.describe('pull to refresh (MB-15, M7-06)', () => {
     await expect(page.locator('.pull-refresh')).toHaveCount(0)
     await expect(page.locator('.toast')).toHaveCount(0)
     await pull(page, cdp, 200)
-    await expect(page.locator('.toast')).toContainText('GitHub')
+    await expect(page.locator('.toast')).toContainText('계정')
     noErrors()
   })
 

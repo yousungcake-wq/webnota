@@ -20,9 +20,10 @@ function write(key: string, value: string) {
   }
 }
 
-export type Theme = 'system' | 'light' | 'dark'
+/** `main`: tarte.eat's cream theme, the default (M9.2-02). */
+export type Theme = 'main' | 'system' | 'light' | 'dark'
 const THEME_KEY = 'webnota:theme'
-const themeStore = createStore<Theme>((read(THEME_KEY) as Theme | null) || 'system')
+const themeStore = createStore<Theme>((read(THEME_KEY) as Theme | null) || 'main')
 
 export const getTheme = (): Theme => themeStore.get()
 

@@ -18,7 +18,7 @@ test('share button: a personal page goes into a new shared space, then invite fr
   await page.locator('[data-share-button]').click()
   const panel = page.locator('[data-share-panel]')
   await expect(panel).toContainText('나만 볼 수 있는 페이지')
-  await expect(panel).toContainText('GitHub에 연결하면')
+  await expect(panel).toContainText('계정을 연결하면')
   // export tab
   await panel.getByRole('radio', { name: '내보내기' }).click()
   await expect(panel.getByRole('button', { name: /Markdown/ })).toBeVisible()
@@ -38,7 +38,7 @@ test('share button: a personal page goes into a new shared space, then invite fr
 
   // invite right there
   const members = panel.locator('[data-space-members]')
-  await members.getByLabel('GitHub 사용자 이름').fill('friend')
+  await members.getByLabel('상대의 계정 아이디').fill('friend')
   await members.getByRole('button', { name: '초대' }).click()
   await expect(members).toContainText('초대 대기 중')
   expect([...gh.server.repo('tester/webnota-space-trip')!.invitations.values()].map((i) => i.login)).toEqual(['friend'])

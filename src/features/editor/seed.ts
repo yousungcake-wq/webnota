@@ -14,12 +14,12 @@ const task = (text: string, checked = false) => ({
 const TEXT = {
   ko: {
     intro:
-      'WebNota는 브라우저에서 바로 쓰는 노트 앱입니다. 모든 내용은 이 기기에 즉시 저장되고, GitHub를 연결하면 내 비공개 저장소에 자동으로 동기화됩니다.',
+      'tarte.eat는 브라우저에서 바로 쓰는 노트 앱입니다. 모든 내용은 이 기기에 즉시 저장되고, 계정을 연결하면 내 계정에 안전하게 보관되며 다른 기기와 자동으로 동기화됩니다.',
     basics: '기본 사용법',
     tasks: [
       "빈 줄에서 '/'를 입력해 블록 메뉴 열기",
       '왼쪽 사이드바의 + 버튼으로 하위 페이지 만들기',
-      '설정에서 GitHub 연결하기',
+      '설정에서 계정 연결하기',
       '이 할 일을 눌러서 완료 표시하기',
     ],
     mobile: '모바일에서',
@@ -31,12 +31,12 @@ const TEXT = {
   },
   en: {
     intro:
-      'WebNota is a notes app that runs right in your browser. Everything is saved on this device instantly, and once you connect GitHub it syncs to your own private repository.',
+      'tarte.eat is a notes app that runs right in your browser. Everything is saved on this device instantly, and once you connect your account it is kept safe there and syncs across your devices.',
     basics: 'Basics',
     tasks: [
       "Type '/' on an empty line to open the block menu",
       'Create a subpage with the + button in the sidebar',
-      'Connect GitHub in Settings',
+      'Connect your account in Settings',
       'Tap this to-do to mark it done',
     ],
     mobile: 'On mobile',

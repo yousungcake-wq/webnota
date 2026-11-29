@@ -204,7 +204,7 @@ test.describe('database on phones (M4-13)', () => {
     const noErrors = failOnConsoleErrors(page)
     await openQaDatabase(page)
     await page.goto('/#/')
-    await page.locator('.home .tree-link, .home a', { hasText: 'WebNota' }).first().tap()
+    await page.locator('.home .tree-link, .home a', { hasText: 'tarte.eat' }).first().tap()
     const ed = page.locator('.wn-editor')
     await ed.locator('> p').last().tap()
     await page.keyboard.type('/데이터베이스')
