@@ -42,6 +42,9 @@ test.describe('hardware back (MB-14)', () => {
     await sheet.getByRole('menuitem', { name: '이동', exact: true }).tap()
     await expect(page.locator('.dialog')).toBeVisible()
     await layered(page)
+    // its search box has the keyboard: the first back puts it away (feedback 3-1), the next closes
+    await page.goBack()
+    await expect(page.locator('.dialog')).toBeVisible()
     await page.goBack()
     await expect(page.locator('.dialog')).toHaveCount(0)
     await expect(page.locator('.wn-editor')).toBeVisible()

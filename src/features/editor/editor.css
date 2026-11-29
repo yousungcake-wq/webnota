@@ -519,8 +519,14 @@
 .wn-editor .callout:hover .callout-icon.is-empty::before {
   opacity: 1;
 }
+/* the callout picker's colour row sets its width: both tabs keep it (feedback 3-5) */
 .callout-picker .emoji-picker {
+  width: 386px;
+  max-width: calc(100vw - 32px);
+}
+.phone .callout-picker .emoji-picker {
   width: 100%;
+  max-width: none;
 }
 .callout-pin.is-on {
   background: var(--accent-soft);

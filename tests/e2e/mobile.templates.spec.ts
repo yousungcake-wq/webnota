@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { failOnConsoleErrors, openApp, waitForNewPage } from './helpers'
+import { failOnConsoleErrors, openApp, waitForNewPage, newPhonePage } from './helpers'
 
 test('phone: a new page offers templates as 44px chips; the tree "+" sheet has templates (M8-09)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)
   await page.getByLabel('뒤로').tap()
-  await page.locator('.fab').tap()
+  await newPhonePage(page)
   await waitForNewPage(page)
   const chip = page.getByRole('group', { name: '템플릿으로 시작' }).getByRole('button', { name: /할 일/ })
   await expect(chip).toBeVisible()

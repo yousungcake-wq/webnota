@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { composeKorean, failOnConsoleErrors, openApp, waitForNewPage } from './helpers'
+import { composeKorean, failOnConsoleErrors, openApp, waitForNewPage, newPhonePage } from './helpers'
 
 test.describe('phone', () => {
   let assertNoErrors: () => void
@@ -17,7 +17,7 @@ test.describe('phone', () => {
 
   async function newPageAndFocusBody(page: Page) {
     await page.getByLabel('뒤로').tap()
-    await page.click('.fab')
+    await newPhonePage(page)
     await waitForNewPage(page)
     await page.locator('.page-title').tap()
     await page.keyboard.type('모바일 메모')

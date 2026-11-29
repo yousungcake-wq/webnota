@@ -1,3 +1,4 @@
+import { dismissKeyboard } from './stack'
 import { useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap, useLayer } from './hooks'
@@ -24,7 +25,10 @@ export function Dialog({
   useLayer(onClose, { modal: true, history: true })
   useFocusTrap(ref)
   return createPortal(
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="dialog-backdrop"
+      onPointerDown={(e) => e.target === e.currentTarget && !dismissKeyboard() && onClose()}
+    >
       <div
         ref={ref}
         role={role}

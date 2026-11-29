@@ -84,3 +84,18 @@ test('callout picker: keep open, named icons, clear; the page still scrolls (fee
   await expect(page.locator('.wn-editor .callout')).toHaveAttribute('data-color', 'blue')
   check()
 })
+
+test('callout icon picker: the emoji and icon tabs are the same width (feedback 3-5)', async ({ page }) => {
+  await openApp(page)
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('/콜아웃')
+  await page.keyboard.press('Enter')
+  await page.locator('.wn-editor .callout .callout-icon').click()
+  const picker = page.locator('.emoji-picker')
+  const emojiWidth = (await picker.boundingBox())!.width
+  await page.getByRole('radio', { name: '아이콘' }).click()
+  await expect(page.locator('.icon-colors')).toBeVisible()
+  expect(Math.round((await picker.boundingBox())!.width)).toBe(Math.round(emojiWidth))
+})

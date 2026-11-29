@@ -41,11 +41,38 @@ export interface LayerHandle {
   release: () => void
 }
 
+/**
+ * Typing on a touch screen (an on-screen keyboard is up): the back button and a tap outside
+ * should only put the keyboard away, not close the layer (feedback 3-1).
+ */
+export function typingOnTouch(): boolean {
+  const el = document.activeElement as HTMLElement | null
+  if (!el || el === document.body) return false
+  const typing =
+    el.isContentEditable ||
+    el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' &&
+      !/^(checkbox|radio|button|submit|reset|range|color|file)$/.test((el as HTMLInputElement).type))
+  return typing && !!globalThis.matchMedia?.('(pointer: coarse)').matches
+}
+
+/** Puts the keyboard away if one is up; true if it did (then the layer stays open). */
+export function dismissKeyboard(): boolean {
+  if (!typingOnTouch()) return false
+  ;(document.activeElement as HTMLElement).blur()
+  return true
+}
+
 export function registerLayer(close: () => void, { modal = true, history = false }: LayerOptions = {}): LayerHandle {
   const layer: Layer = { close, modal }
   layers.push(layer)
   syncScrollLock()
-  let releaseEntry: (() => void) | null = history ? pushOverlayEntry(() => close()) : null
+  // back while typing: the keyboard goes, the layer stays (and gets its history entry back)
+  const onBack = () => {
+    if (dismissKeyboard()) releaseEntry = pushOverlayEntry(onBack)
+    else close()
+  }
+  let releaseEntry: (() => void) | null = history ? pushOverlayEntry(onBack) : null
   return {
     isTop: () => layers[layers.length - 1] === layer,
     release() {

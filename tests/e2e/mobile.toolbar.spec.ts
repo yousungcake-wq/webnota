@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { openApp, waitForNewPage } from './helpers'
+import { openApp, waitForNewPage, newPhonePage } from './helpers'
 
 test('phone: Aa panel turns blocks into headings, aligns, superscript; link button (MB-21)', async ({ page }) => {
   await openApp(page)
   await page.getByLabel('뒤로').tap()
-  await page.click('.fab')
+  await newPhonePage(page)
   await waitForNewPage(page)
   await page.locator('.page-title').tap()
   await page.keyboard.type('툴바')

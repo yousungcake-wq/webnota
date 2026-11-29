@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { composeKorean, openApp, waitForNewPage } from './helpers'
+import { composeKorean, openApp, waitForNewPage, newPhonePage } from './helpers'
 
 // M2-21 (MB-26): Korean composition on phones in the blocks most used there.
 const CASES: { name: string; setup: (page: Page) => Promise<void>; where: string }[] = [
@@ -27,7 +27,7 @@ for (const c of CASES) {
   test(`phone IME: ${c.name}`, async ({ page }) => {
     await openApp(page)
     await page.getByLabel('뒤로').tap()
-    await page.click('.fab')
+    await newPhonePage(page)
     await waitForNewPage(page)
     await page.locator('.page-title').tap()
     await page.keyboard.press('Enter')

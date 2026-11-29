@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openApp } from './helpers'
+import { openApp, newPhonePage } from './helpers'
 
 test('phone: the back button walks back through the screens visited (feedback 10)', async ({ page }) => {
   await openApp(page)
@@ -8,7 +8,7 @@ test('phone: the back button walks back through the screens visited (feedback 10
   await back.click() // welcome page → home
   await expect(page.locator('.tabbar')).toBeVisible()
   // page A (new), then page B opened from A's menu sheet ("add sub-page")
-  await page.locator('.fab').tap()
+  await newPhonePage(page)
   await expect(title).toHaveValue('')
   await title.fill('A')
   await page.getByRole('button', { name: '더보기' }).tap()

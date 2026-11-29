@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { openApp, reload } from './helpers'
+import { openApp, reload, newPhonePage } from './helpers'
 
 test('phone: home shows recently opened pages, newest first (WS-05)', async ({ page }) => {
   await openApp(page)
   await page.getByRole('button', { name: '뒤로' }).click()
-  await page.locator('.fab').tap()
+  await newPhonePage(page)
   await page.waitForURL(/#\/w\/[^/]+\/v\//)
   await page.fill('.page-title', 'Recent X')
   await page.getByRole('button', { name: '뒤로' }).click()

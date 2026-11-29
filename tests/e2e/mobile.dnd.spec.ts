@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { openApp } from './helpers'
+import { openApp, newPhonePage } from './helpers'
 
 // WS-03 touch: long press, then drag. A quick swipe still scrolls / does nothing.
 test('phone: long-press drag reorders pages on the home tree', async ({ page, context }) => {
   await openApp(page)
   await page.getByRole('button', { name: '뒤로' }).click()
   for (const t of ['Xray', 'Yank']) {
-    await page.locator('.fab').tap()
+    await newPhonePage(page)
     await page.waitForURL(/#\/w\/[^/]+\/v\//)
     await page.fill('.page-title', t)
     await page.getByRole('button', { name: '뒤로' }).click()

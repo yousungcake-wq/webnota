@@ -1,3 +1,4 @@
+import { dismissKeyboard } from './stack'
 import { useLayoutEffect, useRef, useState, type ReactNode, type WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap, useLayer } from './hooks'
@@ -75,7 +76,7 @@ export function Popover({
   return createPortal(
     <div
       className="popover-backdrop"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+      onPointerDown={(e) => e.target === e.currentTarget && !dismissKeyboard() && onClose()}
       onWheel={passWheel}
     >
       <div

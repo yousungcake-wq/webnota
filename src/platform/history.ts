@@ -31,8 +31,12 @@ window.addEventListener('popstate', () => {
     return
   }
   // User pressed back: close every overlay whose entry is now ahead of us.
+  // (collected first: an overlay may push a fresh entry from its onPop — typing on a phone,
+  // back only puts the keyboard away — and that one must survive this pop)
   const current = stateId()
-  while (stack.length && stack[stack.length - 1]!.id > current) stack.pop()!.onPop()
+  const popped: Entry[] = []
+  while (stack.length && stack[stack.length - 1]!.id > current) popped.push(stack.pop()!)
+  popped.forEach((e) => e.onPop())
 })
 
 /**

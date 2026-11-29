@@ -5,6 +5,18 @@
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3) 0;
 }
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.home-workspace {
+  padding: 0 var(--sp-3);
+}
 .home-top-actions {
   display: flex;
   align-items: center;

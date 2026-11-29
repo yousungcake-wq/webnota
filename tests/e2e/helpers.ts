@@ -136,3 +136,14 @@ export async function newPageFromSidebar(page: Page) {
 export async function pickDocument(page: Page) {
   await page.getByRole('menuitem', { name: /^(문서|Document)$/ }).click()
 }
+
+/** Phone home: the "+" by the page tree (the floating "+" is gone, feedback 3-2) — a document. */
+export async function newPhonePage(page: Page) {
+  await page.locator('.home .section-head').getByRole('button', { name: '새 페이지' }).click()
+  const doc = page.getByRole('menuitem', { name: /^(문서|Document)$/ })
+  // with one layout the page is created at once; with several a sheet asks
+  await Promise.race([
+    doc.waitFor({ timeout: 3000 }).then(() => doc.click()),
+    page.waitForURL(/#\/w\/[^/]+\/v\//, { timeout: 3000 }),
+  ]).catch(() => {})
+}

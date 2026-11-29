@@ -1,5 +1,8 @@
 .emoji-picker {
-  width: min(360px, 100%);
+  /* a fixed width: a percentage of the popover (sized by its content) made the emoji and
+     icon tabs different widths (feedback 3-5) */
+  width: 360px;
+  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);

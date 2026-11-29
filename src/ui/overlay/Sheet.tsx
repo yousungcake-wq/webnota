@@ -1,3 +1,4 @@
+import { dismissKeyboard } from './stack'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap, useLayer } from './hooks'
@@ -120,7 +121,10 @@ export function Sheet({
   } as unknown as React.CSSProperties
 
   return createPortal(
-    <div className="sheet-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="sheet-backdrop"
+      onPointerDown={(e) => e.target === e.currentTarget && !dismissKeyboard() && onClose()}
+    >
       <div
         ref={ref}
         role="dialog"

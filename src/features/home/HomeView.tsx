@@ -5,7 +5,7 @@ import { visibleSpaces } from '@/core/model/views'
 import { setCurrentSpace, useRecent } from '@/core/store/prefs'
 import { href } from '@/core/store/router'
 import { useAliveViews, useCurrentSpace, useSpaces } from '@/core/store/views'
-import { addPage, displayTitle, newView, ViewIcon } from '@/features/page'
+import { displayTitle, newView, ViewIcon } from '@/features/page'
 import { PageTree } from '@/features/sidebar'
 import { SpaceBadge, SpaceSwitcher } from '@/features/spaces'
 import { SyncBadge } from '@/features/sync'
@@ -15,7 +15,8 @@ import './home.css'
 
 /**
  * Phone home (MB-02, AppFlowy mobile): workspace switcher + settings, space tabs, recent
- * pages as a horizontal strip, the space's page tree and a "+" button.
+ * pages as a horizontal strip, the space's page tree with its "+" (the floating "+" went in
+ * feedback 3-2: one way to add).
  */
 export function HomeView() {
   const spaceId = useCurrentSpace()
@@ -25,7 +26,10 @@ export function HomeView() {
   return (
     <div className="view home" ref={ref}>
       <header className="home-top">
-        <WorkspaceSwitcher />
+        <span className="home-brand" data-home-brand>
+          <img src={`${import.meta.env.BASE_URL}brand/logo-64.png`} alt="" width={28} height={28} />
+          tarte.eat
+        </span>
         <div className="home-top-actions">
           <SyncBadge compact />
           <LinkButton href={href({ name: 'settings' })} variant="ghost" aria-label={t('common.settings')}>
@@ -33,6 +37,10 @@ export function HomeView() {
           </LinkButton>
         </div>
       </header>
+      {/* the brand on top, the workspace below it (feedback 3-3) */}
+      <div className="home-workspace">
+        <WorkspaceSwitcher />
+      </div>
       {spaces.length > 1 && (
         <nav className="space-tabs" aria-label={t('space.title')}>
           {spaces.map((s) => (
@@ -62,15 +70,6 @@ export function HomeView() {
         </div>
         <PageTree spaceId={spaceId} />
       </section>
-      <button
-        type="button"
-        className="fab"
-        aria-label={t('common.newPage')}
-        // the quick path: a document right away; "+" by the tree offers every layout (M5-11)
-        onClick={() => addPage(null, spaceId)}
-      >
-        <Plus size={26} />
-      </button>
     </div>
   )
 }
