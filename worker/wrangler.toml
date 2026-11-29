@@ -6,3 +6,17 @@ compatibility_date = "2026-11-01"
 # Comma separated list of origins allowed to call /token and /unfurl (no trailing slash).
 # e.g. "https://<your-github-id>.github.io,http://localhost:5173"
 ALLOWED_ORIGINS = "http://localhost:5173"
+
+# Reminder pushes (M10-03): a timer per device subscription, and the VAPID key pair.
+# SQLite-backed Durable Objects work on the free plan; the migration creates them on deploy.
+[[durable_objects.bindings]]
+name = "PUSH"
+class_name = "PushTimer"
+
+[[durable_objects.bindings]]
+name = "VAPID"
+class_name = "VapidKeys"
+
+[[migrations]]
+tag = "push-v1"
+new_sqlite_classes = ["PushTimer", "VapidKeys"]

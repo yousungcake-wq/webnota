@@ -65,3 +65,75 @@ test('settings → notifications: device notifications switch and the default re
   await page.locator('.wn-editor .mention[data-kind="date"]').click()
   await expect(page.getByRole('combobox', { name: '알림' }).locator('option', { hasText: '당일 07:30' })).toHaveCount(1)
 })
+
+test('push while closed: the switch subscribes, the worker gets only times, the device keeps titles (M10-03, NT-04)', async ({
+  page,
+  context,
+}) => {
+  const WORKER = 'https://worker.test'
+  await context.grantPermissions(['notifications'])
+  const posts: { path: string; body: { times?: number[]; subscription?: { endpoint: string }; endpoint?: string } }[] =
+    []
+  await page.addInitScript((w) => {
+    localStorage.setItem('webnota:worker', w)
+    // a stand-in push manager (no real push service in tests)
+    let sub: unknown = null
+    const fake = {
+      endpoint: 'https://push.example/abc123456',
+      toJSON: () => ({ endpoint: 'https://push.example/abc123456', keys: { p256dh: 'p', auth: 'a' } }),
+      unsubscribe: async () => ((sub = null), true),
+    }
+    const reg = {
+      pushManager: { getSubscription: async () => sub, subscribe: async () => ((sub = fake), fake) },
+    }
+    Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve(reg) })
+  }, WORKER)
+  await page.route(`${WORKER}/push/**`, async (r) => {
+    const path = new URL(r.request().url()).pathname
+    const headers = { 'Access-Control-Allow-Origin': '*' }
+    if (path === '/push/key')
+      return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ publicKey: 'BAAA' }) })
+    if (r.request().method() === 'OPTIONS')
+      return r.fulfill({ headers: { ...headers, 'Access-Control-Allow-Headers': 'Content-Type' } })
+    posts.push({ path, body: r.request().postDataJSON() })
+    return r.fulfill({ contentType: 'application/json', headers, body: '{"ok":true}' })
+  })
+  await openApp(page)
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.fill('.page-title', 'Trip')
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('pack bags @내일')
+  await page.keyboard.press('Enter')
+  await page.locator('.wn-editor .mention[data-kind="date"]').click()
+  await page.getByRole('combobox', { name: '알림' }).selectOption('day9')
+  await page.keyboard.press('Escape')
+
+  await page.goto('/#/settings')
+  const sw = page.locator('[data-notification-settings]').getByRole('switch', { name: /푸시/ })
+  await sw.click()
+  await expect(sw).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(() => posts.filter((p) => p.path === '/push/subscribe').length).toBeGreaterThan(0)
+  const sent = posts.find((p) => p.path === '/push/subscribe')!.body
+  expect(sent.subscription?.endpoint).toBe('https://push.example/abc123456')
+  expect(sent.times).toHaveLength(1)
+  expect(JSON.stringify(sent)).not.toContain('pack bags') // only times leave the device
+
+  // the service worker's copy has the words
+  const items = await page.evaluate(
+    () =>
+      new Promise<{ title: string; url: string }[]>((resolve) => {
+        const r = indexedDB.open('tarte-push', 1)
+        r.onsuccess = () => {
+          const g = r.result.transaction('kv').objectStore('kv').get('reminders')
+          g.onsuccess = () => resolve(g.result)
+        }
+      }),
+  )
+  expect(items[0]!.title).toContain('pack bags')
+  expect(items[0]!.url).toContain('#/')
+
+  await sw.click()
+  await expect(sw).toHaveAttribute('aria-checked', 'false')
+  await expect.poll(() => posts.some((p) => p.path === '/push/unsubscribe')).toBe(true)
+})

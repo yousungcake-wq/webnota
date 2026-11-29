@@ -10,6 +10,8 @@
  *   token (6 months) gets a new pair. Also needs the client secret. Nothing is stored here.
  * - `GET /join` / `POST /join` (M9-12): invite links to shared spaces — whether they are
  *   set up, and joining with one (`invites.ts`). Needs APP_ID and APP_PRIVATE_KEY.
+ * - `/push/*` (M10-03): reminder pushes while the app is closed — only times are stored
+ *   (`push.ts`, Durable Objects).
  * - `GET /unfurl?url=…` (ED-B21): title, description and image of a public page
  *   for link previews. Only allowed origins, only public http(s) hosts (SSRF
  *   checks on every redirect), HTML only, first 512KB, cached for a day.
@@ -20,9 +22,11 @@
  */
 
 import { invitesEnabled, join, joinStatus, type InviteEnv } from './invites'
+import { push, type PushEnv } from './push'
+export { PushTimer, VapidKeys } from './push'
 import { isFetchable, parseMeta } from './unfurl'
 
-export interface Env extends InviteEnv {
+export interface Env extends InviteEnv, PushEnv {
   GITHUB_CLIENT_ID: string
   GITHUB_CLIENT_SECRET: string
   ALLOWED_ORIGINS: string
@@ -63,6 +67,12 @@ export default {
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, cors)
       if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
       return unfurl(url.searchParams.get('url') ?? '', cors, ctx)
+    }
+    if (url.pathname.startsWith('/push/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })
+      if (!originOk) return json({ error: 'origin_not_allowed' }, 403, {})
+      const r = await push(env, req, url.pathname)
+      return json(r.body, r.status, cors)
     }
     if (url.pathname === '/join/status') {
       if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors })

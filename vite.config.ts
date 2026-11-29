@@ -80,6 +80,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // reminder pushes (M10-03): push + notificationclick handlers
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,woff2,png}'],
         // KaTeX fonts (~60 files) only matter on pages with math: cached when first used
         globIgnores: ['**/KaTeX_*'],

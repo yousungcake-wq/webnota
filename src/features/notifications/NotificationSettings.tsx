@@ -1,6 +1,7 @@
 import { use, useState } from 'react'
 import { remindTime, setRemindTime } from '@/core/store/reminders'
-import { Switch } from '@/ui'
+import { Switch, toast } from '@/ui'
+import { disablePush, enablePush, pushOn, pushSupported } from './push'
 import { setSystem, systemOn } from './alerts'
 import { loadNotifMessages, nt } from './i18n'
 import './notifications.css'
@@ -33,6 +34,7 @@ export default function NotificationSettings() {
       ) : (
         <p className="muted small">{nt('notif.unsupported')}</p>
       )}
+      <PushSwitch />
       <label className="settings-row">
         <span>{nt('notif.defaultTime')}</span>
         <input
@@ -48,5 +50,31 @@ export default function NotificationSettings() {
       </label>
       <p className="muted small">{nt('notif.defaultTimeHint')}</p>
     </section>
+  )
+}
+
+/** Pushes while the app is closed (M10-03). */
+function PushSwitch() {
+  const [on, setOn] = useState(pushOn)
+  const [busy, setBusy] = useState(false)
+  if (!pushSupported()) return <p className="muted small">{nt('notif.pushUnsupported')}</p>
+  return (
+    <>
+      <Switch
+        checked={on}
+        disabled={busy}
+        label={nt('notif.push')}
+        onChange={(next) => {
+          setBusy(true)
+          void (next ? enablePush() : disablePush().then(() => false))
+            .then((ok) => setOn(!!ok))
+            .catch((e: unknown) =>
+              toast(nt('notif.pushFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' }),
+            )
+            .finally(() => setBusy(false))
+        }}
+      />
+      <p className="muted small">{nt('notif.pushHint')}</p>
+    </>
   )
 }

@@ -19,4 +19,10 @@ export const en: Record<NotifKey, string> = {
   'notif.unsupported': 'This browser does not support device notifications.',
   'notif.defaultTime': 'Default reminder time',
   'notif.defaultTimeHint': '"On the day" and "the day before" reminders ring at this time.',
+  'notif.generic': 'You have a reminder',
+  'notif.push': 'Notify me with the app closed (push)',
+  'notif.pushHint':
+    'Get reminders at their time even when the app is closed. Only the times go to the server, never what they say. On iPhone this needs the app added to the home screen.',
+  'notif.pushUnsupported': 'Push is not available in this browser. Try again from the app added to your home screen.',
+  'notif.pushFailed': 'Could not turn on push: {error}',
 }

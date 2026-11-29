@@ -15,5 +15,11 @@ export const ko = {
   'notif.unsupported': '이 브라우저는 기기 알림을 지원하지 않아요.',
   'notif.defaultTime': '알림 기본 시각',
   'notif.defaultTimeHint': '"당일"·"하루 전" 알림이 이 시각에 울려요.',
+  'notif.generic': '알림이 있어요',
+  'notif.push': '앱을 닫아도 알림 받기 (푸시)',
+  'notif.pushHint':
+    '알림 시각에 앱이 꺼져 있어도 알려 줘요. 서버에는 알림 시각만 보내고 내용은 보내지 않아요. 아이폰은 홈 화면에 추가한 앱에서만 돼요.',
+  'notif.pushUnsupported': '이 브라우저에서는 푸시를 쓸 수 없어요. 홈 화면에 추가한 앱에서 다시 시도해 주세요.',
+  'notif.pushFailed': '푸시를 켜지 못했어요: {error}',
 }
 export type NotifKey = keyof typeof ko

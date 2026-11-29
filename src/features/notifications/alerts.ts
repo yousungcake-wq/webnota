@@ -2,9 +2,10 @@ import { startReminderIndex } from '@/core/docs/reminderIndex'
 import { findView } from '@/core/docs/workspace'
 import type { Reminder } from '@/core/model/reminders'
 import { dueNow, markRead, remindersStore } from '@/core/store/reminders'
-import { navigate } from '@/core/store/router'
+import { href, navigate } from '@/core/store/router'
 import { toast } from '@/ui'
 import { loadNotifMessages, nt } from './i18n'
+import { addPushFired, pushFired, writePushItems } from './pushStore'
 
 /**
  * Reminders coming due while the app is open (M10-02, NT-03): a toast with "Open" when the
@@ -62,9 +63,13 @@ export function openReminder(r: Reminder) {
 const titleOf = (r: Reminder) => r.text || findView(r.viewId)?.title || nt('notif.untitled')
 
 async function check() {
-  const due = dueNow(remindersStore.get(), fired(), Date.now())
+  // shown already by a push while the app was closed, or by another tab
+  const done = fired()
+  for (const k of await pushFired().catch(() => new Set<string>())) done.add(k)
+  const due = dueNow(remindersStore.get(), done, Date.now())
   if (!due.length) return
   markFired(due.map((r) => r.key))
+  void addPushFired(due.map((r) => r.key)).catch(() => {})
   await loadNotifMessages()
   for (const r of due) {
     if (document.visibilityState === 'hidden' && systemOn()) {
@@ -82,6 +87,23 @@ async function check() {
   }
 }
 
+/** The service worker's copy of upcoming reminders, with titles and where they open (M10-03). */
+async function mirror() {
+  await loadNotifMessages()
+  const items = remindersStore.get().map((r) => ({
+    key: r.key,
+    at: r.at,
+    title: titleOf(r),
+    body: r.text ? (findView(r.viewId)?.title ?? '') : '',
+    url: `${location.origin}${location.pathname}${href(
+      r.rowId
+        ? { name: 'page', id: r.viewId, row: r.rowId }
+        : { name: 'page', id: r.viewId, ...(r.blockId ? { block: r.blockId } : {}) },
+    )}`,
+  }))
+  await writePushItems(items, { generic: nt('notif.generic') }).catch(() => {})
+}
+
 let started = false
 export function startAlerts() {
   if (started) return
@@ -89,6 +111,12 @@ export function startAlerts() {
   startReminderIndex()
   setInterval(() => void check(), 15_000)
   document.addEventListener('visibilitychange', () => void check())
-  remindersStore.subscribe(() => void check())
+  remindersStore.subscribe(() => {
+    void check()
+    void mirror()
+  })
   void check()
+  void mirror()
+  // pushes while closed (M10-03): keep the worker's times current
+  void import('./push').then((m) => m.watchTimes())
 }

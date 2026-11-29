@@ -24,6 +24,7 @@
     "playwright.config.ts",
     "vite.config.ts",
     "worker/src/unfurl.ts",
-    "worker/src/invites.ts"
+    "worker/src/invites.ts",
+    "worker/src/push.ts"
   ]
 }

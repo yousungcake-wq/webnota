@@ -95,4 +95,5 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-console': 'off', 'max-lines': 'off' },
   },
+  { files: ['public/*.js'], languageOptions: { globals: { ...globals.serviceworker } } },
 )
