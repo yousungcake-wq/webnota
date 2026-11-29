@@ -48,8 +48,7 @@ test('a member leaves a shared space; the owner deletes (archives) it — links 
   await f.goto('/')
   await newPageFromSidebar(f) // something of their own stays
   await waitForNewPage(f)
-  await spaceMenu(f, '일반', '공유받은 스페이스 추가')
-  await f.getByRole('dialog', { name: '공유받은 스페이스' }).getByRole('button', { name: '수락하고 추가' }).click()
+  // shared with me: the space appears by itself (feedback 3-1b), no menu
   const fcrew = f.locator('.sidebar .space-section', { hasText: 'Crew' })
   await expect(fcrew.locator('.tree-row', { hasText: '공용 메모' })).toBeVisible({ timeout: 20000 })
   expect((await spaceDbs(f)).length).toBeGreaterThan(0)

@@ -11,6 +11,7 @@ import { Button, Dialog, toast } from '@/ui'
 import { loadShareMessages, sh } from './i18n'
 import { COUNT_KEY } from './memberCount'
 import { setSpaceReadOnly } from './readOnly'
+import { rememberLeft } from './addSpace'
 
 /**
  * Leaving (member) or deleting (owner) a shared space (M9-13, SH-02): a member stops being a
@@ -37,6 +38,7 @@ export default function EndSpaceDialog({ spaceId, onClose }: { spaceId: string; 
       await endSharedSpace(token, repo, owner ? how : 'leave', me)
       const r = currentRoute()
       if (r.name === 'page' && spaceOfView(r.id) === spaceId) navigate({ name: 'home' }, { replace: true })
+      rememberLeft(repo) // not added back by itself
       deleteSpace(ws(), spaceId)
       await forgetSpaceData(spaceId, repo)
       setSpaceReadOnly(spaceId, false)

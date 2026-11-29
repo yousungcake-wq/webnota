@@ -63,10 +63,7 @@ test('sync cost with 3 repositories and edit latency between two people (M9-17)'
   await openApp(f)
   await connectFake(f, 'friend')
   await f.goto('/')
-  await f.locator('.sidebar .space-head').first().hover()
-  await f.locator('.sidebar .space-head').first().getByRole('button', { name: '스페이스 설정' }).click()
-  await f.getByRole('menuitem', { name: '공유받은 스페이스 추가' }).click()
-  await f.getByRole('dialog', { name: '공유받은 스페이스' }).getByRole('button', { name: '수락하고 추가' }).click()
+  // shared with me: the space appears by itself (feedback 3-1b), no menu
   const fa = f.locator('.sidebar .space-section', { hasText: 'Alpha' })
   await fa.locator('.tree-link').first().click({ timeout: 20000 })
   await expect(f.locator('.wn-editor')).toContainText('start', { timeout: 20000 })

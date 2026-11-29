@@ -135,6 +135,13 @@ async function boot() {
   })
   startAutoSync()
   // invite links (M9-12): back to the link after connecting GitHub; requests waiting for an owner
+  // spaces shared with me appear by themselves once connected (feedback 3-1b)
+  const watchShared = () => {
+    const a = syncStore.get().account
+    if (a) void loadPendingJoins().then((m) => m.watchSharedWithMe(a.login))
+  }
+  watchShared()
+  syncStore.subscribe(watchShared)
   syncStore.subscribe(() => {
     const back = sessionStorage.getItem(JOIN_AFTER_CONNECT_KEY)
     if (back && syncStore.get().account) {

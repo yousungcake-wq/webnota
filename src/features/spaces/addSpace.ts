@@ -21,6 +21,7 @@ export async function addSharedSpace(offer: SharedSpaceOffer) {
   if (!token) throw new Error(sh('space.membersOffline'))
   const { joinSharedSpace } = await import('@/core/sync/remote')
   const { meta, canPush } = await joinSharedSpace(token, offer)
+  forgetLeft(offer.repo) // joined again on purpose
   if (!listSpaces(ws()).some((s) => s.id === meta.id))
     createSpace(ws(), { id: meta.id, name: meta.name, icon: meta.icon, color: meta.color, repo: offer.repo })
   setSpaceReadOnly(meta.id, !canPush)
@@ -163,4 +164,74 @@ export function setJoinRequests(spaceId: string, n: number) {
     const { [spaceId]: _, ...rest } = s
     return n ? { ...rest, [spaceId]: n } : rest
   })
+}
+
+// ---- spaces shared with me appear by themselves (feedback 3-1b) ----
+
+const LEFT = 'webnota:left-spaces'
+/** Spaces this person left or deleted: never added back by themselves. */
+export function leftSpaces(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(LEFT) || '[]') as string[]
+  } catch {
+    return []
+  }
+}
+function forgetLeft(repo: string) {
+  try {
+    localStorage.setItem(LEFT, JSON.stringify(leftSpaces().filter((r) => r !== repo.toLowerCase())))
+  } catch {
+    /* a convenience */
+  }
+}
+export function rememberLeft(repo: string) {
+  try {
+    localStorage.setItem(LEFT, JSON.stringify([...new Set([...leftSpaces(), repo.toLowerCase()])]))
+  } catch {
+    /* a convenience */
+  }
+}
+
+let joining = false
+/**
+ * Someone shared a space with me (invited me by account ID, or let me in by link): accept
+ * the invitation if one waits, and add the space — no menu to find, no second link. Runs at
+ * start, every two minutes and when the app comes back. Spaces I left stay out.
+ */
+export async function autoJoinSpaces(me: string) {
+  if (joining) return
+  joining = true
+  try {
+    const token = await freshToken()
+    if (!token) return
+    const { sharedSpaceOffers } = await import('@/core/sync/remote')
+    const linked = new Set(listSpaces(ws()).map((s) => s.repo?.toLowerCase()))
+    const left = new Set(leftSpaces())
+    const offers = (await sharedSpaceOffers(token)).filter(
+      (o) => o.owner !== me && !linked.has(o.repo.toLowerCase()) && !left.has(o.repo.toLowerCase()),
+    )
+    for (const o of offers) {
+      try {
+        const added = await addSharedSpace(o)
+        dropPending(o.repo)
+        await loadShareMessages()
+        toast(sh('join.done', { name: added.name }))
+      } catch {
+        /* not ready yet (the owner's device has not uploaded it): next round */
+      }
+    }
+  } catch {
+    /* offline: next round */
+  } finally {
+    joining = false
+  }
+}
+
+let autoTimer: ReturnType<typeof setInterval> | null = null
+export function watchSharedWithMe(me: string) {
+  if (autoTimer) return
+  const tick = () => document.visibilityState === 'visible' && void autoJoinSpaces(me)
+  autoTimer = setInterval(tick, 2 * 60_000)
+  document.addEventListener('visibilitychange', tick)
+  void autoJoinSpaces(me)
 }

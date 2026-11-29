@@ -96,10 +96,7 @@ test('moving a personal page (subpage, image) into a shared space copies it ther
   await openApp(friend)
   await connectFake(friend, 'friend')
   await friend.goto('/')
-  await friend.locator('.sidebar .space-head').first().hover()
-  await friend.locator('.sidebar .space-head').first().getByRole('button', { name: '스페이스 설정' }).click()
-  await friend.getByRole('menuitem', { name: '공유받은 스페이스 추가' }).click()
-  await friend.getByRole('dialog', { name: '공유받은 스페이스' }).getByRole('button', { name: '수락하고 추가' }).click()
+  // shared with me: the space appears by itself (feedback 3-1b), no menu
   const fcrew = friend.locator('.sidebar .space-section', { hasText: 'Crew' })
   await fcrew.locator('.tree-row', { hasText: '기획안' }).locator('.tree-link').click({ timeout: 20000 })
   await expect(friend.locator('.wn-editor')).toContainText('plan-body', { timeout: 15000 })

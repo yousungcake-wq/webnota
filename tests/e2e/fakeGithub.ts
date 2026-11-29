@@ -67,6 +67,8 @@ export class FakeServer {
   nextInvitation = 1
   /** GitHub refuses the app accepting invitations (the person accepts by hand, feedback 3-1) */
   acceptForbidden = false
+  /** GitHub does not show the app this person's pending invitations */
+  invitationsHidden = false
   /** Someone accepts their invitation on GitHub's own page. */
   acceptByHand(login: string, repo: string) {
     const r = this.repos.get(repo)!
@@ -145,6 +147,7 @@ export class FakeGithub {
 
     if (p === '/user') return ok({ login: this.login, name: null, avatar_url: '' })
     if (p === '/user/repository_invitations' && method === 'GET') {
+      if (this.server.invitationsHidden) return ok({ message: 'Resource not accessible by integration' }, 403)
       const out = []
       for (const r of this.server.repos.values())
         for (const [id, inv] of r.invitations)

@@ -7,7 +7,7 @@ export const ko = {
   'space.members': '멤버',
   'space.loading': '불러오는 중…',
   'space.membersOffline': '계정이 연결되어 있지 않습니다',
-  'space.invited': '@{login}님을 초대했습니다. 상대가 수락하면 멤버가 됩니다',
+  'space.invited': '@{login}님을 초대했어요. 상대가 tarte.eat을 열면 이 스페이스에 저절로 들어와요',
   'space.inviteFailed': '초대하지 못했습니다: {error}',
   'space.removeMember': '멤버 내보내기',
   'space.removeMemberOf': '@{login} 내보내기',

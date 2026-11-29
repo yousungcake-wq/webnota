@@ -8,7 +8,7 @@ export const en: Record<ShareKey, string> = {
   'space.members': 'Members',
   'space.loading': 'Loading…',
   'space.membersOffline': 'Your account is not connected',
-  'space.invited': 'Invited @{login}. They become a member once they accept',
+  'space.invited': 'Invited @{login}. They join this space by themselves when they open tarte.eat',
   'space.inviteFailed': 'Could not invite: {error}',
   'space.removeMember': 'Remove member',
   'space.removeMemberOf': 'Remove @{login}',

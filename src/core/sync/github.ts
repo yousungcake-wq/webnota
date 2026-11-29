@@ -160,6 +160,7 @@ export class GitHubClient {
         owner: { login: string }
         topics?: string[]
         permissions?: Record<string, boolean>
+        archived?: boolean
       }[]
     >('GET', '/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated')
   }

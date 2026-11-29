@@ -407,6 +407,8 @@ export async function createSpaceRepository(token: string, name: string, id: str
 
 export interface SharedSpaceOffer {
   repo: string
+  /** the repository's owner (a space someone else shares with me when not me) */
+  owner?: string
   /** A pending invitation to accept first. */
   invitationId: number | null
   inviter: string | null
@@ -422,13 +424,20 @@ export async function sharedSpaceOffers(token: string): Promise<SharedSpaceOffer
   const [invites, repos] = await Promise.all([gh.myInvitations().catch(() => []), gh.myRepos()])
   const out: SharedSpaceOffer[] = invites.map((i) => ({
     repo: i.repository.full_name,
+    owner: i.repository.owner.login,
     invitationId: i.id,
     inviter: i.inviter?.login ?? null,
     canPush: true,
   }))
   for (const r of repos)
-    if (r.topics?.includes('webnota-space') && !out.some((o) => o.repo === r.full_name))
-      out.push({ repo: r.full_name, invitationId: null, inviter: null, canPush: r.permissions?.push !== false })
+    if (r.topics?.includes('webnota-space') && !r.archived && !out.some((o) => o.repo === r.full_name))
+      out.push({
+        repo: r.full_name,
+        owner: r.owner.login,
+        invitationId: null,
+        inviter: null,
+        canPush: r.permissions?.push !== false,
+      })
   return out
 }
 
