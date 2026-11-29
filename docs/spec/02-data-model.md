@@ -237,6 +237,7 @@ type Filter = { id: string; fieldId: string; cond: FilterCond; value?: unknown }
 | 25 | DB 필드 타입 `rollup`(계산 필드, 셀 저장 없음): 옵션 `relationFieldId`·`targetFieldId`·`fn`(showOriginal·unique·계산 14종 중 대상 타입에 맞는 것) (버전만) | M6-04 |
 | 26 | 공유 스페이스: `spaces[id].repo`(공유 스페이스 저장소 "owner/name") + 그 저장소의 `space` 문서(§2.1). 기존 스페이스는 repo 없음 = 홈 저장소라 옮기는 데이터 없음 (버전만) | M9-00 |
 | 27 | 사람 멘션: `mention` 노드에 `kind: 'person'` + `login` 속성(기본 null). 구버전이 모르는 속성을 지울 수 있어 읽기 전용 (버전만) | M9-16 |
+| 28 | 리마인더: 데이터베이스 날짜 셀 값에 `reminder`(epoch ms). 날짜 멘션은 기존 `reminder` 속성(`YYYY-MM-DDTHH:mm` 로컬 시각) 사용. 구버전이 셀을 다시 쓰면 지울 수 있어 읽기 전용 (버전만) | M10-00 |
 
 v2 문서 이름 변경은 IndexedDB 데이터베이스 복사가 필요합니다. 첫 실행 시 복사하고, 성공하면 구 DB를 삭제합니다. 동기화 엔진은 구 경로 파일을 읽어서 새 경로로 쓰고, 구 경로는 삭제합니다 (M0-17).
 

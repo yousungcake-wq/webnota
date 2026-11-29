@@ -46,6 +46,8 @@ export interface DateValue {
   end?: number
   includeTime: boolean
   tz?: string
+  /** M10-00 (schema v28): when to remind, epoch ms */
+  reminder?: number
 }
 export interface ChecklistItem {
   id: string

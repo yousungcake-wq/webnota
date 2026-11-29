@@ -1,5 +1,5 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react'
-import { CalendarDays } from 'lucide-react'
+import { Bell, CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { getLang, t } from '@/core/i18n'
 import { useAliveViews } from '@/core/store/views'
@@ -9,6 +9,8 @@ import { useLayout } from '@/platform/layout'
 import { Overlay } from '@/ui'
 import { addDays, formatDate, isoDate, relativeDay } from './mention/dates'
 import type { MentionAttrs } from './mention/mention'
+import { newId } from '@/core/model/views'
+import { presetOf, reminderValue, type ReminderPreset } from '@/core/model/reminders'
 
 const LOCALE = { ko: 'ko-KR', en: 'en-US' } as const
 
@@ -21,12 +23,33 @@ export function dateLabel(date: string | null, today = isoDate(new Date())): str
 }
 
 /** Chip for a mention node: live page title (deleted pages struck through) or a date. */
-export function MentionChip({ node, updateAttributes, editor, selected }: ReactNodeViewProps) {
+export function MentionChip({ node, updateAttributes, editor, selected, getPos }: ReactNodeViewProps) {
   const attrs = node.attrs as MentionAttrs
+  /** A reminder needs its block to have an id (the alert opens right there, M10-00). */
+  const ensureBlockId = () => {
+    const pos = getPos()
+    if (typeof pos !== 'number') return
+    const $p = editor.state.doc.resolve(pos)
+    for (let d = $p.depth; d > 0; d--) {
+      const n = $p.node(d)
+      if (!('blockId' in n.attrs)) continue
+      if (!n.attrs.blockId) editor.view.dispatch(editor.state.tr.setNodeAttribute($p.before(d), 'blockId', newId()))
+      return
+    }
+  }
   return (
     <NodeViewWrapper as="span" className={`mention${selected ? ' is-selected' : ''}`} data-kind={attrs.kind}>
       {attrs.kind === 'date' ? (
-        <DateChip date={attrs.date} editable={editor.isEditable} onChange={(date) => updateAttributes({ date })} />
+        <DateChip
+          date={attrs.date}
+          reminder={attrs.reminder}
+          editable={editor.isEditable}
+          onChange={(date, reminder) => updateAttributes(reminder === undefined ? { date } : { date, reminder })}
+          onReminder={(reminder) => {
+            updateAttributes({ reminder })
+            if (reminder) ensureBlockId()
+          }}
+        />
       ) : attrs.kind === 'person' ? (
         <span className="mention-person" title={attrs.login ? `@${attrs.login}` : ''}>
           @{attrs.login}
@@ -60,20 +83,29 @@ function PageChip({ id }: { id: string | null }) {
 
 function DateChip({
   date,
+  reminder,
   editable,
   onChange,
+  onReminder,
 }: {
   date: string | null
+  reminder: string | null
   editable: boolean
-  onChange: (date: string) => void
+  /** a new date; a preset reminder moves along with it */
+  onChange: (date: string, reminder?: string | null) => void
+  onReminder: (reminder: string | null) => void
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const open = anchor !== null
   const setOpen = (v: false) => setAnchor(v || null)
   const phone = useLayout().layout === 'phone'
   const today = isoDate(new Date())
+  // "pick a time" stays chosen even when the time happens to be one of the presets
+  const [custom, setCustom] = useState(false)
+  const preset = custom && reminder ? 'custom' : date ? presetOf(date, reminder) : null
+  const move = (d: string) => onChange(d, preset && preset !== 'custom' ? reminderValue(d, preset) : undefined)
   const pick = (d: string) => {
-    onChange(d)
+    move(d)
     setOpen(false)
   }
   return (
@@ -86,6 +118,7 @@ function DateChip({
       >
         <CalendarDays size={14} aria-hidden />
         <span className="mention-title">{dateLabel(date, today)}</span>
+        {reminder && <Bell size={12} aria-label={t('reminder.on')} data-reminder-bell />}
       </button>
       {open && (
         <Overlay anchor={anchor} title={t('mention.date')} sheet={phone} onClose={() => setOpen(false)}>
@@ -95,7 +128,7 @@ function DateChip({
               aria-label={t('mention.date')}
               defaultValue={date ?? today}
               // stays open while typing segment by segment; quick buttons / outside click close it
-              onChange={(e) => e.target.value && onChange(e.target.value)}
+              onChange={(e) => e.target.value && move(e.target.value)}
             />
             <div className="mention-date-quick">
               <button type="button" className="btn" onClick={() => pick(today)}>
@@ -105,6 +138,35 @@ function DateChip({
                 {t('mention.tomorrow')}
               </button>
             </div>
+            {/* M10-00: a reminder for this date */}
+            <label className="mention-reminder">
+              <span>
+                <Bell size={14} aria-hidden /> {t('reminder.label')}
+              </span>
+              <select
+                aria-label={t('reminder.label')}
+                value={preset ?? 'none'}
+                onChange={(e) => {
+                  const v = e.target.value as 'none' | ReminderPreset
+                  const d = date ?? today
+                  setCustom(v === 'custom')
+                  onReminder(v === 'none' ? null : reminderValue(d, v, reminder?.slice(11) || '09:00'))
+                }}
+              >
+                <option value="none">{t('reminder.none')}</option>
+                <option value="day9">{t('reminder.day9')}</option>
+                <option value="dayBefore9">{t('reminder.dayBefore9')}</option>
+                <option value="custom">{t('reminder.custom')}</option>
+              </select>
+            </label>
+            {preset === 'custom' && (
+              <input
+                type="time"
+                aria-label={t('reminder.time')}
+                defaultValue={reminder?.slice(11) || '09:00'}
+                onChange={(e) => e.target.value && onReminder(reminderValue(date ?? today, 'custom', e.target.value))}
+              />
+            )}
           </div>
         </Overlay>
       )}

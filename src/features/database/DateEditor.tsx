@@ -1,3 +1,4 @@
+import { cellReminderAt, cellReminderKind, type CellReminder } from '@/core/model/reminders'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -55,7 +56,13 @@ export function DateEditor({
   // with an end date, clicks alternate between start and end
   const [picking, setPicking] = useState<'start' | 'end'>('start')
   const locale = appLocale()
-  const write = (next: DateValue | null) => !readOnly && setCell(docs, rowId, field.id, next)
+  // a reminder moves with its date (M10-00)
+  const write = (next: DateValue | null) => {
+    if (readOnly) return
+    const kind = v ? cellReminderKind(v) : null
+    if (next && kind && next.start !== v!.start) next = { ...next, reminder: cellReminderAt(next.start, kind) }
+    setCell(docs, rowId, field.id, next)
+  }
   const hasEnd = v?.end !== undefined
 
   const pick = (day: number) => {
@@ -209,6 +216,26 @@ export function DateEditor({
               )
             }}
           />
+          <label className="db-date-select">
+            {dt('db.date.reminder')}
+            <select
+              aria-label={dt('db.date.reminder')}
+              value={(v && cellReminderKind(v)) ?? 'none'}
+              disabled={!v}
+              onChange={(e) => {
+                if (!v) return
+                const k = e.target.value as 'none' | CellReminder
+                const rest = { ...v }
+                delete rest.reminder
+                write(k === 'none' ? rest : { ...v, reminder: cellReminderAt(v.start, k) })
+              }}
+            >
+              <option value="none">{dt('db.date.reminderNone')}</option>
+              {v?.includeTime && <option value="atTime">{dt('db.date.reminderAtTime')}</option>}
+              <option value="day9">{dt('db.date.reminderDay9')}</option>
+              <option value="dayBefore9">{dt('db.date.reminderDayBefore9')}</option>
+            </select>
+          </label>
           <label className="db-date-select">
             {dt('db.date.format')}
             <select

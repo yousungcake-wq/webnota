@@ -135,6 +135,8 @@ async function boot() {
   })
   startAutoSync()
   // invite links (M9-12): back to the link after connecting GitHub; requests waiting for an owner
+  // reminders this device knows of (M10-00): indexed in the background
+  void import('@/core/docs/reminderIndex').then((m) => m.startReminderIndex())
   // spaces shared with me appear by themselves once connected (feedback 3-1b)
   const watchShared = () => {
     const a = syncStore.get().account

@@ -25,6 +25,7 @@ import { v24Relation } from './024-relation'
 import { v25Rollup } from './025-rollup'
 import { v26SharedSpaces } from './026-shared-spaces'
 import { v27PersonMention } from './027-person-mention'
+import { v28Reminders } from './028-reminders'
 
 /**
  * Migration registry: exactly one entry per version from 2 up to SCHEMA_VERSION,
@@ -67,4 +68,5 @@ export const MIGRATIONS: Migration[] = [
   v25Rollup, // M6-04: rollup field type (version stamp only)
   v26SharedSpaces, // M9-00: shared spaces — spaces[id].repo + space documents (version stamp only)
   v27PersonMention, // M9-16: mention kind=person + login attribute (version stamp only)
+  v28Reminders, // M10-00: date cell reminder (version stamp only)
 ]

@@ -100,6 +100,9 @@ MARKS_AT_VERSION[26] = MARKS_AT_VERSION[25]
 // v27 (M9-16): person mentions — a `login` attribute on `mention`, no new type.
 NODES_AT_VERSION[27] = NODES_AT_VERSION[26]
 MARKS_AT_VERSION[27] = MARKS_AT_VERSION[26]
+// v28 (M10-00): reminders on database date cells — no editor change.
+NODES_AT_VERSION[28] = NODES_AT_VERSION[27]
+MARKS_AT_VERSION[28] = MARKS_AT_VERSION[27]
 
 describe('editor schema vs schemaVersion', () => {
   const schema = docSchema()

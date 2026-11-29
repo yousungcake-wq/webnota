@@ -1397,3 +1397,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* reminder on a date mention (M10-00) */
+.mention-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.mention-reminder span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mention-reminder select,
+.mention-date-picker input[type='time'] {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.wn-editor .mention-date [data-reminder-bell] {
+  margin-left: 2px;
+  color: var(--accent);
+}
