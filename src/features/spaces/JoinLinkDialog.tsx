@@ -8,7 +8,7 @@ import { useSync } from '@/core/store/sync'
 import { Button, Dialog, toast } from '@/ui'
 import { addOpenedSpace, addPendingJoin, checkPendingJoins, joinErrorMessage } from './addSpace'
 import { loadShareMessages, sh } from './i18n'
-import { JOIN_AFTER_CONNECT_KEY as JOIN_AFTER_CONNECT } from './joinKeys'
+import { JOIN_AFTER_CONNECT_KEY as JOIN_AFTER_CONNECT } from '@/features/joining'
 
 const KNOWN = ['link_not_found', 'link_expired', 'not_configured', 'app_not_installed'] as const
 

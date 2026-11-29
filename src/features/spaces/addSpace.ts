@@ -9,7 +9,7 @@ import type { SharedSpaceOffer } from '@/core/sync/session'
 import { toast } from '@/ui'
 import { loadShareMessages, sh } from './i18n'
 import { setSpaceReadOnly } from './readOnly'
-import { PENDING_JOINS_SUFFIX } from './joinKeys'
+import { PENDING_JOINS_SUFFIX } from '@/features/joining'
 import { joinRequestsStore } from './requestsStore'
 
 /**

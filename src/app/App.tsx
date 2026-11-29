@@ -7,7 +7,7 @@ import { ensureHomeBelow, goBack, href, navigate, previousIs, useRoute, type Rou
 import { loadHome } from '@/features/home'
 import { loadPageView, PageOverlays } from '@/features/page'
 import { loadSearchView, PaletteHost } from '@/features/search'
-import { loadJoinLinkDialog } from '@/features/spaces'
+import { loadJoinLinkDialog } from '@/features/joining'
 import { loadNotificationsView, useUnreadCount } from '@/features/notifications'
 import { hasStarted, loadMovedBanner, loadStartView, markStarted, onOldAddress } from '@/features/start'
 import { useSync } from '@/core/store/sync'
