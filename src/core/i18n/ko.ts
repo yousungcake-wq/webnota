@@ -6,6 +6,7 @@ export const ko = {
   // common
   'common.untitled': '제목 없음',
   'common.home': '홈',
+  'common.notifications': '알림',
   'common.favorites': '즐겨찾기',
   'common.search': '검색',
   'common.settings': '설정',

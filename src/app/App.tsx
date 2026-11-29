@@ -1,4 +1,4 @@
-import { Home, Search, Settings, Star } from 'lucide-react'
+import { Bell, Home, Search, Settings, Star } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useViews } from '@/core/store/views'
 import { pushRecent } from '@/core/store/prefs'
@@ -8,6 +8,7 @@ import { loadHome } from '@/features/home'
 import { loadPageView, PageOverlays } from '@/features/page'
 import { loadSearchView, PaletteHost } from '@/features/search'
 import { loadJoinLinkDialog } from '@/features/spaces'
+import { loadNotificationsView, useUnreadCount } from '@/features/notifications'
 import { hasStarted, loadMovedBanner, loadStartView, markStarted, onOldAddress } from '@/features/start'
 import { useSync } from '@/core/store/sync'
 import { syncStore } from '@/core/sync/controller'
@@ -25,6 +26,7 @@ const pageViewChunk = loadPageView()
 const PageView = lazy(() => pageViewChunk.then((m) => ({ default: m.PageView })))
 const HomeView = lazy(() => loadHome().then((m) => ({ default: m.HomeView })))
 const FavoritesView = lazy(() => import('@/features/favorites').then((m) => ({ default: m.FavoritesView })))
+const NotificationsView = lazy(loadNotificationsView)
 const TrashView = lazy(() => import('@/features/trash').then((m) => ({ default: m.TrashView })))
 const SearchView = lazy(() => loadSearchView().then((m) => ({ default: m.SearchView })))
 const SettingsView = lazy(() => import('@/features/settings').then((m) => ({ default: m.SettingsView })))
@@ -186,6 +188,12 @@ function MainContent({
           <TrashView />
         </Lazy>
       )
+    case 'notifications':
+      return (
+        <Lazy>
+          <NotificationsView />
+        </Lazy>
+      )
     case 'settings':
       return (
         <Lazy>
@@ -199,6 +207,7 @@ function MainContent({
 
 /** Phone layout modelled on AppFlowy mobile: tab screens + full-screen page editor. */
 function PhoneShell({ route }: { route: Route }) {
+  const unreadCount = useUnreadCount()
   if (route.name === 'page') {
     return (
       <div className="phone">
@@ -215,6 +224,7 @@ function PhoneShell({ route }: { route: Route }) {
     { route: { name: 'home' } as Route, label: t('common.home'), icon: Home },
     { route: { name: 'favorites' } as Route, label: t('common.favorites'), icon: Star },
     { route: { name: 'search' } as Route, label: t('common.search'), icon: Search },
+    { route: { name: 'notifications' } as Route, label: t('common.notifications'), icon: Bell },
     { route: { name: 'settings' } as Route, label: t('common.settings'), icon: Settings },
   ]
   return (
@@ -237,6 +247,10 @@ function PhoneShell({ route }: { route: Route }) {
           ) : route.name === 'trash' ? (
             <Lazy>
               <TrashView />
+            </Lazy>
+          ) : route.name === 'notifications' ? (
+            <Lazy>
+              <NotificationsView />
             </Lazy>
           ) : (
             <Lazy>
@@ -261,7 +275,14 @@ function PhoneShell({ route }: { route: Route }) {
                 switchTab(route, t.route)
               }}
             >
-              <Icon size={22} />
+              <span className="tab-icon">
+                <Icon size={22} />
+                {t.route.name === 'notifications' && unreadCount > 0 && (
+                  <span className="tab-badge" data-notif-badge>
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </span>
               <span>{t.label}</span>
             </a>
           )

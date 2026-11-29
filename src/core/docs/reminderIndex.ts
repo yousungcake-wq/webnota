@@ -1,5 +1,5 @@
 import type * as Y from 'yjs'
-import { createStore } from '../store/createStore'
+import { remindersStore } from '../store/reminders'
 import { databaseIdOf } from '../model/views'
 import { remindersInPage, remindersInRows, type Reminder } from '../model/reminders'
 import { onAnyDocUpdate, openDoc, pageDocName, retainDoc } from './registry'
@@ -17,7 +17,7 @@ const KEY = () => wsKey('reminders')
 const SCANNED = () => wsKey('reminders-scanned')
 const byDoc = new Map<string, Reminder[]>()
 
-export const remindersStore = createStore<Reminder[]>([])
+export { remindersStore }
 
 function publish() {
   const all = [...byDoc.values()].flat().sort((a, b) => a.at - b.at)

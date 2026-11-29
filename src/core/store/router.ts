@@ -11,6 +11,8 @@ export type Route =
   | { name: 'favorites' }
   | { name: 'trash' }
   | { name: 'settings' }
+  /** The inbox (M10-01) */
+  | { name: 'notifications' }
   /** An invite link to a shared space (M9-12): #/join/<owner>/<repo>/<id>.<secret> */
   | { name: 'join'; repo: string; link: string }
   /** The start screen (M9.2-04); `#/start/offline` goes straight in without an account. */
@@ -47,6 +49,7 @@ function parse(hash: string): Route {
     case 'favorites':
     case 'trash':
     case 'settings':
+    case 'notifications':
       return { name: parts[0] }
     default:
       return { name: 'home' }

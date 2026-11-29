@@ -3,6 +3,7 @@ import type { MessageKey } from './ko'
 export const en: Record<MessageKey, string> = {
   'common.untitled': 'Untitled',
   'common.home': 'Home',
+  'common.notifications': 'Notifications',
   'common.favorites': 'Favorites',
   'common.search': 'Search',
   'common.settings': 'Settings',

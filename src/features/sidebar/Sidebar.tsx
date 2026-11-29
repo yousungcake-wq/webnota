@@ -1,5 +1,6 @@
+import { useUnreadCount } from '@/features/notifications'
 import { useEffect } from 'react'
-import { PanelLeftClose, Search, Settings, Star, Trash2 } from 'lucide-react'
+import { PanelLeftClose, Search, Settings, Star, Trash2, Bell } from 'lucide-react'
 import { href, type Route } from '@/core/store/router'
 import { openPalette } from '@/features/search'
 import { SyncBadge } from '@/features/sync'
@@ -25,6 +26,7 @@ export function Sidebar({ route, onClose }: { route: Route; onClose: () => void 
     idle(() => void preloadDrag())
   }, [])
   const currentId = route.name === 'page' ? route.id : undefined
+  const unreadCount = useUnreadCount()
 
   return (
     <aside className="sidebar" aria-label={t('sidebar.label')}>
@@ -41,6 +43,19 @@ export function Sidebar({ route, onClose }: { route: Route; onClose: () => void 
           <Search size={16} /> {t('common.search')}
           <kbd className="side-kbd">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
+        {/* M10-01: the inbox, with what is due and unread */}
+        <a
+          className={`side-link${route.name === 'notifications' ? ' is-current' : ''}`}
+          href={href({ name: 'notifications' })}
+          data-side-notifications
+        >
+          <Bell size={16} /> {t('common.notifications')}
+          {unreadCount > 0 && (
+            <span className="side-count" data-notif-badge>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </a>
       </nav>
 
       <div className="sidebar-scroll">

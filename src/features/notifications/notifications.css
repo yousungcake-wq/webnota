@@ -1,0 +1,81 @@
+/* the inbox (M10-01) — lazy */
+.notifications {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notif-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.notif-section {
+  margin: 20px 0 6px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.notif-item:hover {
+  background: var(--bg-hover);
+}
+.notif-item svg {
+  flex: none;
+  margin-top: 3px;
+}
+.notif-item.is-unread {
+  color: var(--text);
+}
+.notif-item.is-unread .notif-text {
+  font-weight: 600;
+}
+.notif-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.notif-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notif-meta {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+.notif-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}

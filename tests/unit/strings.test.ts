@@ -20,6 +20,7 @@ const ALLOW = new Set([
   'features/publish/i18n/ko.ts', // lazy publishing dictionary (M9-14)
   'features/history/i18n/ko.ts', // lazy history dictionary (M9-15)
   'features/start/i18n/ko.ts', // lazy start screen dictionary (M9.2-04)
+  'features/notifications/i18n/ko.ts', // lazy notifications dictionary (M10)
 ])
 
 function files(dir: string): string[] {
