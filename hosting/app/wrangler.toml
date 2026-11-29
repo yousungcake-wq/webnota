@@ -1,0 +1,9 @@
+# The notes app n.tarte.eat (M9.2-06): the Vite build with base "/" (dist-cf), static only.
+# Deployed by CI (job "cloudflare"). Domain attached once in the dashboard (tarte-app →
+# Settings → Domains & Routes → Add → Custom domain → n.tarte.eat).
+name = "tarte-app"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "../../dist-cf"
+not_found_handling = "single-page-application"

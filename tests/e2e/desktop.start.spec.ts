@@ -64,3 +64,19 @@ test('no "GitHub" or "WebNota" on the screens people see (M9.2-01)', async ({ pa
   await expect(page.locator('[data-share-panel]')).toBeVisible()
   expect(await visible()).not.toMatch(/GitHub|WebNota/)
 })
+
+test('the old address tells people the app moved, and how to bring notes along (M9.2-06)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('webnota:test-legacy', '1')
+    localStorage.setItem('webnota:started', 'existing')
+  })
+  await page.goto('/')
+  const moved = page.locator('[data-moved]')
+  await expect(moved).toContainText('n.tarte.eat')
+  await expect(moved).toContainText('모두 내보내기')
+  await expect(moved.getByRole('link', { name: /새 주소로 가기/ })).toHaveAttribute('href', 'https://n.tarte.eat/')
+  // the layout is not pushed down
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800)
+  await moved.getByRole('button', { name: '닫기' }).click()
+  await expect(moved).toHaveCount(0)
+})

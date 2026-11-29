@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tarte.eat — warm notes, right in your browser</title>
+    <meta name="description" content="A notes app with nothing to install. Works offline, on every device. Your notes stay in your own account — tarte.eat servers keep nothing." />
+    <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="tarte.eat — warm notes, right in your browser" />
+    <meta property="og:description" content="A notes app with nothing to install. Works offline, on every device. Your notes stay in your own account — tarte.eat servers keep nothing." />
+    <meta property="og:image" content="https://tarte.eat/assets/og.png" />
+    <meta property="og:url" content="https://tarte.eat/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="alternate" hreflang="ko" href="https://tarte.eat/" />
+    <link rel="alternate" hreflang="en" href="https://tarte.eat/en.html" />
+    <style>
+      :root {
+        --paper: #faf9f5;
+        --paper-2: #f3f0e8;
+        --card: #fffdf8;
+        --ink: #2b2722;
+        --ink-2: #6b6458;
+        --line: #e8e2d5;
+        --accent: #b4532a;
+        --accent-hover: #9c4522;
+        --orange: #ff8801;
+        --on-accent: #ffffff;
+        --shadow: 0 24px 60px rgba(60, 40, 20, 0.14), 0 2px 8px rgba(60, 40, 20, 0.08);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #1c1a17;
+          --paper-2: #24211d;
+          --card: #2a2622;
+          --ink: #f1ece4;
+          --ink-2: #b5ac9e;
+          --line: #3a352f;
+          --accent: #e0814f;
+          --accent-hover: #ea9466;
+          --on-accent: #1c1a17;
+          --shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          17px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'Apple SD Gothic Neo',
+          'Noto Sans KR',
+          'Malgun Gothic',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        word-break: keep-all;
+        overflow-x: clip;
+      }
+      a {
+        color: inherit;
+      }
+      .wrap {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: color-mix(in srgb, var(--paper) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        height: 64px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-right: auto;
+        font-weight: 700;
+        font-size: 1.125rem;
+        text-decoration: none;
+        letter-spacing: -0.01em;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+      }
+      .nav-link {
+        color: var(--ink-2);
+        font-size: 0.9375rem;
+        text-decoration: none;
+      }
+      .nav-link:hover {
+        color: var(--ink);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 22px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+          background 0.15s,
+          transform 0.15s;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn.small {
+        min-height: 40px;
+        padding: 0 16px;
+        font-size: 0.9375rem;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        gap: 48px;
+        padding: 72px 0 56px;
+        overflow-x: clip; /* the orange blob may reach past a narrow screen */
+      }
+      .hero h1 {
+        margin: 0 0 18px;
+        font-size: clamp(2.4rem, 5.4vw, 4rem);
+        line-height: 1.12;
+        letter-spacing: -0.035em;
+      }
+      .hero p {
+        margin: 0 0 28px;
+        max-width: 30em;
+        color: var(--ink-2);
+        font-size: 1.125rem;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .note {
+        margin-top: 14px;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+      }
+      .stage {
+        position: relative;
+        min-height: 420px;
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 8% -6% 4% 10%;
+        border-radius: 48% 52% 46% 54%;
+        background: radial-gradient(circle at 30% 30%, #ffb35c 0%, var(--orange) 55%, #f07a00 100%);
+        opacity: 0.9;
+      }
+      .shot {
+        position: absolute;
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--line);
+        background: var(--card);
+        overflow: hidden;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .shot.desktop {
+        top: 6%;
+        left: 0;
+        width: 92%;
+      }
+      .shot.phone {
+        right: 0;
+        bottom: 0;
+        width: 32%;
+        border-radius: 22px;
+        border-width: 6px;
+        border-color: var(--ink);
+      }
+      .cake {
+        position: absolute;
+        left: -4%;
+        bottom: -2%;
+        width: 26%;
+        height: auto;
+        filter: drop-shadow(0 10px 18px rgba(60, 40, 20, 0.25));
+      }
+      section {
+        padding: 72px 0;
+      }
+      h2 {
+        margin: 0 0 32px;
+        font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .card {
+        padding: 24px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--card);
+      }
+      .card .ico {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin-bottom: 14px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--orange) 16%, transparent);
+        font-size: 1.375rem;
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1.125rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 0.9375rem;
+      }
+      .privacy {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        align-items: center;
+        padding: 40px;
+        border-radius: 28px;
+        background: var(--paper-2);
+      }
+      .privacy p {
+        margin: 0;
+        color: var(--ink-2);
+      }
+      .checks {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .checks li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: var(--card);
+        font-weight: 600;
+      }
+      .checks li::before {
+        content: '✓';
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 0.875rem;
+      }
+      .cta {
+        text-align: center;
+      }
+      .cta img {
+        width: 96px;
+        height: 96px;
+      }
+      .cta .actions {
+        justify-content: center;
+      }
+      footer {
+        padding: 32px 0 48px;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      @media (max-width: 860px) {
+        .hero,
+        .privacy {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          padding: 40px 16px 56px;
+          gap: 32px;
+        }
+        .stage {
+          min-height: 0;
+          aspect-ratio: 1.15;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .nav-link {
+          display: none;
+        }
+        .privacy {
+          padding: 28px 20px;
+        }
+      }
+      @media (max-width: 560px) {
+        .wrap {
+          padding: 0 16px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .actions .btn {
+          flex: 1 1 100%;
+        }
+        section {
+          padding: 52px 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .btn {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"><img src="/assets/logo-128.png" alt="" width="34" height="34" />tarte.eat</a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#privacy">Privacy</a>
+        <a class="nav-link" href="./" hreflang="한국어">한국어</a>
+        <a class="btn primary small" href="https://n.tarte.eat/#/start" data-start>Get started</a>
+      </div>
+    </header>
+    <main>
+      <div class="wrap hero">
+        <div>
+          <h1>Warm notes<br>for your thoughts</h1>
+          <p>Use it right in your browser, nothing to install. Offline too, and on your phone and computer alike.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>Get started</a>
+            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>Use offline</a>
+          </div>
+          <div class="note">Free · sign up right from Get started</div>
+        </div>
+        <div class="stage" aria-hidden="true">
+          <div class="shot desktop">
+            <picture>
+              <source srcset="/assets/app-desktop.webp" type="image/webp" />
+              <img src="/assets/app-desktop.jpg" alt="tarte.eat notes screen" width="1600" height="1000" fetchpriority="high" />
+            </picture>
+          </div>
+          <div class="shot phone">
+            <picture>
+              <source srcset="/assets/app-phone.webp" type="image/webp" />
+              <img src="/assets/app-phone.jpg" alt="" width="600" height="1021" loading="lazy" />
+            </picture>
+          </div>
+          <img class="cake" src="/assets/logo.png" alt="" width="512" height="512" />
+        </div>
+      </div>
+
+      <section id="features">
+        <div class="wrap">
+          <h2>Everything notes need</h2>
+          <div class="grid">
+            <article class="card">
+              <div class="ico">🧱</div>
+              <h3>Free-form blocks</h3>
+              <p>One '/' for headings, to-dos, tables, math, images and code. Drag to move, split into columns.</p>
+            </article>
+            <article class="card">
+              <div class="ico">🗂️</div>
+              <h3>Table · board · calendar</h3>
+              <p>The same data as a table, a kanban board or a calendar, with relations and rollups.</p>
+            </article>
+            <article class="card">
+              <div class="ico">🤝</div>
+              <h3>Spaces to share</h3>
+              <p>Invite to a shared space with one link and see each other's edits within seconds.</p>
+            </article>
+            <article class="card">
+              <div class="ico">📱</div>
+              <h3>Offline · phone app</h3>
+              <p>Keeps working without a connection. Add it to your home screen to open it like an app.</p>
+            </article>
+            <article class="card">
+              <div class="ico">🌐</div>
+              <h3>Publish to the web</h3>
+              <p>Turn a page into a public address anyone can read, sub-pages and images included.</p>
+            </article>
+            <article class="card">
+              <div class="ico">🕰️</div>
+              <h3>Version history</h3>
+              <p>See who changed what and when, and go back to an earlier version.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <div class="wrap">
+          <div class="privacy">
+            <div>
+              <h2>Your notes, in your account</h2>
+              <p>Notes are saved on your device first and, once you connect an account, kept in a private place in your own account. tarte.eat servers neither store nor read them.</p>
+            </div>
+            <ul class="checks">
+              <li>No ads</li>
+              <li>Note contents are never stored on our servers</li>
+              <li>Export to Markdown or HTML any time</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta">
+        <div class="wrap">
+          <img src="/assets/logo-128.png" alt="" width="96" height="96" loading="lazy" />
+          <h2>Ready for a slice?</h2>
+          <div class="actions">
+            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>Get started</a>
+            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>Use offline</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>© tarte.eat</span>
+        <a href="./">한국어</a>
+      </div>
+    </footer>
+  </body>
+</html>

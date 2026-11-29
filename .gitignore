@@ -6,3 +6,4 @@ worker/.dev.vars
 test-results
 tsconfig.tsbuildinfo
 dist-e2e
+dist-cf

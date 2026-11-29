@@ -74,3 +74,48 @@
   color: var(--text-2);
   font-size: 0.875rem;
 }
+
+/* the old address: "we moved" (M9.2-06) — a floating card, the layout stays as it is */
+.moved-banner {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + var(--safe-b));
+  left: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.moved-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.moved-text span {
+  color: var(--text-2);
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .moved-banner {
+    bottom: calc(76px + var(--safe-b)); /* above the tab bar */
+    flex-wrap: wrap;
+  }
+  .moved-text {
+    flex-basis: calc(100% - 56px);
+  }
+  .moved-banner .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+}

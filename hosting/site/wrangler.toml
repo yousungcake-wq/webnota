@@ -1,0 +1,10 @@
+# Landing page tarte.eat (M9.2-06): static files only, no script.
+# Deployed by CI (.github/workflows/ci.yml, job "cloudflare"). Its domain (tarte.eat) is
+# attached once in the Cloudflare dashboard: Workers & Pages → tarte-site → Settings →
+# Domains & Routes → Add → Custom domain.
+name = "tarte-site"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "../../site/public"
+not_found_handling = "404-page"

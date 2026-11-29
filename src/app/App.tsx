@@ -8,7 +8,7 @@ import { loadHome } from '@/features/home'
 import { loadPageView, PageOverlays } from '@/features/page'
 import { loadSearchView, PaletteHost } from '@/features/search'
 import { loadJoinLinkDialog } from '@/features/spaces'
-import { hasStarted, loadStartView, markStarted } from '@/features/start'
+import { hasStarted, loadMovedBanner, loadStartView, markStarted, onOldAddress } from '@/features/start'
 import { useSync } from '@/core/store/sync'
 import { syncStore } from '@/core/sync/controller'
 import { getLayout, useLayout } from '@/platform/layout'
@@ -82,6 +82,7 @@ function AppShell({ route }: { route: Route }) {
   if (phone)
     return (
       <>
+        <Moved />
         <PhoneShell route={route} />
         <PageOverlays />
         <JoinOverlay route={route} />
@@ -90,6 +91,7 @@ function AppShell({ route }: { route: Route }) {
 
   return (
     <>
+      <Moved />
       <DesktopFrame route={route} tablet={layout === 'tablet'} />
       <PageOverlays />
       <JoinOverlay route={route} />
@@ -101,6 +103,17 @@ function AppShell({ route }: { route: Route }) {
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const JoinLinkDialog = lazy(loadJoinLinkDialog)
 const StartView = lazy(loadStartView)
+const MovedBanner = lazy(loadMovedBanner)
+const OLD_ADDRESS = onOldAddress()
+
+/** The old address's moving notice (M9.2-06). */
+function Moved() {
+  return OLD_ADDRESS ? (
+    <Suspense fallback={null}>
+      <MovedBanner />
+    </Suspense>
+  ) : null
+}
 
 /** An invite link (M9-12) opens over the current screen. */
 function JoinOverlay({ route }: { route: Route }) {

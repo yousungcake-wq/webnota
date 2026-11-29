@@ -38,7 +38,18 @@ const featureInternals = {
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'worker/node_modules', 'test-results', 'coverage', 'dev-dist'] },
+  {
+    ignores: [
+      'dist',
+      'dist-cf',
+      'worker/.wrangler',
+      'node_modules',
+      'worker/node_modules',
+      'test-results',
+      'coverage',
+      'dev-dist',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -79,7 +90,7 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': restrict([featureInternals, featureSiblings, noRelativeEscape]) },
   },
   {
-    files: ['**/*.test.ts', 'tests/**', 'scripts/**', '*.config.{js,ts}'],
+    files: ['**/*.test.ts', 'tests/**', 'scripts/**', 'site/*.mjs', '*.config.{js,ts}'],
     // tests run code in the page (page.evaluate), so browser globals are valid there too
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-console': 'off', 'max-lines': 'off' },

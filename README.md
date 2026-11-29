@@ -98,6 +98,16 @@ Worker 허용 출처(`ALLOWED_ORIGINS`)는 `https://<아이디>.github.io`와 `h
 
 이제 공유 스페이스의 멤버 화면에 "초대 링크"가 나옵니다. 키를 넣기 전에는 "Worker에 GitHub App 키를 설정해야 합니다"로 안내하고 아이디 초대만 됩니다. 링크·참여 요청은 각 공유 스페이스 저장소의 `.webnota/invites.json`·`.webnota/requests.json`에 저장됩니다(별도 데이터베이스 없음). Worker는 링크 확인과 협업자 추가만 하고 문서 내용은 읽지 않습니다.
 
+### 4. tarte.eat 주소 연결 (M9.2)
+
+CI의 `cloudflare` 작업이 랜딩(`tarte-site`)과 앱(`tarte-app`)을 Cloudflare에 자동 배포합니다(2번의 Cloudflare 토큰 사용). 처음 한 번 주소만 연결합니다.
+
+1. dash.cloudflare.com → **Workers & Pages** → **tarte-site** → **Settings** → **Domains & Routes** → **+ Add** → **Custom domain** → `tarte.eat` → **Add domain**
+2. 같은 화면에서 **tarte-app** → Settings → Domains & Routes → + Add → Custom domain → `n.tarte.eat` → Add domain
+   (DNS 레코드와 HTTPS 인증서는 Cloudflare가 자동으로 만듭니다. 몇 분 걸릴 수 있음)
+3. GitHub App 설정(3번에서 만든 앱 → Edit): **Callback URL**에 `https://n.tarte.eat/` **추가**(기존 주소는 그대로 두기, "Add Callback URL"), **Homepage URL** = `https://tarte.eat` → Save changes
+4. 예전 주소(`<아이디>.github.io/<저장소>/`)는 계속 열리며 "새 주소로 이사했어요" 안내가 뜹니다. 노트는 주소마다 브라우저에 따로 저장되므로, 이 기기에만 있는 노트는 예전 주소에서 설정 → 가져오기·내보내기 → 모두 내보내기 후 새 주소에서 가져옵니다. 계정을 연결해 쓰던 노트는 새 주소에서 로그인만 하면 됩니다.
+
 ## 알려진 제한 (PoC)
 
 - OAuth App은 `repo` 권한이 필요합니다. 3번의 GitHub App으로 바꾸면 저장소를 골라서 허용합니다.

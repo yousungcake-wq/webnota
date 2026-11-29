@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "perf": "node tests/perf/baseline.mjs",
     "perf:db": "node tests/perf/database.mjs",
-    "perf:import": "node tests/perf/import.mjs"
+    "perf:import": "node tests/perf/import.mjs",
+    "site": "node site/build.mjs"
   },
   "dependencies": {
     "@tiptap/core": "^3.35.0",
