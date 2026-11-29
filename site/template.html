@@ -22,7 +22,7 @@
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
     <style>
-      /* Sticker style, after the logo: chocolate outlines, offset shadows, springy motion. */
+      /* Sticker style, after the logo: chocolate outlines, offset shadows, springy motion (DECISIONS 027). */
       :root {
         --bg: #fdf3df;
         --bg-2: #f8e6c4;
@@ -36,7 +36,7 @@
         --leaf: #8cbf3f;
         --sky: #a9d8ee;
         --cream: #fff4dc;
-        --on-strong: #fffaf0;
+        --dark-on: #2a1609;
         --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
         --bounce: cubic-bezier(0.3, 1.9, 0.5, 1);
         --stick: 4px 4px 0 var(--line);
@@ -52,7 +52,6 @@
           --ink-2: #cfb79c;
           --line: #f3dfbd;
           --cream: #3a2817;
-          --on-strong: #1d130c;
           color-scheme: dark;
         }
       }
@@ -80,19 +79,23 @@
         color: inherit;
       }
       main {
-        overflow-x: clip; /* the tilted bands and the blob reach past the edges */
+        overflow-x: clip; /* tilted bands reach past the edges */
       }
       .wrap {
-        width: min(1160px, 100%);
+        width: min(1180px, 100%);
         margin: 0 auto;
         padding: 0 24px;
+      }
+      em {
+        font-style: normal;
+        color: var(--berry);
       }
 
       /* ---- header ---- */
       header {
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 30;
         background: color-mix(in srgb, var(--bg) 86%, transparent);
         backdrop-filter: blur(12px);
         transition: box-shadow 0.2s;
@@ -134,7 +137,7 @@
         color: var(--ink);
       }
 
-      /* ---- buttons: squishy ---- */
+      /* ---- squishy buttons ---- */
       .btn {
         display: inline-flex;
         align-items: center;
@@ -152,9 +155,11 @@
         font-size: 1.05rem;
         text-decoration: none;
         cursor: pointer;
+        user-select: none;
         transition:
           transform 0.35s var(--bounce),
-          box-shadow 0.35s var(--bounce);
+          box-shadow 0.35s var(--bounce),
+          background 0.2s;
       }
       .btn:hover {
         transform: translate(-2px, -3px) rotate(-1.5deg);
@@ -167,17 +172,18 @@
       }
       .btn.primary {
         background: var(--orange);
-        color: #2a1609;
+        color: var(--dark-on);
       }
       .btn.small {
-        min-height: 42px;
+        min-height: 44px;
         padding: 0 18px;
         font-size: 0.95rem;
         box-shadow: 3px 3px 0 var(--line);
       }
       .btn:focus-visible,
       .nav-link:focus-visible,
-      .brand:focus-visible {
+      .brand:focus-visible,
+      input:focus-visible {
         outline: 3px solid var(--berry);
         outline-offset: 3px;
       }
@@ -189,35 +195,94 @@
         transition:
           opacity 0.5s ease,
           transform 0.9s var(--spring);
-        transition-delay: calc(var(--i, 0) * 70ms);
+        transition-delay: calc(var(--i, 0) * 80ms);
       }
       [data-reveal].in {
         opacity: 1;
-        transform: none;
         transform: rotate(var(--rest, 0deg));
       }
 
-      /* ---- hero ---- */
+      h2 {
+        margin: 0 0 18px;
+        font-size: clamp(2.2rem, 5.4vw, 4rem);
+        font-weight: 900;
+        line-height: 1.06;
+        letter-spacing: -0.05em;
+      }
+      .kicker {
+        display: inline-block;
+        margin-bottom: 14px;
+        padding: 4px 12px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--leaf);
+        color: #1d2a0b;
+        font-weight: 800;
+        font-size: 0.9rem;
+        transform: rotate(-2deg);
+      }
+      .lead {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 1.12rem;
+      }
+      section {
+        padding: 96px 0;
+      }
+
+      /* ======== hero: a playground of blocks ======== */
+      .hero-zone {
+        position: relative;
+        min-height: min(860px, calc(100svh - 68px));
+        padding: 40px 0 150px;
+        overflow: hidden;
+        border-bottom: 2.5px solid var(--line);
+        background:
+          radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line) 16%, transparent) 1.2px, transparent 0) 0
+            0 / 26px 26px,
+          var(--bg);
+      }
+      #blocks {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        touch-action: pan-y;
+        cursor: crosshair;
+      }
       .hero {
         position: relative;
-        display: grid;
-        grid-template-columns: 1fr 1.05fr;
-        align-items: center;
-        gap: 40px;
-        padding: 56px 0 64px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .hero-card {
+        width: min(620px, 100%);
+        padding: 34px 36px 30px;
+        border: 3px solid var(--line);
+        border-radius: 30px;
+        background: var(--card);
+        box-shadow: var(--stick-lg);
+        pointer-events: auto;
+        animation: card-in 1s var(--bounce) both;
+      }
+      @keyframes card-in {
+        from {
+          opacity: 0;
+          transform: translateY(40px) scale(0.9) rotate(-3deg);
+        }
       }
       .eyebrow {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        margin-bottom: 18px;
-        padding: 6px 14px 6px 8px;
+        margin-bottom: 16px;
+        padding: 5px 14px 5px 7px;
         border: 2px solid var(--line);
         border-radius: 999px;
-        background: var(--card);
-        box-shadow: 3px 3px 0 var(--line);
+        background: var(--bg);
         font-weight: 750;
-        font-size: 0.95rem;
+        font-size: 0.92rem;
         transform: rotate(-2deg);
       }
       .eyebrow img {
@@ -225,360 +290,176 @@
         height: 26px;
       }
       h1 {
-        margin: 0 0 22px;
-        font-size: clamp(2.7rem, 6.6vw, 5.4rem);
+        margin: 0 0 18px;
+        font-size: clamp(2.7rem, 6.4vw, 5.1rem);
         font-weight: 900;
         line-height: 1.04;
-        letter-spacing: -0.05em;
+        letter-spacing: -0.055em;
       }
       h1 em {
         position: relative;
         display: inline-block;
-        font-style: normal;
-        color: var(--berry);
       }
       h1 em::after {
         content: '';
         position: absolute;
         left: -2%;
         right: -2%;
-        bottom: 0.04em;
-        height: 0.2em;
+        bottom: 0.05em;
+        height: 0.18em;
         z-index: -1;
         border-radius: 99px;
         background: var(--crust);
         transform-origin: left;
-        animation: swipe 0.9s 0.5s var(--spring) both;
+        animation: swipe 0.9s 0.6s var(--spring) both;
       }
       @keyframes swipe {
         from {
           transform: scaleX(0);
         }
       }
-      .lead {
-        margin: 0 0 30px;
-        max-width: 30em;
-        color: var(--ink-2);
-        font-size: 1.15rem;
+      .hero-card .lead {
+        margin-bottom: 22px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 0 0 24px;
+        padding: 0;
+        list-style: none;
+      }
+      .stats li {
+        padding: 10px 10px 8px;
+        border: 2.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--orange);
+        color: var(--dark-on);
+        text-align: center;
+        animation: chip-in 0.8s var(--bounce) both;
+      }
+      .stats li:nth-child(2) {
+        background: var(--sky);
+        animation-delay: 0.1s;
+      }
+      .stats li:nth-child(3) {
+        background: var(--leaf);
+        color: #1d2a0b;
+        animation-delay: 0.2s;
+      }
+      .stats li:nth-child(4) {
+        background: var(--crust);
+        animation-delay: 0.3s;
+      }
+      @keyframes chip-in {
+        from {
+          opacity: 0;
+          transform: scale(0.4) rotate(-12deg);
+        }
+      }
+      .stats b {
+        display: block;
+        font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+        font-weight: 900;
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+      }
+      .stats span {
+        font-size: 0.82rem;
+        font-weight: 750;
       }
       .actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 14px;
+        gap: 12px;
       }
       .note {
-        margin-top: 18px;
+        margin-top: 14px;
         color: var(--ink-2);
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         font-weight: 600;
       }
-      .hero-copy > * {
-        animation: rise 0.9s var(--spring) both;
-      }
-      .hero-copy > :nth-child(2) {
-        animation-delay: 0.08s;
-      }
-      .hero-copy > :nth-child(3) {
-        animation-delay: 0.16s;
-      }
-      .hero-copy > :nth-child(4) {
-        animation-delay: 0.24s;
-      }
-      .hero-copy > :nth-child(5) {
-        animation-delay: 0.3s;
-      }
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(36px) scale(0.96);
-        }
-      }
-
-      /* hero stage: a hand-made app window with stickers around it */
-      .stage {
-        position: relative;
-        min-height: 500px;
-        animation: pop 1s 0.15s var(--bounce) both;
-      }
-      @keyframes pop {
-        from {
-          opacity: 0;
-          transform: scale(0.8) rotate(4deg);
-        }
-      }
-      .blob {
+      .play {
         position: absolute;
-        inset: 4% -8% 0 8%;
-        border-radius: 58% 42% 50% 50% / 46% 52% 48% 54%;
-        background: var(--crust);
-        border: 2.5px solid var(--line);
-        animation: wobble 9s ease-in-out infinite;
-      }
-      @keyframes wobble {
-        50% {
-          border-radius: 44% 56% 42% 58% / 56% 44% 56% 44%;
-          transform: rotate(4deg) scale(1.02);
-        }
-      }
-      .win {
-        position: absolute;
-        top: 9%;
-        left: 2%;
-        width: 92%;
-        display: grid;
-        grid-template-columns: 30% 1fr;
-        grid-template-rows: auto 1fr;
-        overflow: hidden;
-        border: 2.5px solid var(--line);
-        border-radius: 18px;
-        background: var(--card);
-        box-shadow: var(--stick-lg);
-        transform: rotate(-2.5deg);
-        font-size: 0.82rem;
-      }
-      .win-top {
-        grid-column: 1 / -1;
-        display: flex;
-        gap: 6px;
-        padding: 10px 12px;
-        border-bottom: 2px solid var(--line);
-        background: var(--bg-2);
-      }
-      .win-top i {
-        width: 11px;
-        height: 11px;
-        border: 2px solid var(--line);
-        border-radius: 50%;
-        background: var(--berry);
-      }
-      .win-top i:nth-child(2) {
-        background: var(--crust);
-      }
-      .win-top i:nth-child(3) {
-        background: var(--leaf);
-      }
-      .win-side {
-        padding: 12px 10px;
-        border-right: 2px solid var(--line);
-        background: var(--cream);
-      }
-      .win-side b {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 10px;
-        font-weight: 850;
-      }
-      .win-side b img {
-        width: 18px;
-        height: 18px;
-      }
-      .win-side span {
-        display: block;
-        margin: 2px 0;
-        padding: 5px 7px;
-        border-radius: 7px;
-        color: var(--ink-2);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .win-side span.on {
-        background: color-mix(in srgb, var(--crust) 40%, transparent);
-        color: var(--ink);
-        font-weight: 700;
-      }
-      .win-page {
-        padding: 18px 20px 22px;
-      }
-      .win-page .emoji {
-        font-size: 1.9rem;
-        line-height: 1;
-      }
-      .win-page h4 {
-        margin: 6px 0 10px;
-        font-size: 1.35rem;
-        font-weight: 850;
-        letter-spacing: -0.03em;
-      }
-      .todo {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0;
-      }
-      .todo::before {
-        content: '';
-        flex: none;
-        width: 15px;
-        height: 15px;
-        border: 2px solid var(--line);
-        border-radius: 5px;
-        background: var(--card);
-      }
-      .todo.done {
-        color: var(--ink-2);
-        text-decoration: line-through;
-      }
-      .todo.done::before {
-        background: var(--leaf);
-        box-shadow: inset 0 0 0 2px var(--card);
-      }
-      .quote {
-        margin-top: 12px;
-        padding: 8px 10px;
-        border-left: 4px solid var(--orange);
-        border-radius: 4px;
-        background: color-mix(in srgb, var(--orange) 12%, transparent);
-      }
-      .sticker {
-        position: absolute;
+        right: 24px;
+        bottom: 26px;
         z-index: 3;
-        display: inline-flex;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
-        padding: 8px 14px;
+        justify-content: flex-end;
+        gap: 12px;
+        max-width: calc(100% - 48px);
+        pointer-events: none;
+      }
+      .play > * {
+        pointer-events: auto;
+      }
+      .counter {
+        padding: 9px 16px;
         border: 2.5px solid var(--line);
-        border-radius: 14px;
+        border-radius: 999px;
         background: var(--card);
         box-shadow: var(--stick);
-        font-weight: 800;
-        font-size: 0.95rem;
-        white-space: nowrap;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-        transition: transform 0.7s var(--bounce);
-        animation: bob 4.5s ease-in-out infinite;
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+        transition: transform 0.25s var(--bounce);
       }
-      .sticker.dragging {
-        cursor: grabbing;
-        transition: none;
-        animation-play-state: paused;
-        box-shadow: 9px 10px 0 var(--line);
+      .counter.bump {
+        transform: scale(1.08) rotate(-2deg);
       }
-      @keyframes bob {
-        50% {
-          translate: 0 -8px;
-        }
-      }
-      .s-slash {
-        top: 0;
-        left: 52%;
-        background: var(--sky);
-        color: #2a1609;
-        rotate: 6deg;
-      }
-      .s-date {
-        top: 46%;
-        right: -4%;
+      .hint {
+        position: absolute;
+        left: 24px;
+        bottom: 30px;
+        z-index: 3;
+        max-width: 34ch;
+        margin: 0;
+        padding: 8px 14px;
+        border: 2px solid var(--line);
+        border-radius: 14px;
         background: var(--card);
-        rotate: -5deg;
-        animation-delay: -1.2s;
-      }
-      .s-date .bell {
-        display: inline-block;
-        animation: ring 2.4s ease-in-out infinite;
-      }
-      @keyframes ring {
-        0%,
-        70%,
-        100% {
-          transform: rotate(0);
-        }
-        75% {
-          transform: rotate(18deg);
-        }
-        85% {
-          transform: rotate(-16deg);
-        }
-        92% {
-          transform: rotate(8deg);
-        }
-      }
-      .s-done {
-        bottom: 8%;
-        left: 30%;
-        background: var(--leaf);
-        color: #1d2a0b;
-        rotate: -4deg;
-        animation-delay: -2.4s;
-      }
-      .s-who {
-        top: 2%;
-        left: 6%;
-        background: var(--berry);
-        color: #fff8ee;
-        rotate: -8deg;
-        animation-delay: -3.2s;
-      }
-      .s-who::before {
-        content: '';
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: #fff8ee;
-        animation: pulse 1.4s infinite;
-      }
-      @keyframes pulse {
-        50% {
-          opacity: 0.25;
-        }
-      }
-      .cake {
-        position: absolute;
-        right: 2%;
-        bottom: -4%;
-        z-index: 4;
-        width: 30%;
-        height: auto;
-        cursor: pointer;
-        filter: drop-shadow(5px 6px 0 color-mix(in srgb, var(--line) 30%, transparent));
-        animation: float 5s ease-in-out infinite;
-      }
-      @keyframes float {
-        50% {
-          translate: 0 -12px;
-          rotate: -6deg;
-        }
-      }
-      .cake.boing,
-      .cta-cake.boing {
-        animation: boing 0.7s var(--bounce);
-      }
-      @keyframes boing {
-        0% {
-          transform: scale(1);
-        }
-        25% {
-          transform: scale(1.25, 0.72);
-        }
-        55% {
-          transform: scale(0.86, 1.2) translateY(-14%);
-        }
-        100% {
-          transform: scale(1);
-        }
-      }
-      .drag-hint {
-        position: absolute;
-        left: 4%;
-        bottom: -8%;
         color: var(--ink-2);
         font-size: 0.85rem;
-        font-weight: 600;
+        font-weight: 650;
+        pointer-events: none;
+      }
+      .full-note {
+        position: absolute;
+        left: 50%;
+        top: 24px;
+        z-index: 3;
+        padding: 10px 18px;
+        border: 2.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--berry);
+        color: #fff8ee;
+        box-shadow: var(--stick);
+        font-weight: 800;
+        white-space: nowrap;
+        translate: -50% 0;
+        opacity: 0;
+        transform: translateY(-30px) scale(0.8);
+        transition:
+          opacity 0.3s,
+          transform 0.6s var(--bounce);
+        pointer-events: none;
+      }
+      .full-note.on {
+        opacity: 1;
+        transform: none;
       }
 
       /* ---- marquee bands ---- */
       .bands {
         position: relative;
-        padding: 30px 0 70px;
+        padding: 46px 0 20px;
       }
       .band {
         overflow: hidden;
         border-block: 2.5px solid var(--line);
         background: var(--orange);
-        color: #2a1609;
+        color: var(--dark-on);
         transform: rotate(-2.2deg);
         margin-inline: -24px;
       }
@@ -612,31 +493,594 @@
         color: var(--orange);
       }
 
-      /* ---- sections ---- */
-      section {
-        padding: 88px 0;
+      /* ======== storage: scroll fills a space, then spaces multiply ======== */
+      .store {
+        position: relative;
+        height: 330vh;
+        padding: 0;
       }
-      h2 {
-        margin: 0 0 18px;
-        font-size: clamp(2.1rem, 5vw, 3.6rem);
+      .store-pin {
+        position: sticky;
+        top: 68px;
+        height: calc(100svh - 68px);
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        gap: 40px;
+      }
+      /* the two headings (and paragraphs) share one grid cell: the box fits the taller */
+      .store-heads,
+      .store-desc {
+        display: grid;
+      }
+      .store-heads {
+        font-size: clamp(2.2rem, 5.4vw, 4rem);
+      }
+      .store-heads h2,
+      .store-desc p {
+        grid-area: 1 / 1;
+      }
+      .store-heads h2 {
+        font-size: 1em;
+        transition:
+          opacity 0.35s,
+          transform 0.6s var(--spring);
+      }
+      .store-heads h2:last-child,
+      .phase2 .store-heads h2:first-child {
+        opacity: 0;
+        transform: translateY(30px) rotate(2deg);
+      }
+      .phase2 .store-heads h2:last-child {
+        opacity: 1;
+        transform: none;
+      }
+      .store-desc p {
+        margin: 0;
+        transition: opacity 0.35s;
+      }
+      .store-desc p:last-child,
+      .phase2 .store-desc p:first-child {
+        opacity: 0;
+      }
+      .phase2 .store-desc p:last-child {
+        opacity: 1;
+      }
+      .gauge {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 10px 20px;
+        border: 3px solid var(--line);
+        border-radius: 20px;
+        background: var(--orange);
+        color: var(--dark-on);
+        box-shadow: var(--stick);
         font-weight: 900;
-        line-height: 1.08;
-        letter-spacing: -0.045em;
+        font-size: clamp(2rem, 4.4vw, 3.2rem);
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
       }
-      .kicker {
-        display: inline-block;
-        margin-bottom: 14px;
-        padding: 4px 12px;
+      .examples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .examples span {
+        padding: 6px 12px;
         border: 2px solid var(--line);
         border-radius: 999px;
-        background: var(--leaf);
-        color: #1d2a0b;
-        font-weight: 800;
+        background: var(--card);
+        font-weight: 750;
         font-size: 0.9rem;
-        transform: rotate(-2deg);
+        opacity: 0;
+        transform: scale(0.5);
+        transition:
+          opacity 0.3s,
+          transform 0.6s var(--bounce);
+      }
+      .examples.on span {
+        opacity: 1;
+        transform: none;
+      }
+      .examples.on span:nth-child(2) {
+        transition-delay: 0.08s;
+      }
+      .examples.on span:nth-child(3) {
+        transition-delay: 0.16s;
+      }
+      .scroll-cue {
+        margin-top: 22px;
+        color: var(--ink-2);
+        font-weight: 700;
+        font-size: 0.9rem;
+        animation: cue 1.6s ease-in-out infinite;
+      }
+      @keyframes cue {
+        50% {
+          transform: translateY(6px);
+        }
+      }
+      .jars {
+        --cols: 1;
+        display: grid;
+        --rows: 1;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+        gap: clamp(6px, 1.4vw, 14px);
+        align-content: center;
+        justify-items: center;
+        height: min(560px, 70svh);
+        max-width: 560px;
+        width: 100%;
+        margin-inline: auto;
+      }
+      .jar {
+        position: relative;
+        height: 100%;
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 0.78;
+        animation: jar-in 0.7s var(--bounce) both;
+      }
+      .jar[hidden] {
+        display: none;
+      }
+      @keyframes jar-in {
+        from {
+          opacity: 0;
+          transform: scale(0.3) rotate(-14deg);
+        }
+      }
+      .jar-lid {
+        position: absolute;
+        left: 18%;
+        right: 18%;
+        top: 0;
+        height: 11%;
+        border: 3px solid var(--line);
+        border-radius: 12px 12px 6px 6px;
+        background: var(--berry);
+      }
+      .jar-body {
+        position: absolute;
+        inset: 9% 4% 0;
+        overflow: hidden;
+        border: 3px solid var(--line);
+        border-radius: 22% 22% 26% 26% / 14% 14% 18% 18%;
+        background: var(--card);
+        box-shadow: var(--stick);
+      }
+      .jar-fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(var(--f, 0) * 88%);
+        background:
+          radial-gradient(circle at 30% 40%, var(--berry) 0 7%, transparent 7.5%) 0 0 / 34% 22%,
+          radial-gradient(circle at 70% 70%, var(--leaf) 0 6%, transparent 6.5%) 0 0 / 28% 26%,
+          radial-gradient(circle at 50% 20%, var(--sky) 0 6%, transparent 6.5%) 0 0 / 40% 30%,
+          var(--crust);
+        border-top: 3px solid var(--line);
+        transition: height 0.15s linear;
+      }
+      .jar.full .jar-fill {
+        --f: 1;
+        transition: height 0.8s var(--spring);
+      }
+      .jar-label {
+        position: absolute;
+        left: 50%;
+        bottom: 12%;
+        z-index: 2;
+        padding: 3px 10px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-weight: 850;
+        font-size: clamp(0.6rem, 1.2vw, 0.95rem);
+        white-space: nowrap;
+        translate: -50% 0;
+      }
+      .jars.many .jar-label {
+        display: none;
+      }
+      .jars.many .jar-body {
+        box-shadow: 2px 2px 0 var(--line);
+        border-width: 2px;
+      }
+      .jars.many .jar-lid {
+        border-width: 2px;
       }
 
-      /* free */
+      /* ======== files: drop a real file ======== */
+      .files {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        gap: 56px;
+      }
+      .drop {
+        position: relative;
+        display: grid;
+        place-items: center;
+        gap: 10px;
+        min-height: 300px;
+        padding: 30px;
+        border: 3px dashed var(--line);
+        border-radius: 30px;
+        background: var(--cream);
+        text-align: center;
+        cursor: pointer;
+        transition:
+          transform 0.4s var(--bounce),
+          background 0.2s;
+      }
+      .drop.over {
+        background: color-mix(in srgb, var(--orange) 30%, var(--cream));
+        transform: scale(1.03) rotate(-1deg);
+      }
+      .drop h3 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 850;
+        letter-spacing: -0.03em;
+      }
+      .drop p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 0.92rem;
+      }
+      .doc {
+        position: relative;
+        width: 86px;
+        height: 106px;
+        border: 3px solid var(--line);
+        border-radius: 10px 30px 10px 10px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        transform: scale(var(--s, 0.8));
+        transition: transform 0.5s var(--bounce);
+      }
+      .doc::before {
+        content: '';
+        position: absolute;
+        right: -3px;
+        top: -3px;
+        width: 30px;
+        height: 30px;
+        border: 3px solid var(--line);
+        border-radius: 0 28px 0 10px;
+        background: var(--crust);
+      }
+      .doc i {
+        position: absolute;
+        left: 14px;
+        right: 22px;
+        height: 7px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--line) 22%, transparent);
+      }
+      .doc i:nth-child(1) {
+        top: 42px;
+      }
+      .doc i:nth-child(2) {
+        top: 58px;
+        right: 30px;
+      }
+      .doc i:nth-child(3) {
+        top: 74px;
+      }
+      .verdict {
+        min-height: 1.6em;
+        font-weight: 850;
+        font-size: 1.05rem;
+        overflow-wrap: anywhere;
+      }
+      .verdict.pop {
+        animation: stamp 0.6s var(--bounce);
+      }
+      .verdict.ok::before {
+        content: '✓ ';
+        color: var(--leaf);
+      }
+      .verdict.big::before {
+        content: '! ';
+        color: var(--berry);
+      }
+      @keyframes stamp {
+        from {
+          transform: scale(1.6) rotate(-6deg);
+          opacity: 0;
+        }
+      }
+      .slider {
+        margin-top: 26px;
+        padding: 20px 22px;
+        border: 2.5px solid var(--line);
+        border-radius: 22px;
+        background: var(--card);
+        box-shadow: var(--stick);
+      }
+      .slider-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .slider-top b {
+        font-size: 2.4rem;
+        font-weight: 900;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .slider-top span {
+        color: var(--ink-2);
+        font-weight: 750;
+        text-align: right;
+      }
+      input[type='range'] {
+        width: 100%;
+        height: 34px;
+        margin: 0;
+        background: transparent;
+        appearance: none;
+        -webkit-appearance: none;
+        cursor: pointer;
+      }
+      input[type='range']::-webkit-slider-runnable-track {
+        height: 14px;
+        border: 2.5px solid var(--line);
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--orange) var(--p, 20%), var(--bg-2) var(--p, 20%));
+      }
+      input[type='range']::-moz-range-track {
+        height: 10px;
+        border: 2.5px solid var(--line);
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--orange) var(--p, 20%), var(--bg-2) var(--p, 20%));
+      }
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 30px;
+        height: 30px;
+        margin-top: -10px;
+        border: 3px solid var(--line);
+        border-radius: 50%;
+        background: var(--card);
+        box-shadow: 2px 2px 0 var(--line);
+        transition: transform 0.3s var(--bounce);
+      }
+      input[type='range']:active::-webkit-slider-thumb {
+        transform: scale(1.25);
+      }
+      input[type='range']::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+        border: 3px solid var(--line);
+        border-radius: 50%;
+        background: var(--card);
+      }
+
+      /* ======== more: little toys ======== */
+      .toys {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-top: 36px;
+      }
+      .toy {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 26px;
+        border: 2.5px solid var(--line);
+        border-radius: 26px;
+        background: var(--card);
+        box-shadow: var(--stick);
+      }
+      .toy h3 {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 900;
+        letter-spacing: -0.035em;
+      }
+      .toy > p {
+        margin: -8px 0 0;
+        color: var(--ink-2);
+        font-size: 0.97rem;
+      }
+      .toy-stage {
+        flex: 1;
+        display: grid;
+        align-content: center;
+        gap: 12px;
+        min-height: 170px;
+        padding: 18px;
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        background: var(--bg-2);
+      }
+      .faces {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 48px;
+      }
+      .face {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 2.5px solid var(--line);
+        border-radius: 50%;
+        color: var(--dark-on);
+        font-weight: 850;
+        font-size: 0.95rem;
+        animation: face-in 0.6s var(--bounce) both;
+      }
+      @keyframes face-in {
+        from {
+          transform: scale(0) rotate(-40deg);
+        }
+      }
+      .row-ctl {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .pill {
+        padding: 6px 12px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-weight: 800;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .devices {
+        display: grid;
+        grid-template-columns: 0.9fr auto 1.1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .device {
+        min-height: 110px;
+        padding: 10px;
+        border: 2.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .device small {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink-2);
+        font-weight: 750;
+        font-size: 0.75rem;
+      }
+      .device input {
+        width: 100%;
+        padding: 8px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+      }
+      .mirror {
+        min-height: 1.5em;
+        font-weight: 700;
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+      }
+      .device.pulse {
+        animation: pulse-dev 0.6s var(--bounce);
+      }
+      @keyframes pulse-dev {
+        40% {
+          transform: scale(1.05) rotate(1deg);
+          background: color-mix(in srgb, var(--leaf) 30%, var(--card));
+        }
+      }
+      .beam {
+        position: relative;
+        width: 34px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--line) 22%, transparent);
+      }
+      .beam.go::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 9px;
+        background: var(--orange);
+        animation: zip 0.5s ease-out;
+      }
+      @keyframes zip {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
+        }
+      }
+      .version {
+        min-height: 3.2em;
+      }
+      .version b {
+        display: block;
+        font-size: 1.15rem;
+        font-weight: 850;
+        letter-spacing: -0.02em;
+      }
+      .version b.pop {
+        animation: stamp 0.45s var(--bounce);
+      }
+      .version span {
+        color: var(--ink-2);
+        font-size: 0.88rem;
+        font-weight: 650;
+      }
+      .history-list {
+        display: none;
+      }
+      .memos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 36px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .memos li {
+        padding: 5px 10px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        font-weight: 700;
+        font-size: 0.85rem;
+        animation: face-in 0.5s var(--bounce) both;
+      }
+      .memos li.waiting {
+        border-style: dashed;
+        background: color-mix(in srgb, var(--crust) 30%, var(--card));
+      }
+      .wifi {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .wifi::before {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--leaf);
+      }
+      .offline .wifi::before {
+        background: var(--berry);
+      }
+      .syncing .wifi::before {
+        background: var(--orange);
+        animation: blink 0.5s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      /* ======== free ======== */
       .free {
         display: grid;
         grid-template-columns: 1.3fr 1fr;
@@ -652,7 +1096,7 @@
       .tag-wrap {
         display: grid;
         place-items: center;
-        min-height: 320px;
+        min-height: 300px;
       }
       .tag {
         position: relative;
@@ -668,6 +1112,7 @@
         box-shadow: var(--stick-lg);
         transform-origin: 8% 50%;
         rotate: -8deg;
+        cursor: grab;
       }
       .tag.in {
         animation: swing 2.6s var(--spring) both;
@@ -720,210 +1165,11 @@
         opacity: 0.9;
       }
 
-      /* tiles */
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 18px;
-        margin-top: 34px;
-      }
-      .tile {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        min-height: 230px;
-        padding: 22px;
-        border: 2.5px solid var(--line);
-        border-radius: 24px;
-        background: var(--card);
-        box-shadow: var(--stick);
-        transition:
-          opacity 0.5s ease,
-          transform 0.9s var(--spring),
-          box-shadow 0.35s var(--bounce);
-      }
-      .tile.in:hover {
-        transform: translate(-3px, -5px) rotate(var(--wig, -1.2deg));
-        box-shadow: 8px 10px 0 var(--line);
-        transition-delay: 0s;
-      }
-      .tile:nth-child(even) {
-        --wig: 1.4deg;
-      }
-      .tile .big {
-        display: flex;
-        align-items: baseline;
-        gap: 4px;
-        margin-bottom: auto;
-        font-weight: 900;
-        font-size: clamp(3.2rem, 5.6vw, 4.6rem);
-        line-height: 1;
-        letter-spacing: -0.05em;
-      }
-      .tile .big small {
-        font-size: 0.4em;
-        letter-spacing: -0.02em;
-      }
-      .tile h3 {
-        margin: 18px 0 6px;
-        font-size: 1.2rem;
-        font-weight: 850;
-        letter-spacing: -0.02em;
-      }
-      .tile p {
-        margin: 0;
-        color: var(--ink-2);
-        font-size: 0.95rem;
-        line-height: 1.5;
-      }
-      .tile.inf .big {
-        display: inline-block;
-        transform-origin: 30% 60%;
-      }
-      .tile.inf.in .big {
-        animation: stretch 1.2s 0.3s var(--bounce) both;
-      }
-      @keyframes stretch {
-        0% {
-          transform: scale(0.2, 1.6);
-        }
-        50% {
-          transform: scale(1.3, 0.8);
-        }
-        100% {
-          transform: none;
-        }
-      }
-      .tile.wide {
-        grid-column: span 2;
-      }
-      .tile.c-orange {
-        background: var(--orange);
-        color: #2a1609;
-      }
-      .tile.c-orange p {
-        color: #4a2a12;
-      }
-      .tile.c-sky {
-        background: var(--sky);
-        color: #2a1609;
-      }
-      .tile.c-sky p {
-        color: #3a3a40;
-      }
-      .tile.c-leaf {
-        background: var(--leaf);
-        color: #1d2a0b;
-      }
-      .tile.c-leaf p {
-        color: #2c3d14;
-      }
-      .tile.c-choco {
-        background: var(--ink);
-        color: var(--bg);
-      }
-      .tile.c-choco p {
-        color: color-mix(in srgb, var(--bg) 78%, transparent);
-      }
-      .tile-btn {
-        position: absolute;
-        right: 20px;
-        top: 20px;
-      }
-      .live {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        align-self: flex-start;
-        margin-bottom: auto;
-        padding: 6px 12px;
-        border: 2px solid var(--line);
-        border-radius: 999px;
-        background: var(--card);
-        font-weight: 750;
-        font-size: 0.9rem;
-      }
-      .live::before {
-        content: '';
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--leaf);
-        box-shadow: 0 0 0 0 var(--leaf);
-        animation: ping 1.6s infinite;
-      }
-      @keyframes ping {
-        70% {
-          box-shadow: 0 0 0 9px transparent;
-        }
-      }
-      .sync-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: auto;
-        padding-top: 4px;
-      }
-      .dev {
-        display: grid;
-        place-items: center;
-        border: 2.5px solid var(--line);
-        background: var(--card);
-        font-size: 1.3rem;
-      }
-      .dev.phone {
-        width: 40px;
-        height: 64px;
-        border-radius: 10px;
-      }
-      .dev.laptop {
-        width: 92px;
-        height: 60px;
-        border-radius: 8px;
-      }
-      .wire {
-        position: relative;
-        flex: 1;
-        max-width: 140px;
-        height: 4px;
-        border-radius: 9px;
-        background: color-mix(in srgb, var(--line) 25%, transparent);
-        overflow: hidden;
-      }
-      .wire::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 36%;
-        border-radius: 9px;
-        background: var(--orange);
-        animation: zip 1.3s ease-in-out infinite;
-      }
-      @keyframes zip {
-        from {
-          transform: translateX(-110%);
-        }
-        to {
-          transform: translateX(300%);
-        }
-      }
-      .cloud-off {
-        margin-bottom: auto;
-        font-size: 3rem;
-        line-height: 1;
-        animation: plane 3.2s ease-in-out infinite;
-      }
-      @keyframes plane {
-        50% {
-          transform: translate(14px, -8px) rotate(6deg);
-        }
-      }
-
-      /* showcase rows */
+      /* ======== features ======== */
       .rows {
         display: grid;
-        gap: 72px;
-        margin-top: 46px;
+        gap: 64px;
+        margin-top: 40px;
       }
       .row {
         display: grid;
@@ -936,7 +1182,7 @@
       }
       .row-text .kicker {
         background: var(--sky);
-        color: #2a1609;
+        color: var(--dark-on);
       }
       .row:nth-child(2) .kicker {
         background: var(--crust);
@@ -944,10 +1190,6 @@
       .row:nth-child(3) .kicker {
         background: var(--berry);
         color: #fff8ee;
-      }
-      .row:nth-child(4) .kicker {
-        background: var(--leaf);
-        color: #1d2a0b;
       }
       .row h3 {
         margin: 0 0 12px;
@@ -963,7 +1205,7 @@
       }
       .mock {
         position: relative;
-        min-height: 300px;
+        min-height: 280px;
         padding: 26px;
         border: 2.5px solid var(--line);
         border-radius: 26px;
@@ -971,7 +1213,6 @@
         box-shadow: var(--stick-lg);
         overflow: hidden;
       }
-      /* 1: slash menu */
       .typing {
         display: inline-block;
         padding: 10px 14px;
@@ -990,11 +1231,6 @@
         vertical-align: -0.15em;
         background: var(--berry);
         animation: blink 1s steps(1) infinite;
-      }
-      @keyframes blink {
-        50% {
-          opacity: 0;
-        }
       }
       .menu {
         width: min(260px, 100%);
@@ -1056,27 +1292,13 @@
           background: transparent;
         }
       }
-      .block-chip {
-        position: absolute;
-        right: 22px;
-        bottom: 22px;
-        padding: 10px 14px;
-        border: 2.5px solid var(--line);
-        border-radius: 14px;
-        background: var(--sky);
-        color: #2a1609;
-        box-shadow: var(--stick);
-        font-weight: 800;
-        rotate: 5deg;
-      }
-      /* 2: board */
       .board {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 12px;
       }
       .col {
-        min-height: 220px;
+        min-height: 210px;
         padding: 10px;
         border: 2px solid var(--line);
         border-radius: 16px;
@@ -1115,7 +1337,7 @@
         position: relative;
         z-index: 2;
         background: var(--crust);
-        color: #2a1609;
+        color: var(--dark-on);
       }
       .in .kcard.mover {
         animation: hop 5s 0.8s var(--spring) infinite;
@@ -1137,30 +1359,28 @@
           transform: none;
         }
       }
-      /* 3: two cursors */
-      .doc {
+      .sheet {
         padding: 18px;
         border: 2px solid var(--line);
         border-radius: 16px;
         background: var(--card);
       }
-      .doc .ln {
+      .sheet .ln {
         height: 12px;
         margin: 10px 0;
         border-radius: 6px;
         background: color-mix(in srgb, var(--line) 14%, transparent);
       }
-      .doc .ln.s {
+      .sheet .ln.s {
         width: 60%;
       }
-      .doc .said {
-        position: relative;
+      .said {
         display: inline-block;
         margin: 6px 0;
         font-weight: 750;
         font-size: 1.05rem;
       }
-      .in .doc .said {
+      .in .said {
         animation: type 3.2s 0.6s steps(18) both;
         overflow: hidden;
         white-space: nowrap;
@@ -1181,7 +1401,6 @@
         gap: 2px;
         font-weight: 800;
         font-size: 0.8rem;
-        transition: transform 0.6s var(--spring);
       }
       .cursor svg {
         width: 20px;
@@ -1224,93 +1443,6 @@
           transform: translate(90px, 40px);
         }
       }
-      /* 4: phone */
-      .mock.phone-wrap {
-        display: grid;
-        place-items: center;
-      }
-      .ph {
-        position: relative;
-        width: 190px;
-        height: 330px;
-        padding: 14px 12px;
-        border: 3px solid var(--line);
-        border-radius: 34px;
-        background: var(--card);
-        box-shadow: var(--stick);
-        rotate: -4deg;
-      }
-      .ph .ln {
-        height: 10px;
-        margin: 9px 0;
-        border-radius: 6px;
-        background: color-mix(in srgb, var(--line) 14%, transparent);
-      }
-      .ph .ln.t {
-        width: 70%;
-        height: 16px;
-        margin-top: 34px;
-        background: color-mix(in srgb, var(--line) 30%, transparent);
-      }
-      .ph .tabs {
-        position: absolute;
-        left: 10px;
-        right: 10px;
-        bottom: 12px;
-        display: flex;
-        justify-content: space-around;
-        padding-top: 8px;
-        border-top: 2px solid color-mix(in srgb, var(--line) 30%, transparent);
-      }
-      .ph .tabs i {
-        width: 18px;
-        height: 18px;
-        border-radius: 6px;
-        background: color-mix(in srgb, var(--line) 22%, transparent);
-      }
-      .ph .tabs i:first-child {
-        background: var(--orange);
-      }
-      .notif {
-        position: absolute;
-        top: 22%;
-        left: 50%;
-        width: min(270px, 86%);
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        padding: 10px 12px;
-        border: 2.5px solid var(--line);
-        border-radius: 16px;
-        background: var(--card);
-        box-shadow: var(--stick);
-        font-weight: 750;
-        font-size: 0.9rem;
-        translate: -50% 0;
-      }
-      .notif img {
-        width: 30px;
-        height: 30px;
-      }
-      .in .notif {
-        animation: drop 4.5s 0.6s var(--bounce) infinite;
-      }
-      @keyframes drop {
-        0% {
-          opacity: 0;
-          transform: translateY(-80px) scale(0.8);
-        }
-        14%,
-        70% {
-          opacity: 1;
-          transform: none;
-        }
-        85%,
-        100% {
-          opacity: 0;
-          transform: translateY(-40px) scale(0.9);
-        }
-      }
 
       /* own */
       .own {
@@ -1323,6 +1455,9 @@
         border-radius: 32px;
         background: var(--cream);
         box-shadow: var(--stick-lg);
+      }
+      .own h2 {
+        font-size: clamp(1.9rem, 4vw, 3rem);
       }
       .own p {
         margin: 0;
@@ -1373,15 +1508,32 @@
       .cta-cake {
         width: 150px;
         height: 150px;
-        cursor: pointer;
-        border: 0;
         padding: 0;
+        border: 0;
         background: none;
+        cursor: pointer;
       }
       .cta-cake img {
         width: 100%;
         height: auto;
         animation: float 4s ease-in-out infinite;
+      }
+      .cta-cake.boing img {
+        animation: boing 0.7s var(--bounce);
+      }
+      @keyframes float {
+        50% {
+          translate: 0 -12px;
+          rotate: -6deg;
+        }
+      }
+      @keyframes boing {
+        25% {
+          transform: scale(1.25, 0.72);
+        }
+        55% {
+          transform: scale(0.86, 1.2) translateY(-14%);
+        }
       }
       .cta h2 {
         margin-top: 10px;
@@ -1418,30 +1570,35 @@
 
       /* ---- smaller screens ---- */
       @media (max-width: 960px) {
-        .tiles {
-          grid-template-columns: repeat(2, 1fr);
+        .toys {
+          grid-template-columns: 1fr;
         }
       }
       @media (max-width: 860px) {
-        .hero,
+        .files,
         .free,
         .row,
         .own {
           grid-template-columns: 1fr;
         }
-        .hero {
-          padding: 28px 0 80px;
-          gap: 36px;
+        .store-pin {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+          padding-top: 36px;
+          padding-bottom: 20px;
         }
-        .stage {
+        .jars {
+          flex: 1;
           min-height: 0;
-          aspect-ratio: 1.05;
-        }
-        .row {
-          gap: 26px;
+          height: auto;
         }
         .row:nth-child(even) .row-text {
           order: 0;
+        }
+        .row {
+          gap: 26px;
         }
         .nav-link {
           display: none;
@@ -1449,8 +1606,12 @@
         .own {
           padding: 28px 22px;
         }
-        .tag-wrap {
-          min-height: 240px;
+        .hero-zone {
+          min-height: 0;
+          padding-bottom: 330px;
+        }
+        .hint {
+          bottom: 92px;
         }
       }
       @media (max-width: 560px) {
@@ -1460,33 +1621,57 @@
         .band {
           margin-inline: -16px;
         }
-        .tiles {
-          grid-template-columns: 1fr;
+        .wrap.store-pin {
+          padding-top: 30px;
+          padding-bottom: 18px;
         }
-        .tile.wide {
-          grid-column: auto;
+        .hero-zone {
+          padding-top: 20px;
+        }
+        .hero-card {
+          padding: 24px 20px 22px;
+          border-radius: 24px;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
         }
         .actions .btn {
           flex: 1 1 100%;
         }
+        .play {
+          right: 16px;
+          left: 16px;
+          bottom: 18px;
+          max-width: none;
+          justify-content: space-between;
+        }
+        .hint {
+          left: 16px;
+          right: 16px;
+          bottom: 132px;
+          max-width: none;
+        }
         section {
-          padding: 64px 0;
+          padding: 68px 0;
         }
-        .win {
-          font-size: 0.7rem;
+        .store {
+          padding: 0;
         }
-        .win-page {
-          padding: 12px 12px 14px;
+        .store-heads {
+          font-size: 2rem;
         }
-        .sticker {
-          padding: 6px 10px;
-          font-size: 0.8rem;
+        .store-desc {
+          font-size: 0.92rem;
         }
-        .s-who {
-          left: 2%;
+        .store .kicker {
+          display: none;
         }
-        .s-date {
-          right: -1%;
+        .examples,
+        .scroll-cue {
+          display: none;
+        }
+        .gauge {
+          font-size: 1.8rem;
         }
         .mock {
           padding: 18px;
@@ -1500,6 +1685,25 @@
         .kcard {
           font-size: 0.75rem;
           padding: 7px;
+        }
+        .toy {
+          padding: 20px;
+        }
+        .devices {
+          grid-template-columns: 1fr;
+        }
+        .beam {
+          width: 4px;
+          height: 22px;
+          margin: 0 auto;
+        }
+        .full-note {
+          width: calc(100% - 32px);
+          white-space: normal;
+          text-align: center;
+        }
+        .toy .actions .btn {
+          flex: 1 1 auto;
         }
         footer .wrap {
           flex-direction: column;
@@ -1523,66 +1727,206 @@
     <header>
       <div class="wrap bar">
         <a class="brand" href="./"><img src="/assets/logo-128.png" alt="" width="38" height="38" />{{brand}}</a>
-        <a class="nav-link" href="#features">{{navFeatures}}</a>
+        <a class="nav-link" href="#storage">{{storeKicker}}</a>
         <a class="nav-link" href="#free">{{navFree}}</a>
         <a class="nav-link" href="{{other}}" hreflang="{{otherLang}}">{{otherLabel}}</a>
         <a class="btn primary small" href="{{app}}/#/start" data-start>{{startShort}}</a>
       </div>
     </header>
     <main>
-      <div class="wrap hero">
-        <div class="hero-copy">
-          <div class="eyebrow"><img src="/assets/logo-128.png" alt="" width="26" height="26" />{{eyebrow}}</div>
-          <h1>{{heroTitle}}</h1>
-          <p class="lead">{{heroText}}</p>
-          <div class="actions">
-            <a class="btn primary" href="{{app}}/#/start" data-start>{{start}}</a>
-            <a class="btn" href="{{app}}/#/start/offline" data-offline>{{offline}}</a>
+      <!-- 1. unlimited blocks: they pour, pile up and can be thrown -->
+      <div class="hero-zone">
+        <canvas id="blocks" aria-hidden="true"></canvas>
+        <div class="wrap hero">
+          <div class="hero-card" data-solid>
+            <div class="eyebrow"><img src="/assets/logo-128.png" alt="" width="26" height="26" />{{eyebrow}}</div>
+            <h1>{{heroTitle}}</h1>
+            <p class="lead">{{heroText}}</p>
+            <ul class="stats">
+              <li><b>∞</b><span>{{st1}}</span></li>
+              <li><b>∞</b><span>{{st2}}</span></li>
+              <li><b>5GB+</b><span>{{st3}}</span></li>
+              <li><b>70MB+</b><span>{{st4}}</span></li>
+            </ul>
+            <div class="actions">
+              <a class="btn primary" href="{{app}}/#/start" data-start>{{start}}</a>
+              <a class="btn" href="{{app}}/#/start/offline" data-offline>{{offline}}</a>
+            </div>
+            <div class="note">{{heroNote}}</div>
           </div>
-          <div class="note">{{heroNote}}</div>
         </div>
-        <div class="stage" aria-hidden="true">
-          <div class="blob" data-depth="0.06"></div>
-          <div class="win" data-depth="-0.04">
-            <div class="win-top"><i></i><i></i><i></i></div>
-            <div class="win-side">
-              <b><img src="/assets/logo-128.png" alt="" width="18" height="18" />{{mockSpace}}</b>
-              <span class="on">🧺 {{mockP1}}</span>
-              <span>✈️ {{mockP2}}</span>
-              <span>📚 {{mockP3}}</span>
-            </div>
-            <div class="win-page">
-              <div class="emoji">🧺</div>
-              <h4>{{mockTitle}}</h4>
-              <div class="todo done">{{mockT1}}</div>
-              <div class="todo">{{mockT2}}</div>
-              <div class="todo">{{mockT3}}</div>
-              <div class="quote">{{mockNote}}</div>
-            </div>
-          </div>
-          <div class="sticker s-slash" data-drag>{{sSlash}}</div>
-          <div class="sticker s-who" data-drag>{{sWho}}</div>
-          <div class="sticker s-date" data-drag><span class="bell">🔔</span>{{sDate}}</div>
-          <div class="sticker s-done" data-drag>✓ {{sDone}}</div>
-          <img class="cake" src="/assets/logo.png" alt="" width="512" height="512" data-boing />
-          <div class="drag-hint">↖ {{dragHint}}</div>
+        <p class="hint">{{blockHint}}</p>
+        <div class="full-note" role="status">{{blockFull}}</div>
+        <div class="play">
+          <span class="counter" data-tpl="{{blockCount}}"></span>
+          <button class="btn primary small" type="button" data-pour>{{pour}}</button>
         </div>
       </div>
 
       <div class="bands" aria-label="{{m1}} · {{m2}} · {{m3}} · {{m4}} · {{m5}} · {{m6}} · {{m7}} · {{m8}} · {{m9}}">
         <div class="band" aria-hidden="true">
           <div class="track" data-speed="1">
-            <span>{{m1}}</span><span>{{m2}}</span><span>{{m3}}</span><span>{{m4}}</span><span>{{m5}}</span
-            ><span>{{m6}}</span><span>{{m7}}</span><span>{{m8}}</span><span>{{m9}}</span>
+            <span>{{m2}}</span><span>{{m3}}</span><span>{{m4}}</span><span>{{m5}}</span><span>{{m1}}</span>
+            <span>{{m6}}</span><span>{{m7}}</span><span>{{m8}}</span><span>{{m9}}</span>
           </div>
         </div>
         <div class="band" aria-hidden="true">
           <div class="track" data-speed="-0.7">
-            <span>{{m9}}</span><span>{{m8}}</span><span>{{m7}}</span><span>{{m6}}</span><span>{{m5}}</span
-            ><span>{{m4}}</span><span>{{m3}}</span><span>{{m2}}</span><span>{{m1}}</span>
+            <span>{{m5}}</span><span>{{m4}}</span><span>{{m3}}</span><span>{{m2}}</span><span>{{m9}}</span>
+            <span>{{m8}}</span><span>{{m7}}</span><span>{{m6}}</span><span>{{m1}}</span>
           </div>
         </div>
       </div>
+
+      <!-- 2. storage: scrolling fills a space to 5GB, then spaces multiply -->
+      <section class="store" id="storage">
+        <div class="wrap store-pin">
+          <div class="store-text">
+            <span class="kicker">{{storeKicker}}</span>
+            <div class="store-heads">
+              <h2>{{storeT1}}</h2>
+              <h2>{{storeT2}}</h2>
+            </div>
+            <div class="store-desc lead">
+              <p>{{storeD1}}</p>
+              <p>{{storeD2}}</p>
+            </div>
+            <div class="gauge"><span data-gauge>0.0 GB</span></div>
+            <div class="examples">
+              <span>📷 {{storeEx1}}</span><span>📄 {{storeEx2}}</span><span>🎬 {{storeEx3}}</span>
+            </div>
+            <div class="scroll-cue">↓ {{storeScroll}}</div>
+          </div>
+          <div class="jars" data-space="{{storeSpace}}" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- 3. files: drop a real file (nothing is uploaded) -->
+      <section id="files">
+        <div class="wrap files">
+          <div data-reveal>
+            <span class="kicker" style="background: var(--sky); color: var(--dark-on)">{{fileKicker}}</span>
+            <h2>{{fileTitle}}</h2>
+            <p class="lead">{{fileText}}</p>
+            <div class="slider">
+              <div class="slider-top">
+                <b><span data-mb>12</span>MB</b>
+                <span data-kind>{{fl2}}</span>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="70"
+                value="12"
+                aria-label="{{sliderLabel}}"
+                data-size
+                data-l1="{{fl1}}"
+                data-l2="{{fl2}}"
+                data-l3="{{fl3}}"
+                data-l4="{{fl4}}"
+              />
+            </div>
+          </div>
+          <label class="drop" data-reveal style="--tilt: 3deg" data-ok="{{fileOk}}" data-big="{{fileBig}}">
+            <div class="doc" aria-hidden="true"><i></i><i></i><i></i></div>
+            <h3>{{dropTitle}}</h3>
+            <p>{{dropSub}}</p>
+            <div class="verdict" aria-live="polite"></div>
+            <span class="btn small">{{dropPick}}</span>
+            <input type="file" hidden data-file />
+          </label>
+        </div>
+      </section>
+
+      <!-- 4. the rest, as toys -->
+      <section id="more">
+        <div class="wrap">
+          <h2 data-reveal>{{moreTitle}}</h2>
+          <div class="toys">
+            <article class="toy" data-reveal style="--tilt: -2deg">
+              <h3>{{c1t}}</h3>
+              <p>{{c1d}}</p>
+              <div class="toy-stage">
+                <div class="faces" data-faces="{{c1names}}"></div>
+                <div class="row-ctl">
+                  <span class="pill" data-tpl="{{c1n}}" data-members aria-live="polite"></span>
+                  <button class="btn small primary" type="button" data-invite>{{c1b}}</button>
+                </div>
+              </div>
+            </article>
+            <article class="toy" data-reveal style="--i: 1; --tilt: 2deg">
+              <h3>{{c2t}}</h3>
+              <p>{{c2d}}</p>
+              <div class="toy-stage">
+                <div class="devices">
+                  <div class="device">
+                    <small>📱 {{c2ph}}</small>
+                    <input
+                      type="text"
+                      value="{{c2seed}}"
+                      aria-label="{{c2in}}"
+                      placeholder="{{c2in}}"
+                      maxlength="60"
+                      data-sync-in
+                    />
+                  </div>
+                  <div class="beam" aria-hidden="true"></div>
+                  <div class="device" data-sync-out>
+                    <small>💻 {{c2pc}}</small>
+                    <div class="mirror">{{c2seed}}</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="toy" data-reveal style="--tilt: 2deg">
+              <h3>{{c3t}}</h3>
+              <p>{{c3d}}</p>
+              <div class="toy-stage">
+                <div class="version" aria-live="polite"><b>{{c3v3}}</b><span>{{c3m3}}</span></div>
+                <input
+                  type="range"
+                  min="0"
+                  max="3"
+                  value="3"
+                  step="1"
+                  aria-label="{{c3label}}"
+                  data-history
+                  style="--p: 100%"
+                />
+                <ul class="history-list">
+                  <li data-t="{{c3v0}}" data-m="{{c3m0}}"></li>
+                  <li data-t="{{c3v1}}" data-m="{{c3m1}}"></li>
+                  <li data-t="{{c3v2}}" data-m="{{c3m2}}"></li>
+                  <li data-t="{{c3v3}}" data-m="{{c3m3}}"></li>
+                </ul>
+              </div>
+            </article>
+            <article class="toy" data-reveal style="--i: 1; --tilt: -2deg">
+              <h3>{{c4t}}</h3>
+              <p>{{c4d}}</p>
+              <div class="toy-stage" data-offline-toy data-memos="{{c4memos}}">
+                <ul class="memos"></ul>
+                <div class="row-ctl">
+                  <span
+                    class="pill wifi"
+                    data-wait="{{c4wait}}"
+                    data-syncing="{{c4sync}}"
+                    data-done="{{c4done}}"
+                    aria-live="polite"
+                    >{{c4done}}</span
+                  >
+                  <span class="actions">
+                    <button class="btn small" type="button" data-memo>{{c4add}}</button>
+                    <button class="btn small primary" type="button" data-wifi data-off="{{c4off}}" data-on="{{c4on}}">
+                      {{c4off}}
+                    </button>
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
 
       <section id="free">
         <div class="wrap free">
@@ -1604,61 +1948,7 @@
 
       <section id="features">
         <div class="wrap">
-          <h2 data-reveal>{{tilesTitle}}</h2>
-          <div class="tiles">
-            <article class="tile inf c-orange" data-reveal style="--i: 0; --tilt: -3deg">
-              <div class="big">{{t1n}}</div>
-              <h3>{{t1l}}</h3>
-              <p>{{t1d}}</p>
-            </article>
-            <article class="tile inf" data-reveal style="--i: 1; --tilt: 3deg">
-              <div class="big">{{t2n}}</div>
-              <h3>{{t2l}}</h3>
-              <p>{{t2d}}</p>
-            </article>
-            <article class="tile c-sky" data-reveal style="--i: 2; --tilt: -2deg">
-              <div class="big"><span data-count="5">5</span><small>{{t3u}}</small></div>
-              <h3>{{t3l}}</h3>
-              <p>{{t3d}}</p>
-            </article>
-            <article class="tile" data-reveal style="--i: 3; --tilt: 2deg">
-              <div class="big"><span data-count="70">70</span><small>{{t4u}}</small></div>
-              <h3>{{t4l}}</h3>
-              <p>{{t4d}}</p>
-            </article>
-            <article class="tile inf" data-reveal style="--i: 0; --tilt: 2deg">
-              <div class="big">{{t5n}}</div>
-              <h3>{{t5l}}</h3>
-              <p>{{t5d}}</p>
-            </article>
-            <article class="tile wide c-leaf" data-reveal style="--i: 1; --tilt: -2deg">
-              <div class="sync-row" aria-hidden="true">
-                <div class="dev phone">📱</div>
-                <div class="wire"></div>
-                <div class="dev laptop">💻</div>
-              </div>
-              <h3>{{t6l}}</h3>
-              <p>{{t6d}}</p>
-            </article>
-            <article class="tile inf" data-reveal style="--i: 2; --tilt: -3deg">
-              <div class="big">{{t7n}}</div>
-              <h3>{{t7l}}</h3>
-              <p>{{t7d}}</p>
-            </article>
-            <article class="tile wide c-orange" data-reveal style="--i: 0; --tilt: 2deg">
-              <div class="cloud-off" aria-hidden="true">✈️</div>
-              <h3>{{t8l}}</h3>
-              <p>{{t8d}}</p>
-            </article>
-            <article class="tile wide c-choco" data-reveal style="--i: 1; --tilt: -2deg">
-              <div class="big">{{priceTag}}</div>
-              <h3>{{tileFreeT}}</h3>
-              <p>{{tileFreeD}}</p>
-              <a class="btn primary small tile-btn" href="{{app}}/#/start" data-start>{{start}}</a>
-            </article>
-          </div>
-
-          <h2 style="margin-top: 110px" data-reveal>{{showTitle}}</h2>
+          <h2 data-reveal>{{showTitle}}</h2>
           <div class="rows">
             <div class="row">
               <div class="row-text" data-reveal>
@@ -1666,7 +1956,7 @@
                 <h3>{{s1t}}</h3>
                 <p>{{s1d}}</p>
               </div>
-              <div class="mock" data-reveal data-play style="--tilt: 3deg" aria-hidden="true">
+              <div class="mock" data-reveal style="--tilt: 3deg" aria-hidden="true">
                 <span class="typing">/</span>
                 <div class="menu">
                   <div><i>⊞</i>{{s1a}}</div>
@@ -1674,7 +1964,6 @@
                   <div><i>▣</i>{{s1c}}</div>
                   <div><i>∑</i>{{s1e}}</div>
                 </div>
-                <div class="block-chip">⋮⋮ {{s1a}}</div>
               </div>
             </div>
             <div class="row">
@@ -1683,7 +1972,7 @@
                 <h3>{{s2t}}</h3>
                 <p>{{s2d}}</p>
               </div>
-              <div class="mock" data-reveal data-play style="--tilt: -3deg" aria-hidden="true">
+              <div class="mock" data-reveal style="--tilt: -3deg" aria-hidden="true">
                 <div class="board">
                   <div class="col">
                     <h5>{{s2c1}}</h5>
@@ -1707,8 +1996,8 @@
                 <h3>{{s3t}}</h3>
                 <p>{{s3d}}</p>
               </div>
-              <div class="mock" data-reveal data-play style="--tilt: 3deg" aria-hidden="true">
-                <div class="doc">
+              <div class="mock" data-reveal style="--tilt: 3deg" aria-hidden="true">
+                <div class="sheet">
                   <div class="ln"></div>
                   <div class="ln s"></div>
                   <div class="said">{{s3line}}</div>
@@ -1723,8 +2012,9 @@
                       stroke="currentColor"
                       stroke-width="1.6"
                       stroke-linejoin="round"
-                    /></svg
-                  ><span>{{s3you}}</span>
+                    />
+                  </svg>
+                  <span>{{s3you}}</span>
                 </div>
                 <div class="cursor me">
                   <svg viewBox="0 0 20 20">
@@ -1734,27 +2024,10 @@
                       stroke="currentColor"
                       stroke-width="1.6"
                       stroke-linejoin="round"
-                    /></svg
-                  ><span>{{s3me}}</span>
+                    />
+                  </svg>
+                  <span>{{s3me}}</span>
                 </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="row-text" data-reveal>
-                <span class="kicker">{{s4k}}</span>
-                <h3>{{s4t}}</h3>
-                <p>{{s4d}}</p>
-              </div>
-              <div class="mock phone-wrap" data-reveal data-play style="--tilt: -3deg" aria-hidden="true">
-                <div class="ph">
-                  <div class="ln t"></div>
-                  <div class="ln"></div>
-                  <div class="ln" style="width: 80%"></div>
-                  <div class="ln"></div>
-                  <div class="ln" style="width: 55%"></div>
-                  <div class="tabs"><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-                <div class="notif"><img src="/assets/logo-128.png" alt="" width="30" height="30" />{{s4n}}</div>
               </div>
             </div>
           </div>
@@ -1779,7 +2052,7 @@
 
       <section class="cta">
         <div class="wrap" data-reveal>
-          <button class="cta-cake" type="button" aria-label="{{cakeLabel}}" data-boing data-crumbs>
+          <button class="cta-cake" type="button" aria-label="{{cakeLabel}}" data-boing>
             <img src="/assets/logo.png" alt="" width="512" height="512" loading="lazy" />
           </button>
           <h2>{{ctaTitle}}</h2>
@@ -1800,46 +2073,367 @@
     <script>
       ;(() => {
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-        const header = document.querySelector('header')
+        const phone = matchMedia('(max-width: 560px)').matches
+        const $ = (s, r = document) => r.querySelector(s)
+        const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+        const fill = (tpl, n) => tpl.replace('%n', n.toLocaleString())
+        const COLORS = ['#ff8801', '#e8483b', '#8cbf3f', '#a9d8ee', '#f6a53b', '#fffaf0']
+        const ink = () => getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#3b2213'
 
-        // reveal with a spring when scrolled into view; mocks start playing then
+        // ---------- reveal on scroll ----------
         const seen = new IntersectionObserver(
           (entries) => {
             for (const e of entries) {
               if (!e.isIntersecting) continue
               e.target.classList.add('in')
               seen.unobserve(e.target)
-              e.target.querySelectorAll('[data-count]').forEach(count)
             }
           },
           { threshold: 0.18, rootMargin: '0px 0px -6% 0px' },
         )
-        document.querySelectorAll('[data-reveal], [data-swing]').forEach((el) => seen.observe(el))
+        $$('[data-reveal], [data-swing]').forEach((el) => seen.observe(el))
 
-        // numbers count up with a little overshoot
-        function count(el) {
-          const to = Number(el.dataset.count)
-          if (calm) return
-          const t0 = performance.now()
-          const step = (now) => {
-            const p = Math.min(1, (now - t0) / 1100)
-            const back = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)
-            el.textContent = String(Math.max(0, Math.round(to * back)))
-            if (p < 1) requestAnimationFrame(step)
-            else el.textContent = String(to)
+        // ---------- 1. blocks: a little physics playground ----------
+        const zone = $('.hero-zone')
+        const cv = $('#blocks')
+        const g = cv.getContext('2d')
+        const counter = $('.counter')
+        const fullNote = $('.full-note')
+        const LABELS = ['H1', '☑', '⊞', '∑', '</>', '❝', '≡', '▦', '@', '/', '#', '✓', 'H2', '•']
+        const MAX = phone ? 170 : 460
+        const R = phone ? [13, 21] : [17, 30]
+        let W = 0
+        let H = 0
+        let solids = []
+        const blocks = []
+        let queue = calm ? 0 : phone ? 36 : 70
+        let total = 0
+        let drag = null
+        let pointer = null
+        let running = true
+        let lineColor = ink()
+
+        function layout() {
+          const z = zone.getBoundingClientRect()
+          const dpr = Math.min(2, devicePixelRatio || 1)
+          W = z.width
+          H = z.height
+          cv.width = W * dpr
+          cv.height = H * dpr
+          if (dpr !== spriteDpr || lineColor !== ink()) sprites.clear()
+          spriteDpr = dpr
+          solids = $$('[data-solid]', zone).map((el) => {
+            const b = el.getBoundingClientRect()
+            return { x: b.left - z.left, y: b.top - z.top, w: b.width, h: b.height }
+          })
+          lineColor = ink()
+        }
+        function spawn(x, y, vx = 0, vy = 0) {
+          const r = R[0] + Math.random() * (R[1] - R[0])
+          blocks.push({
+            x,
+            y,
+            px: x - vx,
+            py: y - vy,
+            r,
+            c: COLORS[(total * 7) % COLORS.length],
+            l: LABELS[(total * 5) % LABELS.length],
+            a: Math.random() * 6,
+            born: performance.now(),
+          })
+          total++
+          if (blocks.length > MAX) {
+            blocks.shift()
+            fullNote.classList.add('on')
+            clearTimeout(spawn.t)
+            spawn.t = setTimeout(() => fullNote.classList.remove('on'), 3200)
           }
-          requestAnimationFrame(step)
+        }
+        let shown = -1
+        function showCount() {
+          if (shown === total) return
+          shown = total
+          counter.textContent = fill(counter.dataset.tpl, total)
+        }
+        function step() {
+          // pour from the top, a few per frame
+          for (let k = 0; k < (queue > 200 ? 9 : 3) && queue > 0; k++, queue--) {
+            if (phone) {
+              // the card fills the width: pour from just under it
+              const below = solids.length ? solids[0].y + solids[0].h + 30 : 0
+              spawn(W * (0.1 + Math.random() * 0.8), below + Math.random() * 30, (Math.random() - 0.5) * 6, 0)
+            } else spawn(W * (0.5 + Math.random() * 0.46), -30 - Math.random() * 60, (Math.random() - 0.5) * 4, 0)
+          }
+          showCount()
+          const G = 0.45
+          for (const b of blocks) {
+            if (b === drag) continue
+            const vx = (b.x - b.px) * 0.992
+            const vy = (b.y - b.py) * 0.992
+            b.px = b.x
+            b.py = b.y
+            b.x += vx
+            b.y += vy + G
+            b.a += vx / b.r
+          }
+          if (drag && pointer) {
+            drag.px = drag.x
+            drag.py = drag.y
+            drag.x = pointer.x
+            drag.y = pointer.y
+          }
+          // a hovering mouse nudges blocks aside
+          if (pointer && !drag && pointer.mouse) {
+            for (const b of blocks) {
+              const dx = b.x - pointer.x
+              const dy = b.y - pointer.y
+              const d2 = dx * dx + dy * dy
+              if (d2 < 3600 && d2 > 1) {
+                const d = Math.sqrt(d2)
+                b.x += (dx / d) * 1.4
+                b.y += (dy / d) * 1.4
+              }
+            }
+          }
+          for (let it = 0; it < 3; it++) {
+            collide()
+            for (const b of blocks) bounds(b)
+          }
+        }
+        function collide() {
+          const cell = R[1] * 2
+          const grid = new Map()
+          for (const b of blocks) {
+            const k = ((b.x / cell) | 0) * 4096 + ((b.y / cell + 64) | 0)
+            const list = grid.get(k)
+            if (list) list.push(b)
+            else grid.set(k, [b])
+          }
+          for (const b of blocks) {
+            const cx = (b.x / cell) | 0
+            const cy = (b.y / cell + 64) | 0
+            for (let i = -1; i <= 1; i++)
+              for (let j = -1; j <= 1; j++) {
+                const list = grid.get((cx + i) * 4096 + cy + j)
+                if (!list) continue
+                for (const o of list) {
+                  if (o === b || o.x < b.x || (o.x === b.x && o.y <= b.y)) continue
+                  const dx = o.x - b.x
+                  const dy = o.y - b.y
+                  const min = b.r + o.r
+                  const d2 = dx * dx + dy * dy
+                  if (d2 >= min * min || d2 === 0) continue
+                  const d = Math.sqrt(d2)
+                  const push = ((min - d) / d) * 0.5
+                  const wb = b === drag ? 0 : o === drag ? 2 : 1
+                  const wo = o === drag ? 0 : b === drag ? 2 : 1
+                  b.x -= dx * push * wb
+                  b.y -= dy * push * wb
+                  o.x += dx * push * wo
+                  o.y += dy * push * wo
+                }
+              }
+          }
+        }
+        function bounds(b) {
+          if (b === drag) return
+          const bounce = 0.45
+          if (b.x < b.r) {
+            const v = b.x - b.px
+            b.x = b.r
+            b.px = b.x + v * bounce
+          } else if (b.x > W - b.r) {
+            const v = b.x - b.px
+            b.x = W - b.r
+            b.px = b.x + v * bounce
+          }
+          if (b.y > H - b.r) {
+            const v = b.y - b.py
+            b.y = H - b.r
+            b.py = b.y + v * bounce
+            b.px += (b.x - b.px) * 0.08 // a little friction on the floor
+          }
+          for (const s of solids) {
+            const nx = Math.max(s.x, Math.min(b.x, s.x + s.w))
+            const ny = Math.max(s.y, Math.min(b.y, s.y + s.h))
+            let dx = b.x - nx
+            let dy = b.y - ny
+            const d2 = dx * dx + dy * dy
+            if (d2 >= b.r * b.r) continue
+            if (d2 === 0) {
+              // inside: out through the top
+              b.y = s.y - b.r
+              b.py = b.y
+              continue
+            }
+            const d = Math.sqrt(d2)
+            dx /= d
+            dy /= d
+            const vx = b.x - b.px
+            const vy = b.y - b.py
+            b.x = nx + dx * b.r
+            b.y = ny + dy * b.r
+            const vn = vx * dx + vy * dy
+            if (vn < 0) {
+              b.px = b.x - (vx - (1 + bounce) * vn * dx)
+              b.py = b.y - (vy - (1 + bounce) * vn * dy)
+            }
+          }
+        }
+        // each look (colour, label, size) is drawn once, then stamped
+        const sprites = new Map()
+        let spriteDpr = 1
+        function sprite(b) {
+          const r = Math.round(b.r)
+          const key = `${b.c}|${b.l}|${r}`
+          let c = sprites.get(key)
+          if (c) return c
+          const pad = 5
+          const size = (r * 2 + pad * 2) * spriteDpr
+          c = document.createElement('canvas')
+          c.width = c.height = Math.ceil(size)
+          const x = c.getContext('2d')
+          x.scale(spriteDpr, spriteDpr)
+          x.translate(r + pad, r + pad)
+          x.lineWidth = 2.5
+          x.fillStyle = lineColor
+          x.beginPath()
+          x.roundRect(-r + 2.5, -r + 2.5, r * 2, r * 2, r * 0.62)
+          x.fill()
+          x.fillStyle = b.c
+          x.strokeStyle = lineColor
+          x.beginPath()
+          x.roundRect(-r, -r, r * 2, r * 2, r * 0.62)
+          x.fill()
+          x.stroke()
+          x.fillStyle = '#2a1609'
+          x.textAlign = 'center'
+          x.textBaseline = 'middle'
+          x.font = `800 ${Math.round(r * (b.l.length > 2 ? 0.62 : 0.86))}px 'Pretendard Variable', Pretendard, sans-serif`
+          x.fillText(b.l, 0, 1)
+          c.half = r + pad
+          sprites.set(key, c)
+          return c
+        }
+        function draw() {
+          g.setTransform(1, 0, 0, 1, 0, 0)
+          g.clearRect(0, 0, cv.width, cv.height)
+          const now = performance.now()
+          const d = spriteDpr
+          for (const b of blocks) {
+            const age = Math.min(1, (now - b.born) / 260)
+            const k = age < 1 ? 0.4 + 0.6 * age + 0.25 * Math.sin(age * Math.PI) : 1
+            const s = sprite(b)
+            const cos = Math.cos(b.a) * k
+            const sin = Math.sin(b.a) * k
+            g.setTransform(cos, sin, -sin, cos, b.x * d, b.y * d)
+            g.drawImage(s, -s.half * d, -s.half * d)
+          }
+        }
+        const local = (e) => {
+          const z = cv.getBoundingClientRect()
+          return { x: e.clientX - z.left, y: e.clientY - z.top, mouse: e.pointerType === 'mouse' }
+        }
+        cv.addEventListener('pointerdown', (e) => {
+          const p = local(e)
+          pointer = p
+          let hit = null
+          for (let i = blocks.length - 1; i >= 0; i--) {
+            const b = blocks[i]
+            if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.r + 6) ** 2) {
+              hit = b
+              break
+            }
+          }
+          if (hit) {
+            drag = hit
+            cv.setPointerCapture(e.pointerId)
+          } else for (let i = 0; i < 7; i++) spawn(p.x, p.y, (Math.random() - 0.5) * 14, -Math.random() * 10 - 2)
+        })
+        cv.addEventListener('pointermove', (e) => {
+          pointer = local(e)
+        })
+        const letGo = () => {
+          drag = null
+        }
+        cv.addEventListener('pointerup', letGo)
+        cv.addEventListener('pointercancel', letGo)
+        cv.addEventListener('pointerleave', () => {
+          if (!drag) pointer = null
+        })
+        $('[data-pour]').addEventListener('click', () => {
+          queue += 1000
+          counter.classList.add('bump')
+          setTimeout(() => counter.classList.remove('bump'), 250)
+        })
+        new IntersectionObserver(([e]) => (running = e.isIntersecting)).observe(zone)
+        addEventListener('resize', layout)
+        document.fonts?.ready.then(() => {
+          sprites.clear() // labels drawn before the font arrived
+          layout()
+        })
+        layout()
+        showCount()
+
+        // ---------- 2. storage ----------
+        const store = $('.store')
+        const pin = $('.store-pin')
+        const jarsEl = $('.jars')
+        const gauge = $('[data-gauge]')
+        const examples = $('.examples')
+        const JARS = phone ? 16 : 30
+        const jars = []
+        for (let i = 0; i < JARS; i++) {
+          const j = document.createElement('div')
+          j.className = 'jar'
+          j.hidden = i > 0
+          j.innerHTML = `<div class="jar-lid"></div><div class="jar-body"><div class="jar-fill"></div></div><span class="jar-label">${jarsEl.dataset.space} ${i + 1}</span>`
+          jarsEl.append(j)
+          jars.push(j)
+        }
+        let lastStore = ''
+        function storeFrame() {
+          const r = store.getBoundingClientRect()
+          const span = r.height - innerHeight
+          const p = Math.max(0, Math.min(1, -r.top / span))
+          const p1 = Math.min(1, p / 0.38)
+          const p2 = Math.max(0, Math.min(1, (p - 0.46) / 0.46))
+          const n = p2 > 0 ? 1 + Math.ceil(p2 * (JARS - 1)) : 1
+          const key = `${p1.toFixed(3)}|${n}`
+          if (key === lastStore) return
+          lastStore = key
+          jars[0].style.setProperty('--f', p1)
+          jars[0].classList.toggle('full', p2 > 0)
+          jars.forEach((j, i) => {
+            if (i === 0) return
+            const show = i < n
+            if (show && j.hidden) {
+              j.hidden = false
+              requestAnimationFrame(() => j.classList.add('full'))
+            } else if (!show && !j.hidden) {
+              j.hidden = true
+              j.classList.remove('full')
+            }
+          })
+          const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 6
+          jarsEl.style.setProperty('--cols', cols)
+          jarsEl.style.setProperty('--rows', Math.ceil(n / cols))
+          jarsEl.classList.toggle('many', n > 4)
+          pin.classList.toggle('phase2', p2 > 0)
+          examples.classList.toggle('on', p1 >= 1 && p2 === 0)
+          gauge.textContent =
+            p2 === 0 ? (p1 >= 1 ? '5GB+' : `${(p1 * 5).toFixed(1)} GB`) : n >= JARS ? '∞' : `${n * 5}GB+`
         }
 
-        // marquee: drifts on its own, scrolling speeds it up and turns it around
-        const tracks = [...document.querySelectorAll('.track')].map((el) => {
-          el.innerHTML += el.innerHTML // seamless loop
+        // ---------- marquee, header, and the frame loop ----------
+        const header = $('header')
+        const tracks = $$('.track').map((el) => {
+          el.innerHTML += el.innerHTML
           return { el, x: 0, base: Number(el.dataset.speed) }
         })
         let lastY = scrollY
         let push = 0
         let dir = 1
-        const depth = [...document.querySelectorAll('[data-depth]')]
         function frame() {
           const y = scrollY
           const dy = y - lastY
@@ -1853,67 +2447,206 @@
             if (t.x > 0) t.x -= half
             t.el.style.transform = `translate3d(${t.x}px,0,0)`
           }
-          if (y < innerHeight * 1.2) for (const el of depth) el.style.translate = `0 ${y * Number(el.dataset.depth)}px`
           header.classList.toggle('scrolled', y > 8)
+          if (running) {
+            step()
+            draw()
+          }
+          storeFrame()
           requestAnimationFrame(frame)
         }
         if (!calm) requestAnimationFrame(frame)
-        else addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 8), { passive: true })
+        else {
+          storeFrame()
+          addEventListener(
+            'scroll',
+            () => {
+              header.classList.toggle('scrolled', scrollY > 8)
+              storeFrame()
+            },
+            { passive: true },
+          )
+        }
 
-        // stickers: pick one up, let go, it springs back
-        document.querySelectorAll('[data-drag]').forEach((el) => {
-          let sx = 0
-          let sy = 0
-          el.addEventListener('pointerdown', (e) => {
-            el.setPointerCapture(e.pointerId)
-            el.classList.add('dragging')
-            sx = e.clientX
-            sy = e.clientY
-          })
-          el.addEventListener('pointermove', (e) => {
-            if (!el.classList.contains('dragging')) return
-            const dx = e.clientX - sx
-            const dy = e.clientY - sy
-            el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 12}deg) scale(1.08)`
-          })
-          const drop = () => {
-            el.classList.remove('dragging')
-            el.style.transform = ''
-          }
-          el.addEventListener('pointerup', drop)
-          el.addEventListener('pointercancel', drop)
+        // ---------- 3. files ----------
+        const drop = $('.drop')
+        const verdict = $('.verdict', drop)
+        const doc = $('.doc', drop)
+        const LIMIT = 70 * 1024 * 1024
+        const human = (n) =>
+          n >= 1024 ** 3
+            ? `${(n / 1024 ** 3).toFixed(1)}GB`
+            : n >= 1024 ** 2
+              ? `${(n / 1024 ** 2).toFixed(1)}MB`
+              : `${Math.max(1, Math.round(n / 1024))}KB`
+        function judge(file) {
+          if (!file) return
+          const ok = file.size <= LIMIT
+          const name = file.name.length > 28 ? `${file.name.slice(0, 25)}…` : file.name
+          verdict.textContent = (ok ? drop.dataset.ok : drop.dataset.big).replace('%s', `${name} (${human(file.size)})`)
+          verdict.className = `verdict ${ok ? 'ok' : 'big'}`
+          void verdict.offsetWidth
+          verdict.classList.add('pop')
+          doc.style.setProperty('--s', 0.6 + Math.min(1, file.size / LIMIT) * 0.6)
+        }
+        ;['dragenter', 'dragover'].forEach((t) =>
+          drop.addEventListener(t, (e) => {
+            e.preventDefault()
+            drop.classList.add('over')
+          }),
+        )
+        ;['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')))
+        drop.addEventListener('drop', (e) => {
+          e.preventDefault()
+          judge(e.dataTransfer?.files?.[0])
+        })
+        $('[data-file]').addEventListener('change', (e) => judge(e.target.files?.[0]))
+        // a file dropped next to the box does not open in the tab
+        addEventListener('dragover', (e) => e.preventDefault())
+        addEventListener('drop', (e) => e.preventDefault())
+
+        const size = $('[data-size]')
+        const mb = $('[data-mb]')
+        const kind = $('[data-kind]')
+        function sized() {
+          const v = Number(size.value)
+          mb.textContent = v
+          kind.textContent =
+            v <= 6 ? size.dataset.l1 : v <= 24 ? size.dataset.l2 : v <= 48 ? size.dataset.l3 : size.dataset.l4
+          size.style.setProperty('--p', `${((v - 1) / 69) * 100}%`)
+          doc.style.setProperty('--s', 0.6 + (v / 70) * 0.6)
+        }
+        size.addEventListener('input', sized)
+        sized()
+
+        // ---------- 4. toys ----------
+        // members: invite as many as you like
+        const faces = $('[data-faces]')
+        const names = faces.dataset.faces.split(',')
+        const members = $('[data-members]')
+        let people = 0
+        function invite() {
+          const name = names[people % names.length]
+          const f = document.createElement('span')
+          f.className = 'face'
+          f.textContent = name.slice(0, phone ? 1 : 2)
+          f.title = name
+          f.style.background = COLORS[people % 5]
+          if (faces.children.length >= (phone ? 12 : 18)) faces.firstElementChild.remove()
+          faces.append(f)
+          people++
+          members.textContent = fill(members.dataset.tpl, people + 1)
+        }
+        for (let i = 0; i < 3; i++) invite()
+        $('[data-invite]').addEventListener('click', invite)
+
+        // sync: what you type arrives on the other device
+        const syncIn = $('[data-sync-in]')
+        const syncOut = $('[data-sync-out]')
+        const beam = $('.beam')
+        let syncT
+        syncIn.addEventListener('input', () => {
+          clearTimeout(syncT)
+          syncT = setTimeout(() => {
+            beam.classList.remove('go')
+            void beam.offsetWidth
+            beam.classList.add('go')
+            setTimeout(() => {
+              $('.mirror', syncOut).textContent = syncIn.value
+              syncOut.classList.remove('pulse')
+              void syncOut.offsetWidth
+              syncOut.classList.add('pulse')
+            }, 380)
+          }, 250)
         })
 
-        // the cake goes boing (and the bottom one throws sprinkles)
-        const colors = ['#ff8801', '#e8483b', '#8cbf3f', '#a9d8ee', '#f6a53b']
-        document.querySelectorAll('[data-boing]').forEach((el) => {
-          el.addEventListener('click', (e) => {
-            el.classList.remove('boing')
-            void el.offsetWidth
-            el.classList.add('boing')
-            if (calm || !el.hasAttribute('data-crumbs')) return
-            const r = el.getBoundingClientRect()
-            for (let i = 0; i < 16; i++) {
-              const c = document.createElement('i')
-              c.className = 'crumb'
-              c.style.left = `${r.left + r.width / 2}px`
-              c.style.top = `${r.top + r.height / 2}px`
-              c.style.background = colors[i % colors.length]
-              document.body.append(c)
-              const a = (Math.PI * 2 * i) / 16 + Math.random() * 0.4
-              const d = 90 + Math.random() * 90
-              c.animate(
-                [
-                  { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-                  {
-                    transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 80}px) rotate(${360 + Math.random() * 360}deg)`,
-                    opacity: 0,
-                  },
-                ],
-                { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.4,1)' },
-              ).onfinish = () => c.remove()
-            }
-          })
+        // history: rewind
+        const hist = $('[data-history]')
+        const ver = $('.version')
+        const versions = $$('.history-list li')
+        hist.addEventListener('input', () => {
+          const v = versions[Number(hist.value)]
+          const b = document.createElement('b')
+          b.textContent = v.dataset.t
+          b.className = 'pop'
+          const s = document.createElement('span')
+          s.textContent = v.dataset.m
+          ver.replaceChildren(b, s)
+          hist.style.setProperty('--p', `${(Number(hist.value) / 3) * 100}%`)
+        })
+
+        // offline: notes wait on the device, then sync
+        const toy = $('[data-offline-toy]')
+        const memos = $('.memos', toy)
+        const wifiBtn = $('[data-wifi]', toy)
+        const status = $('.wifi', toy)
+        const pool = toy.dataset.memos.split(',')
+        let online = true
+        let m = 0
+        function renderWifi() {
+          const waiting = $$('.waiting', memos).length
+          toy.classList.toggle('offline', !online)
+          status.textContent = online ? status.dataset.done : fill(status.dataset.wait, waiting)
+        }
+        function addMemo() {
+          const li = document.createElement('li')
+          li.textContent = pool[m++ % pool.length]
+          if (!online) li.className = 'waiting'
+          if (memos.children.length >= 8) memos.firstElementChild.remove()
+          memos.append(li)
+          renderWifi()
+        }
+        wifiBtn.addEventListener('click', () => {
+          online = !online
+          wifiBtn.textContent = online ? wifiBtn.dataset.off : wifiBtn.dataset.on
+          if (online && $$('.waiting', memos).length) {
+            toy.classList.add('syncing')
+            status.textContent = status.dataset.syncing
+            setTimeout(() => {
+              $$('.waiting', memos).forEach((li, i) => setTimeout(() => li.classList.remove('waiting'), i * 120))
+              toy.classList.remove('syncing')
+              setTimeout(renderWifi, 600)
+            }, 900)
+          } else renderWifi()
+        })
+        $('[data-memo]', toy).addEventListener('click', addMemo)
+        addMemo()
+        addMemo()
+
+        // ---------- poke the price tag; the cake goes boing ----------
+        const tag = $('[data-swing]')
+        tag.addEventListener('pointerdown', () => {
+          tag.classList.remove('in')
+          void tag.offsetWidth
+          tag.classList.add('in')
+        })
+        const cake = $('[data-boing]')
+        cake.addEventListener('click', () => {
+          cake.classList.remove('boing')
+          void cake.offsetWidth
+          cake.classList.add('boing')
+          if (calm) return
+          const r = cake.getBoundingClientRect()
+          for (let i = 0; i < 18; i++) {
+            const c = document.createElement('i')
+            c.className = 'crumb'
+            c.style.left = `${r.left + r.width / 2}px`
+            c.style.top = `${r.top + r.height / 2}px`
+            c.style.background = COLORS[i % 5]
+            document.body.append(c)
+            const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.4
+            const d = 90 + Math.random() * 100
+            c.animate(
+              [
+                { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+                {
+                  transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 80}px) rotate(${360 + Math.random() * 360}deg)`,
+                  opacity: 0,
+                },
+              ],
+              { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.4,1)' },
+            ).onfinish = () => c.remove()
+          }
         })
       })()
     </script>
