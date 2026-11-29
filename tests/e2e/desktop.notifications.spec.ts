@@ -123,7 +123,7 @@ test('push while closed: the switch subscribes, the worker gets only times, the 
   const items = await page.evaluate(
     () =>
       new Promise<{ title: string; url: string }[]>((resolve) => {
-        const r = indexedDB.open('tarte-push', 1)
+        const r = indexedDB.open('wn:push', 1)
         r.onsuccess = () => {
           const g = r.result.transaction('kv').objectStore('kv').get('reminders')
           g.onsuccess = () => resolve(g.result)

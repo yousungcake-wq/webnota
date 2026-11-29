@@ -1,5 +1,5 @@
 /**
- * The device's reminder list for the service worker (M10-03): IndexedDB "tarte-push" —
+ * The device's reminder list for the service worker (M10-03): IndexedDB "wn:push" —
  * what to show when an (empty) push arrives, and which reminders were already shown.
  * Same layout as public/push-sw.js.
  */
@@ -13,7 +13,7 @@ export interface PushItem {
 
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open('tarte-push', 1)
+    const r = indexedDB.open('wn:push', 1)
     r.onupgradeneeded = () => r.result.createObjectStore('kv')
     r.onsuccess = () => resolve(r.result)
     r.onerror = () => reject(r.error)

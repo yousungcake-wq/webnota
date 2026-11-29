@@ -12,7 +12,7 @@ test.describe('phone', () => {
   test('opens full-screen; back goes to home tabs (not out of the app)', async ({ page }) => {
     await expect(page.locator('.sidebar')).toHaveCount(0)
     await page.getByLabel('뒤로').tap()
-    await expect(page.locator('.tab')).toHaveCount(4)
+    await expect(page.locator('.tab')).toHaveCount(5)
   })
 
   async function newPageAndFocusBody(page: Page) {

@@ -12,3 +12,5 @@ export const loadJoinLinkDialog = () => import('./JoinLinkDialog')
 export { JOIN_AFTER_CONNECT_KEY, PENDING_JOINS_SUFFIX } from './joinKeys'
 export const loadPendingJoins = () => import('./addSpace')
 export { joinRequestsStore } from './requestsStore'
+/** A space's settings (members and join requests), opened from the inbox (M10-04). */
+export const loadSpaceDialog = () => import('./SpaceDialog')

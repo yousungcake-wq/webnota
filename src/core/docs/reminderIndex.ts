@@ -1,7 +1,8 @@
 import type * as Y from 'yjs'
-import { remindersStore } from '../store/reminders'
+import { addEvents } from '../store/events'
+import { markRead, remindersStore } from '../store/reminders'
 import { databaseIdOf } from '../model/views'
-import { remindersInPage, remindersInRows, type Reminder } from '../model/reminders'
+import { mentionsOf, remindersInPage, remindersInRows, type Reminder } from '../model/reminders'
 import { onAnyDocUpdate, openDoc, pageDocName, retainDoc } from './registry'
 import { inSpace, spaceOfDb } from './route'
 import { wsKey } from './slots'
@@ -15,6 +16,7 @@ import { allViews, viewDoc } from './workspace'
  */
 const KEY = () => wsKey('reminders')
 const SCANNED = () => wsKey('reminders-scanned')
+const MENTIONS_SCANNED = () => wsKey('mentions-scanned')
 const byDoc = new Map<string, Reminder[]>()
 
 export { remindersStore }
@@ -42,11 +44,42 @@ function load() {
 /** A view that shows database `dbId` (to open its rows). */
 const viewOfDb = (dbId: string) => allViews().find((v) => databaseIdOf(viewDoc(v.id), v.id) === dbId && !v.deletedAt)
 
+// ---- mentions of me (M10-04): a message in the inbox ----
+let me: string | null = null
+/** Whose mentions to collect (the connected account). */
+export function setMentionLogin(login: string | null) {
+  const changed = login !== me
+  me = login
+  if (changed && login && started) idle(() => void scanAll())
+}
+/** While the first scan runs, mentions already there go in as read (not news). */
+let quiet = false
+let scanning = false
+
+function collectMentions(doc: Y.Doc, viewId: string) {
+  if (!me) return
+  const found = mentionsOf(doc, viewId, me)
+  if (!found.length) return
+  const added = addEvents(
+    found.map((m) => ({
+      kind: 'mention' as const,
+      key: m.key,
+      at: Date.now(),
+      viewId,
+      blockId: m.blockId,
+      text: m.text,
+    })),
+  )
+  if (quiet && added.length) markRead(added.map((e) => e.key))
+}
+
 async function reindex(name: string, doc: Y.Doc) {
   const inner = parseSpaceDoc(name).name
   let found: Reminder[] = []
-  if (inner.startsWith('doc/')) found = remindersInPage(doc, inner.slice(4))
-  else if (inner.startsWith('dbr/')) {
+  if (inner.startsWith('doc/')) {
+    found = remindersInPage(doc, inner.slice(4))
+    collectMentions(doc, inner.slice(4))
+  } else if (inner.startsWith('dbr/')) {
     const dbId = inner.split('/')[1]!
     const view = viewOfDb(dbId)
     if (view) {
@@ -79,7 +112,11 @@ function later(name: string, doc: Y.Doc) {
 
 /** The first time: every page (and database shard) once, in the background. */
 async function scanAll() {
-  if (localStorage.getItem(SCANNED())) return
+  if (localStorage.getItem(SCANNED()) && (!me || localStorage.getItem(MENTIONS_SCANNED()))) return
+  if (scanning) return
+  scanning = true
+  const mentionsFirst = !!me && !localStorage.getItem(MENTIONS_SCANNED())
+  quiet = mentionsFirst
   for (const v of allViews()) {
     if (v.deletedAt || v.kind !== 'document') continue
     const name = pageDocName(v.id)
@@ -93,20 +130,23 @@ async function scanAll() {
     }
     await new Promise((r) => setTimeout(r, 0))
   }
+  quiet = false
+  scanning = false
   try {
     localStorage.setItem(SCANNED(), '1')
+    if (mentionsFirst) localStorage.setItem(MENTIONS_SCANNED(), '1')
   } catch {
     /* scanned again next time */
   }
 }
 
 let started = false
+const idle = (cb: () => void) => (globalThis.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 2000)))(cb)
 export function startReminderIndex() {
   if (started) return
   started = true
   load()
   onAnyDocUpdate((name, doc) => later(name, doc))
-  const idle = globalThis.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 2000))
   idle(() => void scanAll())
 }
 

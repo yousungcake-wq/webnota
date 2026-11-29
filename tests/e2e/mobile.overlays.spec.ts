@@ -19,7 +19,7 @@ test.describe('phone overlays', () => {
     await expect(page.locator('.wn-editor')).toBeVisible()
     // The next back leaves the page for the home tabs, as before.
     await page.getByLabel('뒤로').tap()
-    await expect(page.locator('.tab')).toHaveCount(4)
+    await expect(page.locator('.tab')).toHaveCount(5)
   })
 
   test('a sheet item that navigates lands on the new page; back returns', async ({ page }) => {

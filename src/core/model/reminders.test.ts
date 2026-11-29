@@ -4,6 +4,7 @@ import {
   cellReminderAt,
   cellReminderKind,
   localTime,
+  mentionsOf,
   presetOf,
   reminderValue,
   remindersInPage,
@@ -66,5 +67,21 @@ describe('date cell reminders (M10-00)', () => {
       'dayBefore9',
     )
     expect(cellReminderKind({ start, includeTime: true })).toBeNull()
+  })
+
+  it('finds person mentions of me (any case), not of others (M10-04)', () => {
+    const doc = new Y.Doc()
+    const p = new Y.XmlElement('paragraph')
+    p.setAttribute('blockId', 'b9')
+    const me = new Y.XmlElement('mention')
+    me.setAttribute('kind', 'person')
+    me.setAttribute('login', 'Carol')
+    const other = new Y.XmlElement('mention')
+    other.setAttribute('kind', 'person')
+    other.setAttribute('login', 'dave')
+    p.insert(0, [new Y.XmlText('review '), me, other])
+    doc.getXmlFragment('default').insert(0, [p])
+    expect(mentionsOf(doc, 'v1', 'carol')).toEqual([{ key: 'mention:v1:b9', blockId: 'b9', text: 'review' }])
+    expect(mentionsOf(doc, 'v1', 'erin')).toEqual([])
   })
 })

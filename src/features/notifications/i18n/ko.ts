@@ -21,5 +21,9 @@ export const ko = {
     '알림 시각에 앱이 꺼져 있어도 알려 줘요. 서버에는 알림 시각만 보내고 내용은 보내지 않아요. 아이폰은 홈 화면에 추가한 앱에서만 돼요.',
   'notif.pushUnsupported': '이 브라우저에서는 푸시를 쓸 수 없어요. 홈 화면에 추가한 앱에서 다시 시도해 주세요.',
   'notif.pushFailed': '푸시를 켜지 못했어요: {error}',
+  'notif.mentioned': '{page}에서 나를 멘션했어요',
+  'notif.request': '{who}님이 "{space}" 스페이스에 들어오고 싶어해요',
+  'notif.joined': '"{space}" 스페이스에 들어왔어요',
+  'notif.requestHint': '열어서 허용하거나 거절하세요',
 }
 export type NotifKey = keyof typeof ko

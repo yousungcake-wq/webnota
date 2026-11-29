@@ -131,3 +131,29 @@ export function cellReminderKind(
     if ((k !== 'atTime' || v.includeTime) && cellReminderAt(v.start, k, base) === v.reminder) return k
   return null
 }
+
+/** Person mentions of `login` in a page document (M10-04): where they are and the block's text. */
+export function mentionsOf(doc: Y.Doc, viewId: string, login: string) {
+  const out: { key: string; blockId: string | null; text: string }[] = []
+  const me = login.toLowerCase()
+  const walk = (node: Y.XmlFragment | Y.XmlElement, block: Y.XmlElement | null) => {
+    for (const c of node.toArray()) {
+      if (!(c instanceof Y.XmlElement)) continue
+      const here = BLOCKS.has(c.nodeName) ? c : block
+      if (c.nodeName === 'mention' && c.getAttribute('kind') === 'person') {
+        const who = c.getAttribute('login') as unknown
+        if (typeof who === 'string' && who.toLowerCase() === me) {
+          const blockId = (here?.getAttribute('blockId') as string | undefined) ?? null
+          out.push({
+            key: `mention:${viewId}:${blockId ?? `#${out.length}`}`,
+            blockId,
+            text: (here ? textOf(here) : '').trim().slice(0, 120),
+          })
+        }
+      }
+      walk(c, here)
+    }
+  }
+  walk(doc.getXmlFragment('default'), null)
+  return out
+}

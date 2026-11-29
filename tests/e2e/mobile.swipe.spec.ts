@@ -66,7 +66,7 @@ test.describe('phone swipes (MB-13, M7-04)', () => {
       await expect(page.locator('.wn-editor')).toBeVisible()
       return
     }
-    await expect(page.locator('.tab')).toHaveCount(4)
+    await expect(page.locator('.tab')).toHaveCount(5)
     // a short edge swipe does nothing
     await page.locator('.tree-row').first().locator('.tree-title').tap()
     await expect(page.locator('.wn-editor')).toBeVisible()

@@ -1,7 +1,7 @@
 /* Reminder pushes (M10-03), imported by the generated service worker (vite.config.ts).
  * The push carries nothing: the device's own reminder list (kept here by the app in
- * IndexedDB "tarte-push") says what is due, so no reminder text ever leaves the device. */
-const PUSH_DB = 'tarte-push'
+ * IndexedDB "wn:push") says what is due, so no reminder text ever leaves the device. */
+const PUSH_DB = 'wn:push'
 
 function pushDb() {
   return new Promise((resolve, reject) => {

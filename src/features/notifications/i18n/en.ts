@@ -25,4 +25,8 @@ export const en: Record<NotifKey, string> = {
     'Get reminders at their time even when the app is closed. Only the times go to the server, never what they say. On iPhone this needs the app added to the home screen.',
   'notif.pushUnsupported': 'Push is not available in this browser. Try again from the app added to your home screen.',
   'notif.pushFailed': 'Could not turn on push: {error}',
+  'notif.mentioned': 'You were mentioned in {page}',
+  'notif.request': '{who} asks to join the space "{space}"',
+  'notif.joined': 'You joined the space "{space}"',
+  'notif.requestHint': 'Open to allow or decline',
 }

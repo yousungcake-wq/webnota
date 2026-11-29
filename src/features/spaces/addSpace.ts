@@ -2,6 +2,7 @@ import { freshToken } from '@/core/auth/auth'
 import { wsKey } from '@/core/docs/slots'
 import { ws } from '@/core/docs/workspace'
 import { createSpace, listSpaces } from '@/core/model/views'
+import { addEvents } from '@/core/store/events'
 import { setCurrentSpace } from '@/core/store/prefs'
 import { syncNow } from '@/core/sync/controller'
 import type { SharedSpaceOffer } from '@/core/sync/session'
@@ -28,6 +29,19 @@ export async function addSharedSpace(offer: SharedSpaceOffer) {
   setCurrentSpace(meta.id)
   syncNow()
   return { id: meta.id, name: meta.name }
+}
+
+/** "You joined …" in the inbox (M10-04). */
+function noteJoined(repo: string, added: { id: string; name: string }) {
+  addEvents([
+    {
+      kind: 'joined',
+      key: `joined:${repo.toLowerCase()}:${Date.now()}`,
+      at: Date.now(),
+      spaceId: added.id,
+      space: added.name,
+    },
+  ])
 }
 
 export function joinErrorMessage(e: unknown) {
@@ -105,6 +119,7 @@ export async function checkPendingJoins() {
       }
       if (!open) continue
       const added = await addOpenedSpace(p.repo)
+      noteJoined(p.repo, added)
       await loadShareMessages()
       toast(sh('join.done', { name: added.name }))
     } catch {
@@ -145,8 +160,20 @@ export function watchJoinRequests(login: string) {
     const before = joinRequestsStore.get()
     const next: Record<string, number> = {}
     for (const s of owned) {
-      const n = (await invites.readRequests(token, s.repo!).catch(() => ({ requests: [] }))).requests.length
+      const { requests } = await invites.readRequests(token, s.repo!).catch(() => ({ requests: [] }))
+      const n = requests.length
       if (n) next[s.id] = n
+      // each request is a message in the inbox (M10-04)
+      addEvents(
+        requests.map((r) => ({
+          kind: 'request' as const,
+          key: `request:${s.repo!.toLowerCase()}:${r.login}:${r.at}`,
+          at: r.at,
+          spaceId: s.id,
+          space: s.name,
+          who: r.login,
+        })),
+      )
       if (n > (before[s.id] ?? 0)) {
         await loadShareMessages()
         toast(sh('requests.notice', { space: s.name, n }))
@@ -214,6 +241,7 @@ export async function autoJoinSpaces(me: string) {
       try {
         const added = await addSharedSpace(o)
         dropPending(o.repo)
+        noteJoined(o.repo, added)
         await loadShareMessages()
         toast(sh('join.done', { name: added.name }))
       } catch {
