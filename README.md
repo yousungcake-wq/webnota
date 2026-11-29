@@ -83,7 +83,7 @@ Worker 허용 출처(`ALLOWED_ORIGINS`)는 `https://<아이디>.github.io`와 `h
    - GitHub App name: 예) `WebNota-<아이디>` · Homepage URL: `https://<아이디>.github.io/<저장소>/`
    - **Callback URL**: `https://<아이디>.github.io/<저장소>/` (끝의 `/` 포함) · "Expire user authorization tokens" 켜 둠
    - **Webhook**: Active **끄기**
-   - **Repository permissions**: Administration **Read and write**, Contents **Read and write**, Pages **Read and write** (나머지는 그대로)
+   - **Repository permissions**: Administration, Contents, Pages, Repository creation을 **Read and write** (Metadata는 자동 Read-only, 나머지는 그대로)
    - **Where can this GitHub App be installed?** → **Any account** (다른 사람도 쓰려면 필수)
    - Create GitHub App
 2. **값 4개 챙기기** (만든 앱 화면):
