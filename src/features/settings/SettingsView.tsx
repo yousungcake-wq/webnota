@@ -1,6 +1,6 @@
-import { LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, Cake } from 'lucide-react'
+import { LogIn, LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, Cake, UserRound } from 'lucide-react'
 import { Fragment, lazy, Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { appInstallUrl, isAppToken, oauthAvailable, startLogin } from '@/core/auth/auth'
+import { oauthAvailable, startLogin } from '@/core/auth/auth'
 import { FLAGS, setFlag, type FlagName } from '@/core/flags'
 import { useFlag } from '@/core/store/flags'
 import { getLang, getLangPref, LANG_NAMES, LANGS, setLangPref, t, type MessageKey } from '@/core/i18n'
@@ -46,14 +46,6 @@ import { useSpaces } from '@/core/store/views'
 // settings strings are a lazy dictionary (M7-00): loaded with this chunk
 const messages = loadSettingsMessages()
 
-function Github({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-    </svg>
-  )
-}
-
 /** Renders a message whose parameters are elements. */
 
 /** A settings message around element parameters (links, code). */
@@ -97,40 +89,23 @@ export function SettingsView() {
 
       <section className="card">
         <h2>
-          <Github size={18} /> {st('settings.github')}
+          <UserRound size={18} /> {st('settings.github')}
         </h2>
         {sync.account ? (
           <>
+            {/* minimal (feedback 3-6): who, when, sync now, sign out — no storage details */}
             <div className="account">
               <img src={sync.account.avatarUrl} alt="" width={40} height={40} />
               <div>
                 <div className="account-name">{sync.account.login}</div>
-                <div className="muted small">
-                  {parts('settings.privateRepo', { repo: <code>{`${sync.account.owner}/${sync.account.repo}`}</code> })}
+                <div className="muted small row-gap">
+                  <SyncBadge />
+                  {sync.lastSyncedAt &&
+                    st('settings.lastSynced', { time: new Date(sync.lastSyncedAt).toLocaleTimeString(getLang()) })}
                 </div>
               </div>
             </div>
-            <div className="row-gap">
-              <SyncBadge />
-              {sync.lastSyncedAt && (
-                <span className="muted small">
-                  {st('settings.lastSynced', { time: new Date(sync.lastSyncedAt).toLocaleTimeString(getLang()) })}
-                </span>
-              )}
-            </div>
             {sync.error && <p className="error">{sync.error}</p>}
-            {/* M9-02: which repositories this sign-in can use (shared spaces need each one) */}
-            <p className="muted small" data-token-kind>
-              {isAppToken() ? st('settings.appToken') : st('settings.patToken')}
-              {isAppToken() && appInstallUrl() && (
-                <>
-                  {' '}
-                  <a href={appInstallUrl()!} target="_blank" rel="noreferrer">
-                    {st('settings.appRepos')}
-                  </a>
-                </>
-              )}
-            </p>
             {!!sync.deniedSpaces?.length && (
               <p className="error" data-denied>
                 {st('settings.deniedSpaces', { count: sync.deniedSpaces.length })}
@@ -164,7 +139,7 @@ export function SettingsView() {
             {sync.error && <p className="error">{sync.error}</p>}
             {oauthAvailable && (
               <Button variant="primary" full onClick={() => startLogin()}>
-                <Github size={18} /> {st('settings.login')}
+                <LogIn size={18} /> {st('settings.login')}
               </Button>
             )}
             <details className="pat" open={!oauthAvailable}>

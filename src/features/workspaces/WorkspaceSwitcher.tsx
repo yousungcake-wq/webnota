@@ -42,11 +42,8 @@ export function WorkspaceSwitcher() {
         aria-label={t('ws.switch')}
         onClick={(e) => setAnchor(e.currentTarget)}
       >
-        {slot.icon ? (
-          <span className="ws-icon">{slot.icon}</span>
-        ) : (
-          <img src={`${import.meta.env.BASE_URL}brand/logo-64.png`} alt="" width={22} height={22} />
-        )}
+        {/* the tarte.eat logo is already above (feedback 3-7): only a chosen icon here */}
+        {slot.icon && <span className="ws-icon">{slot.icon}</span>}
         <span className="ws-name">{name}</span>
         <ChevronsUpDown size={14} />
       </button>

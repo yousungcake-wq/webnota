@@ -340,7 +340,7 @@ export async function connectFake(page: Page, login = 'tester') {
   // the token form is open when OAuth is not configured (as in tests)
   await page.getByLabel('토큰').fill('github_pat_test')
   await page.getByRole('button', { name: '연결', exact: true }).click()
-  await page.locator('code', { hasText: `${login}/webnota-data` }).waitFor()
+  await page.locator('.account-name', { hasText: login }).waitFor()
 }
 
 /**

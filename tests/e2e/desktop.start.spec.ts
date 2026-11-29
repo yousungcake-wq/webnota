@@ -21,7 +21,7 @@ test('start with an account (no sign-in service configured here): settings to co
   await page.goto('/')
   await page.getByRole('button', { name: /계정으로 시작하기/ }).click()
   await expect(page).toHaveURL(/#\/settings$/)
-  await expect(page.getByRole('heading', { name: '계정 연결 · 동기화' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '계정', exact: true })).toBeVisible()
 })
 
 test('the landing page links: #/start/offline goes straight in', async ({ page }) => {
@@ -51,7 +51,7 @@ test('no "GitHub" or "WebNota" on the screens people see (M9.2-01)', async ({ pa
   await expect(page.locator('.wn-editor')).toBeVisible()
   expect(await visible()).not.toMatch(/GitHub|WebNota/)
   await page.goto('/#/settings')
-  await expect(page.getByRole('heading', { name: '계정 연결 · 동기화' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '계정', exact: true })).toBeVisible()
   // the advanced token steps (open here only because no sign-in service is configured in tests)
   const outsideTokenSteps = await page.evaluate(() => {
     const copy = document.body.cloneNode(true) as HTMLElement
