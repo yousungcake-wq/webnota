@@ -26,20 +26,20 @@ export type ReminderPreset = 'day9' | 'dayBefore9' | 'custom'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** `YYYY-MM-DDTHH:mm` for a reminder on `date` (`YYYY-MM-DD`). */
-export function reminderValue(date: string, preset: ReminderPreset, time = '09:00'): string {
+export function reminderValue(date: string, preset: ReminderPreset, time = '09:00', base = '09:00'): string {
   if (preset === 'dayBefore9') {
     const [y, m, d] = date.split('-').map(Number) as [number, number, number]
     const prev = new Date(y, m - 1, d - 1)
-    return `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}-${pad(prev.getDate())}T09:00`
+    return `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}-${pad(prev.getDate())}T${base}`
   }
-  return `${date}T${preset === 'custom' ? time : '09:00'}`
+  return `${date}T${preset === 'custom' ? time : base}`
 }
 
 /** Which preset a stored value matches for `date` (for the picker). */
-export function presetOf(date: string, value: string | null): ReminderPreset | null {
+export function presetOf(date: string, value: string | null, base = '09:00'): ReminderPreset | null {
   if (!value) return null
-  if (value === reminderValue(date, 'day9')) return 'day9'
-  if (value === reminderValue(date, 'dayBefore9')) return 'dayBefore9'
+  if (value === reminderValue(date, 'day9', base, base)) return 'day9'
+  if (value === reminderValue(date, 'dayBefore9', base, base)) return 'dayBefore9'
   return 'custom'
 }
 
@@ -114,16 +114,20 @@ export function remindersInRows(shard: Y.Doc, viewId: string, titleOf: (row: Y.M
 export type CellReminder = 'atTime' | 'day9' | 'dayBefore9'
 
 /** Epoch ms of a cell reminder for a date starting at `start`. */
-export function cellReminderAt(start: number, kind: CellReminder): number {
+export function cellReminderAt(start: number, kind: CellReminder, base = '09:00'): number {
   const d = new Date(start)
   if (kind === 'atTime') return start
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (kind === 'dayBefore9' ? 1 : 0), 9, 0).getTime()
+  const [h, m] = base.split(':').map(Number) as [number, number]
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (kind === 'dayBefore9' ? 1 : 0), h, m).getTime()
 }
 
 /** Which choice a stored cell reminder is (null: none or not one of them). */
-export function cellReminderKind(v: { start: number; includeTime: boolean; reminder?: number }): CellReminder | null {
+export function cellReminderKind(
+  v: { start: number; includeTime: boolean; reminder?: number },
+  base = '09:00',
+): CellReminder | null {
   if (v.reminder === undefined) return null
   for (const k of ['atTime', 'day9', 'dayBefore9'] as const)
-    if ((k !== 'atTime' || v.includeTime) && cellReminderAt(v.start, k) === v.reminder) return k
+    if ((k !== 'atTime' || v.includeTime) && cellReminderAt(v.start, k, base) === v.reminder) return k
   return null
 }

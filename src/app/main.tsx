@@ -9,6 +9,7 @@ import { listSpaces } from '@/core/model/views'
 import { JOIN_AFTER_CONNECT_KEY, loadPendingJoins, PENDING_JOINS_SUFFIX } from '@/features/spaces'
 import { markStarted } from '@/features/start'
 import { loadAutoUpdate } from '@/features/publish'
+import { loadAlerts } from '@/features/notifications'
 import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
@@ -136,7 +137,7 @@ async function boot() {
   startAutoSync()
   // invite links (M9-12): back to the link after connecting GitHub; requests waiting for an owner
   // reminders this device knows of (M10-00): indexed in the background
-  void import('@/core/docs/reminderIndex').then((m) => m.startReminderIndex())
+  void loadAlerts().then((m) => m.startAlerts()) // also starts the index; alerts when due (M10-02)
   // spaces shared with me appear by themselves once connected (feedback 3-1b)
   const watchShared = () => {
     const a = syncStore.get().account

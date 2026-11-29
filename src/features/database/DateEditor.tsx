@@ -1,4 +1,5 @@
 import { cellReminderAt, cellReminderKind, type CellReminder } from '@/core/model/reminders'
+import { remindTime } from '@/core/store/reminders'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -59,8 +60,9 @@ export function DateEditor({
   // a reminder moves with its date (M10-00)
   const write = (next: DateValue | null) => {
     if (readOnly) return
-    const kind = v ? cellReminderKind(v) : null
-    if (next && kind && next.start !== v!.start) next = { ...next, reminder: cellReminderAt(next.start, kind) }
+    const kind = v ? cellReminderKind(v, remindTime()) : null
+    if (next && kind && next.start !== v!.start)
+      next = { ...next, reminder: cellReminderAt(next.start, kind, remindTime()) }
     setCell(docs, rowId, field.id, next)
   }
   const hasEnd = v?.end !== undefined
@@ -220,20 +222,20 @@ export function DateEditor({
             {dt('db.date.reminder')}
             <select
               aria-label={dt('db.date.reminder')}
-              value={(v && cellReminderKind(v)) ?? 'none'}
+              value={(v && cellReminderKind(v, remindTime())) ?? 'none'}
               disabled={!v}
               onChange={(e) => {
                 if (!v) return
                 const k = e.target.value as 'none' | CellReminder
                 const rest = { ...v }
                 delete rest.reminder
-                write(k === 'none' ? rest : { ...v, reminder: cellReminderAt(v.start, k) })
+                write(k === 'none' ? rest : { ...v, reminder: cellReminderAt(v.start, k, remindTime()) })
               }}
             >
               <option value="none">{dt('db.date.reminderNone')}</option>
               {v?.includeTime && <option value="atTime">{dt('db.date.reminderAtTime')}</option>}
-              <option value="day9">{dt('db.date.reminderDay9')}</option>
-              <option value="dayBefore9">{dt('db.date.reminderDayBefore9')}</option>
+              <option value="day9">{dt('db.date.reminderDay9', { time: remindTime() })}</option>
+              <option value="dayBefore9">{dt('db.date.reminderDayBefore9', { time: remindTime() })}</option>
             </select>
           </label>
           <label className="db-date-select">

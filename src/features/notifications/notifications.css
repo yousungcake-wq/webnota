@@ -79,3 +79,19 @@
   border-radius: 50%;
   background: var(--accent);
 }
+[data-notification-settings] .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+[data-notification-settings] input[type='time'] {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}

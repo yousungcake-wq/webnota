@@ -27,6 +27,10 @@ test('inbox: a due reminder is unread with a badge, opens its block, then read; 
   await page.getByRole('combobox', { name: '알림' }).selectOption('day9')
   await page.keyboard.press('Escape')
 
+  // due while the app is open: a toast to open it (M10-02)
+  const toast = page.locator('.toast', { hasText: 'water plants' })
+  await expect(toast).toBeVisible({ timeout: 20000 })
+  await expect(toast.getByRole('button', { name: '열기' })).toBeVisible()
   const side = page.locator('[data-side-notifications]')
   await expect(side.locator('[data-notif-badge]')).toHaveText('1', { timeout: 10000 })
   await side.click()
@@ -42,4 +46,22 @@ test('inbox: a due reminder is unread with a badge, opens its block, then read; 
   await expect(page).toHaveURL(/\/b\//) // straight to the block
   await expect(side.locator('[data-notif-badge]')).toHaveCount(0)
   check()
+})
+
+test('settings → notifications: device notifications switch and the default reminder time (M10-02, ST-09)', async ({
+  page,
+}) => {
+  await openApp(page)
+  await page.goto('/#/settings')
+  const card = page.locator('[data-notification-settings]')
+  await expect(card.getByRole('switch', { name: '기기 알림 받기' })).toBeVisible()
+  await card.getByLabel('알림 기본 시각').fill('07:30')
+  await page.goto('/')
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('run @내일')
+  await page.keyboard.press('Enter')
+  await page.locator('.wn-editor .mention[data-kind="date"]').click()
+  await expect(page.getByRole('combobox', { name: '알림' }).locator('option', { hasText: '당일 07:30' })).toHaveCount(1)
 })

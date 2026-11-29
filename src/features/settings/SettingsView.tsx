@@ -20,6 +20,7 @@ import { Button, confirmDialog, Input, LinkButton, Segmented, Switch, toast, Vie
 import { loadWorkspaceSettings } from '@/features/workspaces'
 import { loadIoSection } from '@/features/io'
 import { loadSitesCard } from '@/features/publish'
+import { loadNotificationSettings } from '@/features/notifications'
 import './settings.css'
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -34,6 +35,7 @@ const useSystemTheme = () => useSyncExternalStore(subscribeScheme, () => (darkQu
 const WorkspaceSettings = lazy(loadWorkspaceSettings)
 const IoSection = lazy(loadIoSection)
 const SitesCard = lazy(loadSitesCard)
+const NotificationSettings = lazy(loadNotificationSettings)
 const SpaceMembers = lazy(loadSpaceMembers)
 const InstallCard = lazy(() => loadInstall().then((m) => ({ default: m.InstallCard })))
 import { SyncLog } from './SyncLog'
@@ -258,6 +260,9 @@ export function SettingsView() {
         <SharedSpacesCard />
         <Suspense fallback={null}>
           <SitesCard />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NotificationSettings />
         </Suspense>
       </Suspense>
 

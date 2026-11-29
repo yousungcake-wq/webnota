@@ -11,6 +11,7 @@ import { addDays, formatDate, isoDate, relativeDay } from './mention/dates'
 import type { MentionAttrs } from './mention/mention'
 import { newId } from '@/core/model/views'
 import { presetOf, reminderValue, type ReminderPreset } from '@/core/model/reminders'
+import { remindTime } from '@/core/store/reminders'
 
 const LOCALE = { ko: 'ko-KR', en: 'en-US' } as const
 
@@ -102,8 +103,10 @@ function DateChip({
   const today = isoDate(new Date())
   // "pick a time" stays chosen even when the time happens to be one of the presets
   const [custom, setCustom] = useState(false)
-  const preset = custom && reminder ? 'custom' : date ? presetOf(date, reminder) : null
-  const move = (d: string) => onChange(d, preset && preset !== 'custom' ? reminderValue(d, preset) : undefined)
+  const base = remindTime()
+  const preset = custom && reminder ? 'custom' : date ? presetOf(date, reminder, base) : null
+  const move = (d: string) =>
+    onChange(d, preset && preset !== 'custom' ? reminderValue(d, preset, base, base) : undefined)
   const pick = (d: string) => {
     move(d)
     setOpen(false)
@@ -150,12 +153,12 @@ function DateChip({
                   const v = e.target.value as 'none' | ReminderPreset
                   const d = date ?? today
                   setCustom(v === 'custom')
-                  onReminder(v === 'none' ? null : reminderValue(d, v, reminder?.slice(11) || '09:00'))
+                  onReminder(v === 'none' ? null : reminderValue(d, v, reminder?.slice(11) || base, base))
                 }}
               >
                 <option value="none">{t('reminder.none')}</option>
-                <option value="day9">{t('reminder.day9')}</option>
-                <option value="dayBefore9">{t('reminder.dayBefore9')}</option>
+                <option value="day9">{t('reminder.day9', { time: base })}</option>
+                <option value="dayBefore9">{t('reminder.dayBefore9', { time: base })}</option>
                 <option value="custom">{t('reminder.custom')}</option>
               </select>
             </label>
