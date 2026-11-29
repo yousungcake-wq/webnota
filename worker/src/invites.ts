@@ -9,8 +9,8 @@
  * device need not be on) or records a request in `.webnota/requests.json` for the owner
  * to allow (`mode: 'approve'`). Nothing is stored here; no document content is read.
  *
- * Secrets: APP_ID, APP_PRIVATE_KEY (PKCS#8 PEM — GitHub's key converted with
- * `openssl pkcs8 -topk8 -nocrypt -in app.pem`). The App needs repository permissions
+ * Secrets: APP_ID, APP_PRIVATE_KEY (the `.pem` GitHub gives — PKCS#1 "RSA PRIVATE KEY",
+ * wrapped into PKCS#8 here; a PKCS#8 key works too). The App needs repository permissions
  * Administration: write (collaborators) and Contents: write.
  */
 
@@ -69,9 +69,26 @@ const b64url = (bytes: Uint8Array) =>
     .replace(/\//g, '_')
 const b64urlText = (s: string) => b64url(new TextEncoder().encode(s))
 
+/** DER length bytes. */
+function derLength(n: number): number[] {
+  if (n < 0x80) return [n]
+  const out: number[] = []
+  for (let v = n; v > 0; v >>= 8) out.unshift(v & 0xff)
+  return [0x80 | out.length, ...out]
+}
+const der = (tag: number, body: number[]) => [tag, ...derLength(body.length), ...body]
+
+/** PKCS#8 bytes of a PEM key: GitHub's PKCS#1 RSA key is wrapped (WebCrypto reads PKCS#8 only). Tested. */
+export function pkcs8FromPem(pem: string): Uint8Array<ArrayBuffer> {
+  const pkcs1 = /BEGIN RSA PRIVATE KEY/.test(pem)
+  const bytes = Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0))
+  if (!pkcs1) return Uint8Array.from(bytes)
+  const rsaAlgorithm = der(0x30, [0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00])
+  return Uint8Array.from(der(0x30, [0x02, 0x01, 0x00, ...rsaAlgorithm, ...der(0x04, bytes)]))
+}
+
 async function appJwt(env: InviteEnv): Promise<string> {
-  const pem = env.APP_PRIVATE_KEY!.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')
-  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0))
+  const der = pkcs8FromPem(env.APP_PRIVATE_KEY!)
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
     'sign',
   ])

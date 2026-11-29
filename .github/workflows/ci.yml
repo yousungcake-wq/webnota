@@ -32,6 +32,7 @@ jobs:
           VITE_BASE: ${{ steps.pages.outputs.base_path && format('{0}/', steps.pages.outputs.base_path) || '/' }}
           VITE_GITHUB_CLIENT_ID: ${{ vars.WEBNOTA_GITHUB_CLIENT_ID }}
           VITE_AUTH_PROXY_URL: ${{ vars.WEBNOTA_AUTH_PROXY_URL }}
+          VITE_GITHUB_APP_SLUG: ${{ vars.WEBNOTA_GITHUB_APP_SLUG }}
       # e2e runs against a root-based build so preview URLs are simple
       - name: e2e
         run: |

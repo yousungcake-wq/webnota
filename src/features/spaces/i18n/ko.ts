@@ -97,7 +97,7 @@ export const ko = {
   'links.days7': '7일',
   'links.days30': '30일',
   'links.never': '없음',
-  'links.unavailable': '초대 링크를 쓰려면 Worker에 GitHub App 키를 설정해야 합니다(README "초대 링크").',
+  'links.unavailable': '초대 링크를 쓰려면 Worker에 GitHub App 키를 설정해야 합니다(README "GitHub App으로 바꾸기").',
   'requests.title': '참여 요청',
   'requests.allow': '허용',
   'requests.deny': '거절',

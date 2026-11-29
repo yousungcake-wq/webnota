@@ -27,3 +27,22 @@ describe('invite links (M9-12)', () => {
     expect(checkLink([link({ expiresAt: 50 })], 'abcd1234', 'S3cretS3cretS3cret', 10)).toMatchObject({ ok: true })
   })
 })
+
+describe('GitHub App key (M9-12)', () => {
+  it('wraps the PKCS#1 key GitHub gives into PKCS#8 that WebCrypto imports', async () => {
+    const { generateKeyPairSync } = await import('node:crypto')
+    const { pkcs8FromPem } = await import('../../worker/src/invites')
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const pkcs1 = privateKey.export({ type: 'pkcs1', format: 'pem' }) as string
+    const pkcs8 = privateKey.export({ type: 'pkcs8', format: 'der' }) as Buffer
+    expect(Buffer.from(pkcs8FromPem(pkcs1)).equals(pkcs8)).toBe(true)
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      pkcs8FromPem(pkcs1),
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    )
+    expect(key.type).toBe('private')
+  })
+})

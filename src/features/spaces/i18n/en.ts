@@ -98,7 +98,7 @@ export const en: Record<ShareKey, string> = {
   'links.days7': '7 days',
   'links.days30': '30 days',
   'links.never': 'never',
-  'links.unavailable': 'Invite links need the GitHub App key set on the worker (README “Invite links”).',
+  'links.unavailable': 'Invite links need the GitHub App key set on the worker (README “GitHub App”).',
   'requests.title': 'Join requests',
   'requests.allow': 'Allow',
   'requests.deny': 'Decline',
