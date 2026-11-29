@@ -7,7 +7,7 @@
 - **마일스톤**: M10 알림 (M9 완료 — 실기기 확인은 docs/QA.md "M9"(와 M8·M7·M6·M5 이전 항목), 사용자 확인 대기. 초대 링크는 README "GitHub App으로 바꾸기" 설정 필요)
 - **진행 상황**: M0 26/26, M1 21/21, M2 21/21, M3 12/12, M4 16/16, M5 13/13, M6 11/11, M7 14/14, M8 13/13 완료. M9 18/18 완료(2026-11-28 계획 수정: 빠른 동기화·초대 링크, DECISIONS 024·025). 사용자 피드백 1·2차 반영 완료
 - **진행 중 항목**: (없음)
-- **다음 할 일**: 사용자: Cloudflare 도메인 연결·GitHub App Callback 추가 → 실기기 확인, 그다음 M10-00
+- **다음 할 일**: 사용자 실기기 확인(초대 링크·공유 화면·게시 자동 업데이트·폰 키보드), 그다음 M10-00
 - **CI**: https://github.com/yousungcake-wq/webnota/actions (main 푸시 시 verify + e2e + 배포)
 - **배포 주소**: https://yousungcake-wq.github.io/webnota/
 - **저장소**: https://github.com/yousungcake-wq/webnota
