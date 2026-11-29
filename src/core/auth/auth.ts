@@ -110,6 +110,36 @@ export const isAppToken = () => Boolean(localStorage.getItem(REFRESH_KEY))
 /** GitHub's page to install the app or change which repositories it may use. */
 export const appInstallUrl = () => (APP_SLUG ? `https://github.com/apps/${APP_SLUG}/installations/new` : null)
 
+const INSTALL_KEY = 'webnota:app-install'
+
+/**
+ * A GitHub App login whose app is not installed on the account yet (a new user): straight
+ * to installing it. GitHub comes back to the callback with a new code (the app asks for
+ * user authorization during installation) or, with a Setup URL, with `setup_action`. Only
+ * once per tab session, so a refused install does not loop. False if not possible.
+ */
+export function startInstall(): boolean {
+  const url = appInstallUrl()
+  if (!url || sessionStorage.getItem(INSTALL_KEY)) return false
+  const state = crypto.randomUUID()
+  sessionStorage.setItem(STATE_KEY, state)
+  sessionStorage.setItem(INSTALL_KEY, '1')
+  location.assign(`${url}?state=${encodeURIComponent(state)}`)
+  return true
+}
+
+/** Back from GitHub's install page without a code (Setup URL): connect again with the saved token. */
+export function returnedFromInstall(): boolean {
+  const p = new URLSearchParams(location.search)
+  const back = p.has('setup_action') || p.has('installation_id')
+  if (back) {
+    const url = new URL(location.href)
+    for (const k of ['setup_action', 'installation_id', 'state']) url.searchParams.delete(k)
+    history.replaceState(null, '', url.toString())
+  }
+  return back
+}
+
 export function startLogin() {
   if (!oauthAvailable) throw new Error(t('auth.err.noOauth'))
   const state = crypto.randomUUID()
@@ -133,8 +163,7 @@ export async function completeLoginFromUrl(): Promise<string | null> {
 
   const clean = () => {
     const url = new URL(location.href)
-    url.searchParams.delete('code')
-    url.searchParams.delete('state')
+    for (const k of ['code', 'state', 'setup_action', 'installation_id']) url.searchParams.delete(k)
     history.replaceState(null, '', url.toString())
   }
 

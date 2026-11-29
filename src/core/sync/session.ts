@@ -171,7 +171,13 @@ export async function connectAccount(token: string, target: string): Promise<Acc
       if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) {
         // a GitHub App login sees only repositories the app is installed on: say so, with the link
         const install = isAppToken() ? appInstallUrl() : null
-        if (install) throw new Error(t('sync.err.appNotInstalled', { repo: repoName, url: install }), { cause: e })
+        if (install)
+          throw Object.assign(
+            new Error(t('sync.err.appNotInstalled', { repo: repoName, url: install }), { cause: e }),
+            {
+              code: 'app-not-installed',
+            },
+          )
         throw new Error(t('sync.err.noRepoPermission', { repo: repoName }), { cause: e })
       }
       throw e

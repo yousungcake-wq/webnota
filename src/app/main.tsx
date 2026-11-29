@@ -1,7 +1,7 @@
 import '@/styles/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { completeLoginFromUrl, getToken } from '@/core/auth/auth'
+import { completeLoginFromUrl, getToken, returnedFromInstall, startInstall } from '@/core/auth/auth'
 import { getLang, initI18n, t } from '@/core/i18n'
 import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
 import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
@@ -97,9 +97,21 @@ async function boot() {
   // Returning from GitHub's OAuth page?
   try {
     const token = await completeLoginFromUrl()
+    // a new user's GitHub App login: install the app (one trip to GitHub), then connect
+    const connectOrInstall = async (tok: string) => {
+      try {
+        await connect(tok)
+      } catch (e) {
+        if ((e as { code?: string }).code === 'app-not-installed' && startInstall()) return
+        throw e
+      }
+    }
     if (token) {
       navigate({ name: 'settings' }, { replace: true })
-      await connect(token)
+      await connectOrInstall(token)
+    } else if (returnedFromInstall() && !syncStore.get().account && getToken()) {
+      navigate({ name: 'settings' }, { replace: true })
+      await connect(getToken()!)
     } else if (!syncStore.get().account && pendingTarget() && getToken()) {
       // A workspace created to open a repository connects on its first start (WS-01).
       await connect(getToken()!)
