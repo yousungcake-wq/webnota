@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>tarte.eat — 브라우저에서 바로 쓰는 따뜻한 노트</title>
-    <meta name="description" content="설치 없이 바로 쓰는 노트 앱. 오프라인에서도, 모든 기기에서. 노트는 내 계정에 보관되고 tarte.eat 서버에는 저장되지 않아요." />
-    <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1c1a17" media="(prefers-color-scheme: dark)" />
-    <meta property="og:title" content="tarte.eat — 브라우저에서 바로 쓰는 따뜻한 노트" />
-    <meta property="og:description" content="설치 없이 바로 쓰는 노트 앱. 오프라인에서도, 모든 기기에서. 노트는 내 계정에 보관되고 tarte.eat 서버에는 저장되지 않아요." />
+    <title>타르트잇 — 전부 무료인 노트 앱</title>
+    <meta name="description" content="타르트잇은 블록으로 쓰는 노트 앱이에요. 무제한 블록, 무제한 저장 공간, 무제한 멤버 초대, 실시간 동기화, 오프라인 작성까지 전부 무료." />
+    <meta name="theme-color" content="#fdf3df" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d130c" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="타르트잇 — 전부 무료인 노트 앱" />
+    <meta property="og:description" content="타르트잇은 블록으로 쓰는 노트 앱이에요. 무제한 블록, 무제한 저장 공간, 무제한 멤버 초대, 실시간 동기화, 오프라인 작성까지 전부 무료." />
     <meta property="og:image" content="https://tarte.eat/assets/og.png" />
     <meta property="og:url" content="https://tarte.eat/" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -16,50 +16,58 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="alternate" hreflang="ko" href="https://tarte.eat/" />
     <link rel="alternate" hreflang="en" href="https://tarte.eat/en.html" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
     <style>
+      /* Sticker style, after the logo: chocolate outlines, offset shadows, springy motion. */
       :root {
-        --paper: #faf9f5;
-        --paper-2: #f3f0e8;
-        --card: #fffdf8;
-        --ink: #2b2722;
-        --ink-2: #6b6458;
-        --line: #e8e2d5;
-        --accent: #b4532a;
-        --accent-hover: #9c4522;
+        --bg: #fdf3df;
+        --bg-2: #f8e6c4;
+        --card: #fffaf0;
+        --ink: #3b2213;
+        --ink-2: #7a5843;
+        --line: #3b2213;
+        --crust: #f6a53b;
         --orange: #ff8801;
-        --on-accent: #ffffff;
-        --shadow: 0 24px 60px rgba(60, 40, 20, 0.14), 0 2px 8px rgba(60, 40, 20, 0.08);
+        --berry: #e8483b;
+        --leaf: #8cbf3f;
+        --sky: #a9d8ee;
+        --cream: #fff4dc;
+        --on-strong: #fffaf0;
+        --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --bounce: cubic-bezier(0.3, 1.9, 0.5, 1);
+        --stick: 4px 4px 0 var(--line);
+        --stick-lg: 7px 7px 0 var(--line);
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --paper: #1c1a17;
-          --paper-2: #24211d;
-          --card: #2a2622;
-          --ink: #f1ece4;
-          --ink-2: #b5ac9e;
-          --line: #3a352f;
-          --accent: #e0814f;
-          --accent-hover: #ea9466;
-          --on-accent: #1c1a17;
-          --shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
+          --bg: #1d130c;
+          --bg-2: #2a1b10;
+          --card: #2e1f14;
+          --ink: #fbefd9;
+          --ink-2: #cfb79c;
+          --line: #f3dfbd;
+          --cream: #3a2817;
+          --on-strong: #1d130c;
           color-scheme: dark;
         }
       }
       * {
         box-sizing: border-box;
       }
-      html {
-        scroll-behavior: smooth;
-      }
       body {
         margin: 0;
-        background: var(--paper);
+        background: var(--bg);
         color: var(--ink);
         font:
-          17px/1.65 -apple-system,
+          17px/1.6 'Pretendard Variable',
+          Pretendard,
+          -apple-system,
           BlinkMacSystemFont,
-          'Segoe UI',
           'Apple SD Gothic Neo',
           'Noto Sans KR',
           'Malgun Gothic',
@@ -71,207 +79,1255 @@
       a {
         color: inherit;
       }
+      main {
+        overflow-x: clip; /* the tilted bands and the blob reach past the edges */
+      }
       .wrap {
-        width: min(1120px, 100%);
+        width: min(1160px, 100%);
         margin: 0 auto;
         padding: 0 24px;
       }
+
+      /* ---- header ---- */
       header {
         position: sticky;
         top: 0;
-        z-index: 10;
-        background: color-mix(in srgb, var(--paper) 88%, transparent);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+        z-index: 20;
+        background: color-mix(in srgb, var(--bg) 86%, transparent);
+        backdrop-filter: blur(12px);
+        transition: box-shadow 0.2s;
+      }
+      header.scrolled {
+        box-shadow: 0 2px 0 var(--line);
       }
       .bar {
         display: flex;
         align-items: center;
-        gap: 20px;
-        height: 64px;
+        gap: 22px;
+        height: 68px;
       }
       .brand {
         display: flex;
         align-items: center;
         gap: 10px;
         margin-right: auto;
-        font-weight: 700;
-        font-size: 1.125rem;
+        font-weight: 850;
+        font-size: 1.3rem;
+        letter-spacing: -0.03em;
         text-decoration: none;
-        letter-spacing: -0.01em;
       }
       .brand img {
-        width: 34px;
-        height: 34px;
+        width: 38px;
+        height: 38px;
+        transition: transform 0.5s var(--bounce);
+      }
+      .brand:hover img {
+        transform: rotate(-14deg) scale(1.12);
       }
       .nav-link {
         color: var(--ink-2);
-        font-size: 0.9375rem;
+        font-weight: 600;
+        font-size: 0.95rem;
         text-decoration: none;
       }
       .nav-link:hover {
         color: var(--ink);
       }
+
+      /* ---- buttons: squishy ---- */
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        min-height: 48px;
-        padding: 0 22px;
+        min-height: 54px;
+        padding: 0 26px;
+        border: 2.5px solid var(--line);
         border-radius: 999px;
-        border: 1px solid var(--line);
         background: var(--card);
         color: var(--ink);
-        font-weight: 600;
+        box-shadow: var(--stick);
+        font: inherit;
+        font-weight: 750;
+        font-size: 1.05rem;
         text-decoration: none;
+        cursor: pointer;
         transition:
-          background 0.15s,
-          transform 0.15s;
+          transform 0.35s var(--bounce),
+          box-shadow 0.35s var(--bounce);
       }
       .btn:hover {
-        transform: translateY(-1px);
+        transform: translate(-2px, -3px) rotate(-1.5deg);
+        box-shadow: 6px 7px 0 var(--line);
+      }
+      .btn:active {
+        transform: translate(3px, 3px) scale(0.96, 0.92);
+        box-shadow: 0 0 0 var(--line);
+        transition-duration: 0.08s;
       }
       .btn.primary {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-      .btn.primary:hover {
-        background: var(--accent-hover);
+        background: var(--orange);
+        color: #2a1609;
       }
       .btn.small {
-        min-height: 40px;
-        padding: 0 16px;
-        font-size: 0.9375rem;
+        min-height: 42px;
+        padding: 0 18px;
+        font-size: 0.95rem;
+        box-shadow: 3px 3px 0 var(--line);
       }
+      .btn:focus-visible,
+      .nav-link:focus-visible,
+      .brand:focus-visible {
+        outline: 3px solid var(--berry);
+        outline-offset: 3px;
+      }
+
+      /* ---- reveal on scroll ---- */
+      [data-reveal] {
+        opacity: 0;
+        transform: translateY(44px) scale(0.94) rotate(var(--tilt, 0deg));
+        transition:
+          opacity 0.5s ease,
+          transform 0.9s var(--spring);
+        transition-delay: calc(var(--i, 0) * 70ms);
+      }
+      [data-reveal].in {
+        opacity: 1;
+        transform: none;
+        transform: rotate(var(--rest, 0deg));
+      }
+
+      /* ---- hero ---- */
       .hero {
+        position: relative;
         display: grid;
-        grid-template-columns: 1.05fr 1fr;
+        grid-template-columns: 1fr 1.05fr;
         align-items: center;
-        gap: 48px;
-        padding: 72px 0 56px;
-        overflow-x: clip; /* the orange blob may reach past a narrow screen */
+        gap: 40px;
+        padding: 56px 0 64px;
       }
-      .hero h1 {
-        margin: 0 0 18px;
-        font-size: clamp(2.4rem, 5.4vw, 4rem);
-        line-height: 1.12;
-        letter-spacing: -0.035em;
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        padding: 6px 14px 6px 8px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        box-shadow: 3px 3px 0 var(--line);
+        font-weight: 750;
+        font-size: 0.95rem;
+        transform: rotate(-2deg);
       }
-      .hero p {
-        margin: 0 0 28px;
+      .eyebrow img {
+        width: 26px;
+        height: 26px;
+      }
+      h1 {
+        margin: 0 0 22px;
+        font-size: clamp(2.7rem, 6.6vw, 5.4rem);
+        font-weight: 900;
+        line-height: 1.04;
+        letter-spacing: -0.05em;
+      }
+      h1 em {
+        position: relative;
+        display: inline-block;
+        font-style: normal;
+        color: var(--berry);
+      }
+      h1 em::after {
+        content: '';
+        position: absolute;
+        left: -2%;
+        right: -2%;
+        bottom: 0.04em;
+        height: 0.2em;
+        z-index: -1;
+        border-radius: 99px;
+        background: var(--crust);
+        transform-origin: left;
+        animation: swipe 0.9s 0.5s var(--spring) both;
+      }
+      @keyframes swipe {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      .lead {
+        margin: 0 0 30px;
         max-width: 30em;
         color: var(--ink-2);
-        font-size: 1.125rem;
+        font-size: 1.15rem;
       }
       .actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 14px;
       }
       .note {
-        margin-top: 14px;
+        margin-top: 18px;
         color: var(--ink-2);
-        font-size: 0.875rem;
+        font-size: 0.9rem;
+        font-weight: 600;
       }
+      .hero-copy > * {
+        animation: rise 0.9s var(--spring) both;
+      }
+      .hero-copy > :nth-child(2) {
+        animation-delay: 0.08s;
+      }
+      .hero-copy > :nth-child(3) {
+        animation-delay: 0.16s;
+      }
+      .hero-copy > :nth-child(4) {
+        animation-delay: 0.24s;
+      }
+      .hero-copy > :nth-child(5) {
+        animation-delay: 0.3s;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(36px) scale(0.96);
+        }
+      }
+
+      /* hero stage: a hand-made app window with stickers around it */
       .stage {
         position: relative;
-        min-height: 420px;
+        min-height: 500px;
+        animation: pop 1s 0.15s var(--bounce) both;
       }
-      .stage::before {
-        content: '';
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.8) rotate(4deg);
+        }
+      }
+      .blob {
         position: absolute;
-        inset: 8% -6% 4% 10%;
-        border-radius: 48% 52% 46% 54%;
-        background: radial-gradient(circle at 30% 30%, #ffb35c 0%, var(--orange) 55%, #f07a00 100%);
-        opacity: 0.9;
+        inset: 4% -8% 0 8%;
+        border-radius: 58% 42% 50% 50% / 46% 52% 48% 54%;
+        background: var(--crust);
+        border: 2.5px solid var(--line);
+        animation: wobble 9s ease-in-out infinite;
       }
-      .shot {
+      @keyframes wobble {
+        50% {
+          border-radius: 44% 56% 42% 58% / 56% 44% 56% 44%;
+          transform: rotate(4deg) scale(1.02);
+        }
+      }
+      .win {
         position: absolute;
-        border-radius: 16px;
-        box-shadow: var(--shadow);
-        border: 1px solid var(--line);
-        background: var(--card);
-        overflow: hidden;
-      }
-      .shot img {
-        display: block;
-        width: 100%;
-        height: auto;
-      }
-      .shot.desktop {
-        top: 6%;
-        left: 0;
+        top: 9%;
+        left: 2%;
         width: 92%;
+        display: grid;
+        grid-template-columns: 30% 1fr;
+        grid-template-rows: auto 1fr;
+        overflow: hidden;
+        border: 2.5px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+        box-shadow: var(--stick-lg);
+        transform: rotate(-2.5deg);
+        font-size: 0.82rem;
       }
-      .shot.phone {
-        right: 0;
-        bottom: 0;
-        width: 32%;
-        border-radius: 22px;
-        border-width: 6px;
-        border-color: var(--ink);
+      .win-top {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 6px;
+        padding: 10px 12px;
+        border-bottom: 2px solid var(--line);
+        background: var(--bg-2);
+      }
+      .win-top i {
+        width: 11px;
+        height: 11px;
+        border: 2px solid var(--line);
+        border-radius: 50%;
+        background: var(--berry);
+      }
+      .win-top i:nth-child(2) {
+        background: var(--crust);
+      }
+      .win-top i:nth-child(3) {
+        background: var(--leaf);
+      }
+      .win-side {
+        padding: 12px 10px;
+        border-right: 2px solid var(--line);
+        background: var(--cream);
+      }
+      .win-side b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
+        font-weight: 850;
+      }
+      .win-side b img {
+        width: 18px;
+        height: 18px;
+      }
+      .win-side span {
+        display: block;
+        margin: 2px 0;
+        padding: 5px 7px;
+        border-radius: 7px;
+        color: var(--ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .win-side span.on {
+        background: color-mix(in srgb, var(--crust) 40%, transparent);
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .win-page {
+        padding: 18px 20px 22px;
+      }
+      .win-page .emoji {
+        font-size: 1.9rem;
+        line-height: 1;
+      }
+      .win-page h4 {
+        margin: 6px 0 10px;
+        font-size: 1.35rem;
+        font-weight: 850;
+        letter-spacing: -0.03em;
+      }
+      .todo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+      }
+      .todo::before {
+        content: '';
+        flex: none;
+        width: 15px;
+        height: 15px;
+        border: 2px solid var(--line);
+        border-radius: 5px;
+        background: var(--card);
+      }
+      .todo.done {
+        color: var(--ink-2);
+        text-decoration: line-through;
+      }
+      .todo.done::before {
+        background: var(--leaf);
+        box-shadow: inset 0 0 0 2px var(--card);
+      }
+      .quote {
+        margin-top: 12px;
+        padding: 8px 10px;
+        border-left: 4px solid var(--orange);
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--orange) 12%, transparent);
+      }
+      .sticker {
+        position: absolute;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border: 2.5px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        font-weight: 800;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        transition: transform 0.7s var(--bounce);
+        animation: bob 4.5s ease-in-out infinite;
+      }
+      .sticker.dragging {
+        cursor: grabbing;
+        transition: none;
+        animation-play-state: paused;
+        box-shadow: 9px 10px 0 var(--line);
+      }
+      @keyframes bob {
+        50% {
+          translate: 0 -8px;
+        }
+      }
+      .s-slash {
+        top: 0;
+        left: 52%;
+        background: var(--sky);
+        color: #2a1609;
+        rotate: 6deg;
+      }
+      .s-date {
+        top: 46%;
+        right: -4%;
+        background: var(--card);
+        rotate: -5deg;
+        animation-delay: -1.2s;
+      }
+      .s-date .bell {
+        display: inline-block;
+        animation: ring 2.4s ease-in-out infinite;
+      }
+      @keyframes ring {
+        0%,
+        70%,
+        100% {
+          transform: rotate(0);
+        }
+        75% {
+          transform: rotate(18deg);
+        }
+        85% {
+          transform: rotate(-16deg);
+        }
+        92% {
+          transform: rotate(8deg);
+        }
+      }
+      .s-done {
+        bottom: 8%;
+        left: 30%;
+        background: var(--leaf);
+        color: #1d2a0b;
+        rotate: -4deg;
+        animation-delay: -2.4s;
+      }
+      .s-who {
+        top: 2%;
+        left: 6%;
+        background: var(--berry);
+        color: #fff8ee;
+        rotate: -8deg;
+        animation-delay: -3.2s;
+      }
+      .s-who::before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #fff8ee;
+        animation: pulse 1.4s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.25;
+        }
       }
       .cake {
         position: absolute;
-        left: -4%;
-        bottom: -2%;
-        width: 26%;
+        right: 2%;
+        bottom: -4%;
+        z-index: 4;
+        width: 30%;
         height: auto;
-        filter: drop-shadow(0 10px 18px rgba(60, 40, 20, 0.25));
+        cursor: pointer;
+        filter: drop-shadow(5px 6px 0 color-mix(in srgb, var(--line) 30%, transparent));
+        animation: float 5s ease-in-out infinite;
       }
+      @keyframes float {
+        50% {
+          translate: 0 -12px;
+          rotate: -6deg;
+        }
+      }
+      .cake.boing,
+      .cta-cake.boing {
+        animation: boing 0.7s var(--bounce);
+      }
+      @keyframes boing {
+        0% {
+          transform: scale(1);
+        }
+        25% {
+          transform: scale(1.25, 0.72);
+        }
+        55% {
+          transform: scale(0.86, 1.2) translateY(-14%);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .drag-hint {
+        position: absolute;
+        left: 4%;
+        bottom: -8%;
+        color: var(--ink-2);
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      /* ---- marquee bands ---- */
+      .bands {
+        position: relative;
+        padding: 30px 0 70px;
+      }
+      .band {
+        overflow: hidden;
+        border-block: 2.5px solid var(--line);
+        background: var(--orange);
+        color: #2a1609;
+        transform: rotate(-2.2deg);
+        margin-inline: -24px;
+      }
+      .band + .band {
+        margin-top: -10px;
+        background: var(--cream);
+        color: var(--ink);
+        transform: rotate(1.6deg);
+      }
+      .track {
+        display: flex;
+        width: max-content;
+        will-change: transform;
+      }
+      .track span {
+        display: inline-flex;
+        align-items: center;
+        gap: 22px;
+        padding: 14px 0 14px 22px;
+        font-weight: 900;
+        font-size: clamp(1.25rem, 2.6vw, 2rem);
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .track span::after {
+        content: '✦';
+        color: var(--berry);
+        font-size: 0.8em;
+      }
+      .band + .band .track span::after {
+        color: var(--orange);
+      }
+
+      /* ---- sections ---- */
       section {
-        padding: 72px 0;
+        padding: 88px 0;
       }
       h2 {
-        margin: 0 0 32px;
-        font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-        letter-spacing: -0.03em;
-        line-height: 1.2;
+        margin: 0 0 18px;
+        font-size: clamp(2.1rem, 5vw, 3.6rem);
+        font-weight: 900;
+        line-height: 1.08;
+        letter-spacing: -0.045em;
       }
-      .grid {
+      .kicker {
+        display: inline-block;
+        margin-bottom: 14px;
+        padding: 4px 12px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--leaf);
+        color: #1d2a0b;
+        font-weight: 800;
+        font-size: 0.9rem;
+        transform: rotate(-2deg);
+      }
+
+      /* free */
+      .free {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
+        grid-template-columns: 1.3fr 1fr;
+        align-items: center;
+        gap: 48px;
       }
-      .card {
-        padding: 24px;
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        background: var(--card);
+      .free p {
+        max-width: 34em;
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 1.12rem;
       }
-      .card .ico {
+      .tag-wrap {
         display: grid;
         place-items: center;
-        width: 44px;
-        height: 44px;
-        margin-bottom: 14px;
-        border-radius: 12px;
-        background: color-mix(in srgb, var(--orange) 16%, transparent);
-        font-size: 1.375rem;
+        min-height: 320px;
       }
-      .card h3 {
-        margin: 0 0 6px;
-        font-size: 1.125rem;
+      .tag {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: min(280px, 72vw);
+        aspect-ratio: 1.25;
+        padding-left: 18%;
+        border: 3px solid var(--line);
+        border-radius: 22px 70px 70px 22px / 22px 50% 50% 22px;
+        background: var(--berry);
+        color: #fff8ee;
+        box-shadow: var(--stick-lg);
+        transform-origin: 8% 50%;
+        rotate: -8deg;
       }
-      .card p {
+      .tag.in {
+        animation: swing 2.6s var(--spring) both;
+      }
+      @keyframes swing {
+        0% {
+          rotate: -70deg;
+        }
+        30% {
+          rotate: 14deg;
+        }
+        50% {
+          rotate: -16deg;
+        }
+        68% {
+          rotate: 2deg;
+        }
+        84% {
+          rotate: -11deg;
+        }
+        100% {
+          rotate: -8deg;
+        }
+      }
+      .tag::before {
+        content: '';
+        position: absolute;
+        left: 9%;
+        top: 50%;
+        width: 26px;
+        height: 26px;
+        margin-top: -13px;
+        border: 3px solid var(--line);
+        border-radius: 50%;
+        background: var(--bg);
+      }
+      .tag b {
+        display: block;
+        font-size: clamp(3.4rem, 9vw, 5.2rem);
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .tag small {
+        display: block;
+        margin-top: 4px;
+        font-weight: 800;
+        font-size: 1.1rem;
+        text-align: center;
+        opacity: 0.9;
+      }
+
+      /* tiles */
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-top: 34px;
+      }
+      .tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 230px;
+        padding: 22px;
+        border: 2.5px solid var(--line);
+        border-radius: 24px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        transition:
+          opacity 0.5s ease,
+          transform 0.9s var(--spring),
+          box-shadow 0.35s var(--bounce);
+      }
+      .tile.in:hover {
+        transform: translate(-3px, -5px) rotate(var(--wig, -1.2deg));
+        box-shadow: 8px 10px 0 var(--line);
+        transition-delay: 0s;
+      }
+      .tile:nth-child(even) {
+        --wig: 1.4deg;
+      }
+      .tile .big {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        margin-bottom: auto;
+        font-weight: 900;
+        font-size: clamp(3.2rem, 5.6vw, 4.6rem);
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .tile .big small {
+        font-size: 0.4em;
+        letter-spacing: -0.02em;
+      }
+      .tile h3 {
+        margin: 18px 0 6px;
+        font-size: 1.2rem;
+        font-weight: 850;
+        letter-spacing: -0.02em;
+      }
+      .tile p {
         margin: 0;
         color: var(--ink-2);
-        font-size: 0.9375rem;
+        font-size: 0.95rem;
+        line-height: 1.5;
       }
-      .privacy {
+      .tile.inf .big {
+        display: inline-block;
+        transform-origin: 30% 60%;
+      }
+      .tile.inf.in .big {
+        animation: stretch 1.2s 0.3s var(--bounce) both;
+      }
+      @keyframes stretch {
+        0% {
+          transform: scale(0.2, 1.6);
+        }
+        50% {
+          transform: scale(1.3, 0.8);
+        }
+        100% {
+          transform: none;
+        }
+      }
+      .tile.wide {
+        grid-column: span 2;
+      }
+      .tile.c-orange {
+        background: var(--orange);
+        color: #2a1609;
+      }
+      .tile.c-orange p {
+        color: #4a2a12;
+      }
+      .tile.c-sky {
+        background: var(--sky);
+        color: #2a1609;
+      }
+      .tile.c-sky p {
+        color: #3a3a40;
+      }
+      .tile.c-leaf {
+        background: var(--leaf);
+        color: #1d2a0b;
+      }
+      .tile.c-leaf p {
+        color: #2c3d14;
+      }
+      .tile.c-choco {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .tile.c-choco p {
+        color: color-mix(in srgb, var(--bg) 78%, transparent);
+      }
+      .tile-btn {
+        position: absolute;
+        right: 20px;
+        top: 20px;
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        align-self: flex-start;
+        margin-bottom: auto;
+        padding: 6px 12px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-weight: 750;
+        font-size: 0.9rem;
+      }
+      .live::before {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--leaf);
+        box-shadow: 0 0 0 0 var(--leaf);
+        animation: ping 1.6s infinite;
+      }
+      @keyframes ping {
+        70% {
+          box-shadow: 0 0 0 9px transparent;
+        }
+      }
+      .sync-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: auto;
+        padding-top: 4px;
+      }
+      .dev {
+        display: grid;
+        place-items: center;
+        border: 2.5px solid var(--line);
+        background: var(--card);
+        font-size: 1.3rem;
+      }
+      .dev.phone {
+        width: 40px;
+        height: 64px;
+        border-radius: 10px;
+      }
+      .dev.laptop {
+        width: 92px;
+        height: 60px;
+        border-radius: 8px;
+      }
+      .wire {
+        position: relative;
+        flex: 1;
+        max-width: 140px;
+        height: 4px;
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--line) 25%, transparent);
+        overflow: hidden;
+      }
+      .wire::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 36%;
+        border-radius: 9px;
+        background: var(--orange);
+        animation: zip 1.3s ease-in-out infinite;
+      }
+      @keyframes zip {
+        from {
+          transform: translateX(-110%);
+        }
+        to {
+          transform: translateX(300%);
+        }
+      }
+      .cloud-off {
+        margin-bottom: auto;
+        font-size: 3rem;
+        line-height: 1;
+        animation: plane 3.2s ease-in-out infinite;
+      }
+      @keyframes plane {
+        50% {
+          transform: translate(14px, -8px) rotate(6deg);
+        }
+      }
+
+      /* showcase rows */
+      .rows {
+        display: grid;
+        gap: 72px;
+        margin-top: 46px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        gap: 56px;
+      }
+      .row:nth-child(even) .row-text {
+        order: 2;
+      }
+      .row-text .kicker {
+        background: var(--sky);
+        color: #2a1609;
+      }
+      .row:nth-child(2) .kicker {
+        background: var(--crust);
+      }
+      .row:nth-child(3) .kicker {
+        background: var(--berry);
+        color: #fff8ee;
+      }
+      .row:nth-child(4) .kicker {
+        background: var(--leaf);
+        color: #1d2a0b;
+      }
+      .row h3 {
+        margin: 0 0 12px;
+        font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+        font-weight: 900;
+        line-height: 1.15;
+        letter-spacing: -0.04em;
+      }
+      .row p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 1.08rem;
+      }
+      .mock {
+        position: relative;
+        min-height: 300px;
+        padding: 26px;
+        border: 2.5px solid var(--line);
+        border-radius: 26px;
+        background: var(--bg-2);
+        box-shadow: var(--stick-lg);
+        overflow: hidden;
+      }
+      /* 1: slash menu */
+      .typing {
+        display: inline-block;
+        padding: 10px 14px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        font-weight: 700;
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+      .typing::after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.1em;
+        margin-left: 2px;
+        vertical-align: -0.15em;
+        background: var(--berry);
+        animation: blink 1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .menu {
+        width: min(260px, 100%);
+        margin-top: 10px;
+        padding: 6px;
+        border: 2.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        transform-origin: top left;
+      }
+      .in .menu {
+        animation: menu-in 0.7s 0.5s var(--bounce) both;
+      }
+      @keyframes menu-in {
+        from {
+          opacity: 0;
+          transform: scale(0.6) translateY(-10px);
+        }
+      }
+      .menu div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        font-weight: 650;
+      }
+      .menu div i {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 2px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        font-style: normal;
+        font-weight: 800;
+      }
+      .in .menu div {
+        animation: hl 4s 1.2s infinite;
+      }
+      .in .menu div:nth-child(2) {
+        animation-delay: 2.2s;
+      }
+      .in .menu div:nth-child(3) {
+        animation-delay: 3.2s;
+      }
+      .in .menu div:nth-child(4) {
+        animation-delay: 4.2s;
+      }
+      @keyframes hl {
+        0%,
+        20% {
+          background: color-mix(in srgb, var(--crust) 45%, transparent);
+        }
+        25%,
+        100% {
+          background: transparent;
+        }
+      }
+      .block-chip {
+        position: absolute;
+        right: 22px;
+        bottom: 22px;
+        padding: 10px 14px;
+        border: 2.5px solid var(--line);
+        border-radius: 14px;
+        background: var(--sky);
+        color: #2a1609;
+        box-shadow: var(--stick);
+        font-weight: 800;
+        rotate: 5deg;
+      }
+      /* 2: board */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .col {
+        min-height: 220px;
+        padding: 10px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .col h5 {
+        margin: 0 0 10px;
+        font-size: 0.85rem;
+        font-weight: 850;
+      }
+      .col h5::before {
+        content: '';
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--berry);
+      }
+      .col:nth-child(2) h5::before {
+        background: var(--crust);
+      }
+      .col:nth-child(3) h5::before {
+        background: var(--leaf);
+      }
+      .kcard {
+        margin-bottom: 8px;
+        padding: 9px 10px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        font-size: 0.85rem;
+        font-weight: 650;
+      }
+      .kcard.mover {
+        position: relative;
+        z-index: 2;
+        background: var(--crust);
+        color: #2a1609;
+      }
+      .in .kcard.mover {
+        animation: hop 5s 0.8s var(--spring) infinite;
+      }
+      @keyframes hop {
+        0%,
+        15% {
+          transform: none;
+        }
+        30%,
+        48% {
+          transform: translate(calc(100% + 24px), -6px) rotate(4deg);
+        }
+        62%,
+        85% {
+          transform: translate(calc(200% + 48px), 0) rotate(-2deg);
+        }
+        100% {
+          transform: none;
+        }
+      }
+      /* 3: two cursors */
+      .doc {
+        padding: 18px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .doc .ln {
+        height: 12px;
+        margin: 10px 0;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--line) 14%, transparent);
+      }
+      .doc .ln.s {
+        width: 60%;
+      }
+      .doc .said {
+        position: relative;
+        display: inline-block;
+        margin: 6px 0;
+        font-weight: 750;
+        font-size: 1.05rem;
+      }
+      .in .doc .said {
+        animation: type 3.2s 0.6s steps(18) both;
+        overflow: hidden;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+      @keyframes type {
+        from {
+          width: 0;
+        }
+        to {
+          width: 100%;
+        }
+      }
+      .cursor {
+        position: absolute;
+        display: flex;
+        align-items: flex-start;
+        gap: 2px;
+        font-weight: 800;
+        font-size: 0.8rem;
+        transition: transform 0.6s var(--spring);
+      }
+      .cursor svg {
+        width: 20px;
+        height: 20px;
+      }
+      .cursor span {
+        margin-top: 12px;
+        padding: 2px 8px;
+        border: 2px solid var(--line);
+        border-radius: 8px;
+        color: #fff8ee;
+      }
+      .cursor.me {
+        left: 48%;
+        top: 62%;
+      }
+      .cursor.me span {
+        background: var(--berry);
+      }
+      .cursor.you {
+        left: 22%;
+        top: 24%;
+      }
+      .cursor.you span {
+        background: #3a7bd5;
+      }
+      .in .cursor.me {
+        animation: roam1 6s ease-in-out infinite;
+      }
+      .in .cursor.you {
+        animation: roam2 7s ease-in-out infinite;
+      }
+      @keyframes roam1 {
+        50% {
+          transform: translate(-60px, -30px);
+        }
+      }
+      @keyframes roam2 {
+        50% {
+          transform: translate(90px, 40px);
+        }
+      }
+      /* 4: phone */
+      .mock.phone-wrap {
+        display: grid;
+        place-items: center;
+      }
+      .ph {
+        position: relative;
+        width: 190px;
+        height: 330px;
+        padding: 14px 12px;
+        border: 3px solid var(--line);
+        border-radius: 34px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        rotate: -4deg;
+      }
+      .ph .ln {
+        height: 10px;
+        margin: 9px 0;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--line) 14%, transparent);
+      }
+      .ph .ln.t {
+        width: 70%;
+        height: 16px;
+        margin-top: 34px;
+        background: color-mix(in srgb, var(--line) 30%, transparent);
+      }
+      .ph .tabs {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 12px;
+        display: flex;
+        justify-content: space-around;
+        padding-top: 8px;
+        border-top: 2px solid color-mix(in srgb, var(--line) 30%, transparent);
+      }
+      .ph .tabs i {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--line) 22%, transparent);
+      }
+      .ph .tabs i:first-child {
+        background: var(--orange);
+      }
+      .notif {
+        position: absolute;
+        top: 22%;
+        left: 50%;
+        width: min(270px, 86%);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 2.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: var(--stick);
+        font-weight: 750;
+        font-size: 0.9rem;
+        translate: -50% 0;
+      }
+      .notif img {
+        width: 30px;
+        height: 30px;
+      }
+      .in .notif {
+        animation: drop 4.5s 0.6s var(--bounce) infinite;
+      }
+      @keyframes drop {
+        0% {
+          opacity: 0;
+          transform: translateY(-80px) scale(0.8);
+        }
+        14%,
+        70% {
+          opacity: 1;
+          transform: none;
+        }
+        85%,
+        100% {
+          opacity: 0;
+          transform: translateY(-40px) scale(0.9);
+        }
+      }
+
+      /* own */
+      .own {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 40px;
         align-items: center;
-        padding: 40px;
-        border-radius: 28px;
-        background: var(--paper-2);
+        gap: 40px;
+        padding: 44px;
+        border: 2.5px solid var(--line);
+        border-radius: 32px;
+        background: var(--cream);
+        box-shadow: var(--stick-lg);
       }
-      .privacy p {
+      .own p {
         margin: 0;
         color: var(--ink-2);
+        font-size: 1.05rem;
       }
       .checks {
         display: grid;
@@ -282,88 +1338,183 @@
       }
       .checks li {
         display: flex;
-        gap: 12px;
         align-items: center;
+        gap: 12px;
         padding: 14px 18px;
-        border-radius: 14px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
         background: var(--card);
-        font-weight: 600;
+        font-weight: 750;
+      }
+      .checks li:nth-child(2) {
+        --rest: 1deg;
+      }
+      .checks li:nth-child(3) {
+        --rest: -1deg;
       }
       .checks li::before {
         content: '✓';
         display: grid;
         place-items: center;
         flex: none;
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--line);
         border-radius: 50%;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-size: 0.875rem;
+        background: var(--leaf);
+        color: #1d2a0b;
+        font-weight: 900;
       }
+
+      /* cta */
       .cta {
         text-align: center;
       }
-      .cta img {
-        width: 96px;
-        height: 96px;
+      .cta-cake {
+        width: 150px;
+        height: 150px;
+        cursor: pointer;
+        border: 0;
+        padding: 0;
+        background: none;
+      }
+      .cta-cake img {
+        width: 100%;
+        height: auto;
+        animation: float 4s ease-in-out infinite;
+      }
+      .cta h2 {
+        margin-top: 10px;
+      }
+      .cta p {
+        margin: 0 0 28px;
+        color: var(--ink-2);
+        font-size: 1.1rem;
       }
       .cta .actions {
         justify-content: center;
       }
+      .crumb {
+        position: fixed;
+        z-index: 50;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--line);
+        border-radius: 4px;
+        pointer-events: none;
+      }
       footer {
-        padding: 32px 0 48px;
+        padding: 36px 0 52px;
+        border-top: 2.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
         color: var(--ink-2);
-        font-size: 0.875rem;
+        font-size: 0.9rem;
+        font-weight: 600;
       }
       footer .wrap {
         display: flex;
         justify-content: space-between;
         gap: 16px;
       }
+
+      /* ---- smaller screens ---- */
+      @media (max-width: 960px) {
+        .tiles {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
       @media (max-width: 860px) {
         .hero,
-        .privacy {
+        .free,
+        .row,
+        .own {
           grid-template-columns: 1fr;
         }
         .hero {
-          padding: 40px 16px 56px;
-          gap: 32px;
+          padding: 28px 0 80px;
+          gap: 36px;
         }
         .stage {
           min-height: 0;
-          aspect-ratio: 1.15;
+          aspect-ratio: 1.05;
         }
-        .grid {
-          grid-template-columns: 1fr 1fr;
+        .row {
+          gap: 26px;
+        }
+        .row:nth-child(even) .row-text {
+          order: 0;
         }
         .nav-link {
           display: none;
         }
-        .privacy {
-          padding: 28px 20px;
+        .own {
+          padding: 28px 22px;
+        }
+        .tag-wrap {
+          min-height: 240px;
         }
       }
       @media (max-width: 560px) {
         .wrap {
           padding: 0 16px;
         }
-        .grid {
+        .band {
+          margin-inline: -16px;
+        }
+        .tiles {
           grid-template-columns: 1fr;
+        }
+        .tile.wide {
+          grid-column: auto;
         }
         .actions .btn {
           flex: 1 1 100%;
         }
         section {
-          padding: 52px 0;
+          padding: 64px 0;
+        }
+        .win {
+          font-size: 0.7rem;
+        }
+        .win-page {
+          padding: 12px 12px 14px;
+        }
+        .sticker {
+          padding: 6px 10px;
+          font-size: 0.8rem;
+        }
+        .s-who {
+          left: 2%;
+        }
+        .s-date {
+          right: -1%;
+        }
+        .mock {
+          padding: 18px;
+        }
+        .board {
+          gap: 8px;
+        }
+        .col {
+          padding: 7px;
+        }
+        .kcard {
+          font-size: 0.75rem;
+          padding: 7px;
+        }
+        footer .wrap {
+          flex-direction: column;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
         }
-        .btn {
-          transition: none;
+        [data-reveal] {
+          opacity: 1;
+          transform: none;
         }
       }
     </style>
@@ -371,111 +1522,400 @@
   <body>
     <header>
       <div class="wrap bar">
-        <a class="brand" href="./"><img src="/assets/logo-128.png" alt="" width="34" height="34" />tarte.eat</a>
+        <a class="brand" href="./"><img src="/assets/logo-128.png" alt="" width="38" height="38" />타르트잇</a>
         <a class="nav-link" href="#features">기능</a>
-        <a class="nav-link" href="#privacy">개인정보</a>
-        <a class="nav-link" href="en.html" hreflang="English">English</a>
+        <a class="nav-link" href="#free">왜 무료?</a>
+        <a class="nav-link" href="en.html" hreflang="en">English</a>
         <a class="btn primary small" href="https://n.tarte.eat/#/start" data-start>시작하기</a>
       </div>
     </header>
     <main>
       <div class="wrap hero">
-        <div>
-          <h1>생각을 담는<br>따뜻한 노트</h1>
-          <p>설치 없이 브라우저에서 바로 쓰세요. 오프라인에서도, 폰과 컴퓨터 어디서나 이어서 쓸 수 있어요.</p>
+        <div class="hero-copy">
+          <div class="eyebrow"><img src="/assets/logo-128.png" alt="" width="26" height="26" />무료 노트 앱</div>
+          <h1>노트, 문서,<br>데이터베이스.<br><em>전부 무료로.</em></h1>
+          <p class="lead">타르트잇은 블록으로 쓰는 노트 앱이에요. 혼자 메모하고, 표로 정리하고, 팀과 실시간으로 같이 써요. 설치도, 요금제도 없어요.</p>
           <div class="actions">
-            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>시작하기</a>
-            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>오프라인으로 이용</a>
+            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>무료로 시작하기</a>
+            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>가입 없이 써 보기</a>
           </div>
-          <div class="note">무료 · 가입은 시작하기에서 바로</div>
+          <div class="note">카드 등록 없음 · 광고 없음 · 브라우저에서 바로</div>
         </div>
         <div class="stage" aria-hidden="true">
-          <div class="shot desktop">
-            <picture>
-              <source srcset="/assets/app-desktop.webp" type="image/webp" />
-              <img src="/assets/app-desktop.jpg" alt="tarte.eat 노트 화면" width="1600" height="1000" fetchpriority="high" />
-            </picture>
+          <div class="blob" data-depth="0.06"></div>
+          <div class="win" data-depth="-0.04">
+            <div class="win-top"><i></i><i></i><i></i></div>
+            <div class="win-side">
+              <b><img src="/assets/logo-128.png" alt="" width="18" height="18" />우리 집</b>
+              <span class="on">🧺 주말 장보기</span>
+              <span>✈️ 여행 계획</span>
+              <span>📚 독서 기록</span>
+            </div>
+            <div class="win-page">
+              <div class="emoji">🧺</div>
+              <h4>주말 장보기</h4>
+              <div class="todo done">딸기 두 팩</div>
+              <div class="todo">버터, 박력분</div>
+              <div class="todo">생크림 500ml</div>
+              <div class="quote">타르트 굽는 날은 토요일 오후!</div>
+            </div>
           </div>
-          <div class="shot phone">
-            <picture>
-              <source srcset="/assets/app-phone.webp" type="image/webp" />
-              <img src="/assets/app-phone.jpg" alt="" width="600" height="1021" loading="lazy" />
-            </picture>
-          </div>
-          <img class="cake" src="/assets/logo.png" alt="" width="512" height="512" />
+          <div class="sticker s-slash" data-drag>/ 표</div>
+          <div class="sticker s-who" data-drag>민지가 보는 중</div>
+          <div class="sticker s-date" data-drag><span class="bell">🔔</span>@내일 9:00</div>
+          <div class="sticker s-done" data-drag>✓ 할 일 끝!</div>
+          <img class="cake" src="/assets/logo.png" alt="" width="512" height="512" data-boing />
+          <div class="drag-hint">↖ 스티커는 끌어 볼 수 있어요</div>
         </div>
       </div>
 
+      <div class="bands" aria-label="오직 무료 · 무제한 블록 · 무제한 저장 공간 · 스페이스당 5GB+ · 파일당 70MB+ · 무제한 멤버 초대 · 실시간 동기화 · 무제한 버전 기록 · 오프라인 작성">
+        <div class="band" aria-hidden="true">
+          <div class="track" data-speed="1">
+            <span>오직 무료</span><span>무제한 블록</span><span>무제한 저장 공간</span><span>스페이스당 5GB+</span><span>파일당 70MB+</span
+            ><span>무제한 멤버 초대</span><span>실시간 동기화</span><span>무제한 버전 기록</span><span>오프라인 작성</span>
+          </div>
+        </div>
+        <div class="band" aria-hidden="true">
+          <div class="track" data-speed="-0.7">
+            <span>오프라인 작성</span><span>무제한 버전 기록</span><span>실시간 동기화</span><span>무제한 멤버 초대</span><span>파일당 70MB+</span
+            ><span>스페이스당 5GB+</span><span>무제한 저장 공간</span><span>무제한 블록</span><span>오직 무료</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="free">
+        <div class="wrap free">
+          <div data-reveal>
+            <span class="kicker">오직 무료</span>
+            <h2>요금제 페이지가<br>없어요.</h2>
+            <p>블록 수, 멤버 수, 기록 보관 기간으로 결제를 권하지 않아요. 노트는 내 계정의 저장 공간에 보관되고 타르트잇 서버에는 쌓이지 않아서, 저희가 돈 들 일이 거의 없거든요. 그래서 처음부터 끝까지 전부 무료예요.</p>
+          </div>
+          <div class="tag-wrap">
+            <div class="tag" data-swing>
+              <div>
+                <b>0원</b>
+                <small>평생</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="features">
         <div class="wrap">
-          <h2>노트에 필요한 건 다 있어요</h2>
-          <div class="grid">
-            <article class="card">
-              <div class="ico">🧱</div>
-              <h3>블록으로 자유롭게</h3>
-              <p>'/' 한 번으로 제목, 할 일, 표, 수식, 이미지, 코드까지. 끌어서 옮기고 열을 나눠요.</p>
+          <h2 data-reveal>아끼지 말고 쓰세요</h2>
+          <div class="tiles">
+            <article class="tile inf c-orange" data-reveal style="--i: 0; --tilt: -3deg">
+              <div class="big">∞</div>
+              <h3>무제한 블록</h3>
+              <p>페이지가 몇 개든, 한 페이지가 얼마나 길든 제한이 없어요.</p>
             </article>
-            <article class="card">
-              <div class="ico">🗂️</div>
-              <h3>표 · 보드 · 캘린더</h3>
-              <p>같은 데이터를 표로, 칸반 보드로, 달력으로. 관계와 롤업으로 정리해요.</p>
+            <article class="tile inf" data-reveal style="--i: 1; --tilt: 3deg">
+              <div class="big">∞</div>
+              <h3>무제한 저장 공간</h3>
+              <p>스페이스를 원하는 만큼 만들어요. 스페이스마다 공간이 따로 생겨요.</p>
             </article>
-            <article class="card">
-              <div class="ico">🤝</div>
-              <h3>함께 쓰는 스페이스</h3>
-              <p>공유 스페이스에 링크 하나로 초대하고, 몇 초 만에 서로의 편집이 보여요.</p>
+            <article class="tile c-sky" data-reveal style="--i: 2; --tilt: -2deg">
+              <div class="big"><span data-count="5">5</span><small>GB+</small></div>
+              <h3>스페이스당</h3>
+              <p>사진과 자료가 많은 프로젝트도 넉넉하게.</p>
             </article>
-            <article class="card">
-              <div class="ico">📱</div>
-              <h3>오프라인 · 폰 앱</h3>
-              <p>인터넷이 끊겨도 그대로. 홈 화면에 추가하면 앱처럼 열려요.</p>
+            <article class="tile" data-reveal style="--i: 3; --tilt: 2deg">
+              <div class="big"><span data-count="70">70</span><small>MB+</small></div>
+              <h3>파일당</h3>
+              <p>PDF, 고화질 사진, 짧은 영상도 그대로 첨부해요.</p>
             </article>
-            <article class="card">
-              <div class="ico">🌐</div>
-              <h3>웹에 게시</h3>
-              <p>페이지를 누구나 볼 수 있는 주소로 공개해요. 하위 페이지와 이미지까지.</p>
+            <article class="tile inf" data-reveal style="--i: 0; --tilt: 2deg">
+              <div class="big">∞</div>
+              <h3>무제한 멤버 초대</h3>
+              <p>링크 하나로 초대해요. 인원 제한도, 1인당 요금도 없어요.</p>
             </article>
-            <article class="card">
-              <div class="ico">🕰️</div>
-              <h3>버전 기록</h3>
-              <p>언제 누가 고쳤는지 보고, 예전 버전으로 되돌려요.</p>
+            <article class="tile wide c-leaf" data-reveal style="--i: 1; --tilt: -2deg">
+              <div class="sync-row" aria-hidden="true">
+                <div class="dev phone">📱</div>
+                <div class="wire"></div>
+                <div class="dev laptop">💻</div>
+              </div>
+              <h3>실시간 동기화</h3>
+              <p>폰에서 쓰면 몇 초 만에 컴퓨터에. 같이 쓰는 사람이 누군지도 보여요.</p>
             </article>
+            <article class="tile inf" data-reveal style="--i: 2; --tilt: -3deg">
+              <div class="big">∞</div>
+              <h3>무제한 버전 기록</h3>
+              <p>언제 누가 고쳤는지 보고, 예전 버전으로 되돌려요. 오래된 기록도 지우지 않아요.</p>
+            </article>
+            <article class="tile wide c-orange" data-reveal style="--i: 0; --tilt: 2deg">
+              <div class="cloud-off" aria-hidden="true">✈️</div>
+              <h3>오프라인 작성</h3>
+              <p>비행기에서도, 지하철에서도 그대로 써요. 연결되면 알아서 맞춰요.</p>
+            </article>
+            <article class="tile wide c-choco" data-reveal style="--i: 1; --tilt: -2deg">
+              <div class="big">0원</div>
+              <h3>이 모든 게, 0원</h3>
+              <p>결제 정보를 묻는 화면이 어디에도 없어요. 숨은 유료 기능도 없어요.</p>
+              <a class="btn primary small tile-btn" href="https://n.tarte.eat/#/start" data-start>무료로 시작하기</a>
+            </article>
+          </div>
+
+          <h2 style="margin-top: 110px" data-reveal>이렇게 써요</h2>
+          <div class="rows">
+            <div class="row">
+              <div class="row-text" data-reveal>
+                <span class="kicker">블록</span>
+                <h3>'/' 한 번이면 뭐든 블록</h3>
+                <p>제목, 할 일, 표, 수식, 이미지, 코드, 토글까지. 끌어서 옮기고, 옆으로 끌면 열이 나뉘어요.</p>
+              </div>
+              <div class="mock" data-reveal data-play style="--tilt: 3deg" aria-hidden="true">
+                <span class="typing">/</span>
+                <div class="menu">
+                  <div><i>⊞</i>표</div>
+                  <div><i>☑</i>할 일 목록</div>
+                  <div><i>▣</i>이미지</div>
+                  <div><i>∑</i>수식</div>
+                </div>
+                <div class="block-chip">⋮⋮ 표</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text" data-reveal>
+                <span class="kicker">데이터베이스</span>
+                <h3>같은 데이터를 표로, 보드로, 달력으로</h3>
+                <p>할 일을 칸반 보드로 옮기고, 마감일은 달력에서 보고, 관계와 롤업으로 엮어요.</p>
+              </div>
+              <div class="mock" data-reveal data-play style="--tilt: -3deg" aria-hidden="true">
+                <div class="board">
+                  <div class="col">
+                    <h5>할 일</h5>
+                    <div class="kcard mover">🍓 딸기 손질</div>
+                    <div class="kcard">반죽 휴지</div>
+                  </div>
+                  <div class="col">
+                    <h5>하는 중</h5>
+                    <div class="kcard">크림 만들기</div>
+                  </div>
+                  <div class="col">
+                    <h5>끝</h5>
+                    <div class="kcard">타르트 틀 굽기</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text" data-reveal>
+                <span class="kicker">함께</span>
+                <h3>같이 쓰면, 같이 보여요</h3>
+                <p>링크 하나로 스페이스에 초대하면 끝. 누가 어디를 고치는지 바로 보이고, 나를 멘션하면 알림이 와요.</p>
+              </div>
+              <div class="mock" data-reveal data-play style="--tilt: 3deg" aria-hidden="true">
+                <div class="doc">
+                  <div class="ln"></div>
+                  <div class="ln s"></div>
+                  <div class="said">토요일 2시에 굽기 시작해요</div>
+                  <div class="ln"></div>
+                  <div class="ln s"></div>
+                </div>
+                <div class="cursor you">
+                  <svg viewBox="0 0 20 20">
+                    <path
+                      d="M2 2l6 16 2.5-6.5L17 9z"
+                      fill="#3a7bd5"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    /></svg
+                  ><span>민지</span>
+                </div>
+                <div class="cursor me">
+                  <svg viewBox="0 0 20 20">
+                    <path
+                      d="M2 2l6 16 2.5-6.5L17 9z"
+                      fill="#e8483b"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    /></svg
+                  ><span>나</span>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text" data-reveal>
+                <span class="kicker">폰</span>
+                <h3>폰에서도 앱처럼</h3>
+                <p>홈 화면에 추가하면 앱처럼 열려요. 키보드 위 도구 모음, 아래에서 올라오는 메뉴, 앱을 닫아도 오는 알림까지.</p>
+              </div>
+              <div class="mock phone-wrap" data-reveal data-play style="--tilt: -3deg" aria-hidden="true">
+                <div class="ph">
+                  <div class="ln t"></div>
+                  <div class="ln"></div>
+                  <div class="ln" style="width: 80%"></div>
+                  <div class="ln"></div>
+                  <div class="ln" style="width: 55%"></div>
+                  <div class="tabs"><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="notif"><img src="/assets/logo-128.png" alt="" width="30" height="30" />알림 · 딸기 사러 가기</div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="privacy">
         <div class="wrap">
-          <div class="privacy">
+          <div class="own" data-reveal style="--tilt: -2deg">
             <div>
               <h2>내 노트는 내 계정에</h2>
-              <p>노트는 이 기기에 먼저 저장되고, 계정을 연결하면 내 계정의 비공개 공간에 보관돼요. tarte.eat 서버는 노트를 저장하지도, 읽지도 않아요.</p>
+              <p>노트는 이 기기에 먼저 저장되고, 계정을 연결하면 내 계정의 비공개 공간에 보관돼요. 타르트잇 서버는 노트를 저장하지도, 읽지도 않아요.</p>
             </div>
             <ul class="checks">
-              <li>광고 없음</li>
-              <li>노트 내용은 서버에 저장하지 않음</li>
-              <li>언제든 Markdown·HTML로 내보내기</li>
+              <li data-reveal style="--i: 1">광고 없음</li>
+              <li data-reveal style="--i: 2">노트 내용은 서버에 저장하지 않음</li>
+              <li data-reveal style="--i: 3">언제든 Markdown·HTML로 내보내기</li>
             </ul>
           </div>
         </div>
       </section>
 
       <section class="cta">
-        <div class="wrap">
-          <img src="/assets/logo-128.png" alt="" width="96" height="96" loading="lazy" />
-          <h2>지금 한 조각 시작해 볼까요?</h2>
+        <div class="wrap" data-reveal>
+          <button class="cta-cake" type="button" aria-label="케이크 누르기" data-boing data-crumbs>
+            <img src="/assets/logo.png" alt="" width="512" height="512" loading="lazy" />
+          </button>
+          <h2>한 조각, 지금 시작해 볼까요?</h2>
+          <p>1분이면 첫 페이지를 만들어요.</p>
           <div class="actions">
-            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>시작하기</a>
-            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>오프라인으로 이용</a>
+            <a class="btn primary" href="https://n.tarte.eat/#/start" data-start>무료로 시작하기</a>
+            <a class="btn" href="https://n.tarte.eat/#/start/offline" data-offline>가입 없이 써 보기</a>
           </div>
         </div>
       </section>
     </main>
     <footer>
       <div class="wrap">
-        <span>© tarte.eat · 타르트잇</span>
-        <a href="en.html">English</a>
+        <span>© 타르트잇 (tarte.eat)</span>
+        <a href="en.html" hreflang="en">English</a>
       </div>
     </footer>
+    <script>
+      ;(() => {
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const header = document.querySelector('header')
+
+        // reveal with a spring when scrolled into view; mocks start playing then
+        const seen = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue
+              e.target.classList.add('in')
+              seen.unobserve(e.target)
+              e.target.querySelectorAll('[data-count]').forEach(count)
+            }
+          },
+          { threshold: 0.18, rootMargin: '0px 0px -6% 0px' },
+        )
+        document.querySelectorAll('[data-reveal], [data-swing]').forEach((el) => seen.observe(el))
+
+        // numbers count up with a little overshoot
+        function count(el) {
+          const to = Number(el.dataset.count)
+          if (calm) return
+          const t0 = performance.now()
+          const step = (now) => {
+            const p = Math.min(1, (now - t0) / 1100)
+            const back = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)
+            el.textContent = String(Math.max(0, Math.round(to * back)))
+            if (p < 1) requestAnimationFrame(step)
+            else el.textContent = String(to)
+          }
+          requestAnimationFrame(step)
+        }
+
+        // marquee: drifts on its own, scrolling speeds it up and turns it around
+        const tracks = [...document.querySelectorAll('.track')].map((el) => {
+          el.innerHTML += el.innerHTML // seamless loop
+          return { el, x: 0, base: Number(el.dataset.speed) }
+        })
+        let lastY = scrollY
+        let push = 0
+        let dir = 1
+        const depth = [...document.querySelectorAll('[data-depth]')]
+        function frame() {
+          const y = scrollY
+          const dy = y - lastY
+          lastY = y
+          if (dy) dir = dy > 0 ? 1 : -1
+          push = push * 0.92 + Math.min(40, Math.abs(dy)) * 0.08
+          for (const t of tracks) {
+            const half = t.el.scrollWidth / 2
+            t.x -= t.base * dir * (0.6 + push * 0.9)
+            if (t.x <= -half) t.x += half
+            if (t.x > 0) t.x -= half
+            t.el.style.transform = `translate3d(${t.x}px,0,0)`
+          }
+          if (y < innerHeight * 1.2) for (const el of depth) el.style.translate = `0 ${y * Number(el.dataset.depth)}px`
+          header.classList.toggle('scrolled', y > 8)
+          requestAnimationFrame(frame)
+        }
+        if (!calm) requestAnimationFrame(frame)
+        else addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 8), { passive: true })
+
+        // stickers: pick one up, let go, it springs back
+        document.querySelectorAll('[data-drag]').forEach((el) => {
+          let sx = 0
+          let sy = 0
+          el.addEventListener('pointerdown', (e) => {
+            el.setPointerCapture(e.pointerId)
+            el.classList.add('dragging')
+            sx = e.clientX
+            sy = e.clientY
+          })
+          el.addEventListener('pointermove', (e) => {
+            if (!el.classList.contains('dragging')) return
+            const dx = e.clientX - sx
+            const dy = e.clientY - sy
+            el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 12}deg) scale(1.08)`
+          })
+          const drop = () => {
+            el.classList.remove('dragging')
+            el.style.transform = ''
+          }
+          el.addEventListener('pointerup', drop)
+          el.addEventListener('pointercancel', drop)
+        })
+
+        // the cake goes boing (and the bottom one throws sprinkles)
+        const colors = ['#ff8801', '#e8483b', '#8cbf3f', '#a9d8ee', '#f6a53b']
+        document.querySelectorAll('[data-boing]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            el.classList.remove('boing')
+            void el.offsetWidth
+            el.classList.add('boing')
+            if (calm || !el.hasAttribute('data-crumbs')) return
+            const r = el.getBoundingClientRect()
+            for (let i = 0; i < 16; i++) {
+              const c = document.createElement('i')
+              c.className = 'crumb'
+              c.style.left = `${r.left + r.width / 2}px`
+              c.style.top = `${r.top + r.height / 2}px`
+              c.style.background = colors[i % colors.length]
+              document.body.append(c)
+              const a = (Math.PI * 2 * i) / 16 + Math.random() * 0.4
+              const d = 90 + Math.random() * 90
+              c.animate(
+                [
+                  { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+                  {
+                    transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 80}px) rotate(${360 + Math.random() * 360}deg)`,
+                    opacity: 0,
+                  },
+                ],
+                { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.4,1)' },
+              ).onfinish = () => c.remove()
+            }
+          })
+        })
+      })()
+    </script>
   </body>
 </html>

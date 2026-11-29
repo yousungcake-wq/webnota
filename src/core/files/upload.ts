@@ -7,7 +7,8 @@ import { allFiles, deleteFiles, getFile, putFile, type StoredFile } from './db'
  * (`files/<sha256>.<ext>`), so the same bytes added twice are one file. It waits in the
  * `pending` store until the next sync commit uploads it (offline: until online again).
  */
-export const MAX_FILE_BYTES = 25 * 1024 * 1024
+/** 70MB: base64 makes the blob upload ~93MB, under GitHub's 100MB per file (DECISIONS 027). */
+export const MAX_FILE_BYTES = 70 * 1024 * 1024
 
 export class FileTooLargeError extends Error {
   constructor(public size: number) {

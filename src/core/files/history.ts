@@ -4,9 +4,9 @@ import { CleanupError } from './cleanup'
 
 /**
  * Repository size and history cleanup for settings (SY-03, M6-09), loaded when shown.
- * GitHub recommends staying under ~1GB; WebNota suggests a cleanup from 500MB.
+ * GitHub asks repositories to stay under 5GB; tarte.eat suggests a cleanup from 4GB (DECISIONS 027).
  */
-export const SIZE_WARN_BYTES = 500 * 1024 * 1024
+export const SIZE_WARN_BYTES = 4 * 1024 * 1024 * 1024
 
 function connection() {
   const account = syncStore.get().account

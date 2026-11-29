@@ -19,6 +19,7 @@ for (const [lang, file] of [
     lang,
     other: lang === 'ko' ? 'en.html' : './',
     otherLabel: lang === 'ko' ? 'English' : '한국어',
+    otherLang: lang === 'ko' ? 'en' : 'ko',
   }
   const html = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (!(k in t)) throw new Error(`missing text: ${lang}.${k}`)

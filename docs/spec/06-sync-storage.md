@@ -39,8 +39,8 @@
 
 - 매 커밋이 전체 상태 스냅샷이라 기록이 쌓입니다. Git 팩 델타 압축 덕분에 실제 증가량은 작지만, 상한 관리가 필요합니다.
 - 설정 → "저장소 기록 정리": 현재 트리로 새 루트 커밋을 만들고 브랜치를 강제 갱신합니다 (기록 삭제). 실행 전 다른 기기들이 최신 상태인지 확인하는 안내를 보여줍니다.
-- 저장소 크기(`GET /repos` 의 `size`)가 500MB를 넘으면 정리를 권장합니다.
-- 구현 (M6-09, `core/files/history.ts` + `session.ts`의 `squashHistory`): 설정 → 파일 영역에 저장소 크기(GitHub가 늦게 갱신할 수 있음)와 500MB 초과 경고, "저장소 기록 정리". 확인 대화상자(되돌릴 수 없음, 다른 기기 먼저 동기화) → 먼저 이 기기를 동기화 → 현재 트리로 부모 없는 커밋 → **강제 갱신 직전에 head를 다시 읽어** 그 사이 다른 기기가 올렸으면 아무것도 바꾸지 않고 "다시 시도" 안내. 엔진은 기록이 아니라 파일 내용(blob sha)을 비교하므로 다른 기기도 그대로 이어서 동기화. 문자열은 설정의 지연 사전(`features/settings/historyI18n`). 메모리 GitHub e2e(강제 갱신 지원).
+- 저장소 크기(`GET /repos` 의 `size`)가 4GB를 넘으면 정리를 권장합니다 (스페이스당 5GB+ 안내, DECISIONS 027).
+- 구현 (M6-09, `core/files/history.ts` + `session.ts`의 `squashHistory`): 설정 → 파일 영역에 저장소 크기(GitHub가 늦게 갱신할 수 있음)와 4GB 초과 경고, "저장소 기록 정리". 확인 대화상자(되돌릴 수 없음, 다른 기기 먼저 동기화) → 먼저 이 기기를 동기화 → 현재 트리로 부모 없는 커밋 → **강제 갱신 직전에 head를 다시 읽어** 그 사이 다른 기기가 올렸으면 아무것도 바꾸지 않고 "다시 시도" 안내. 엔진은 기록이 아니라 파일 내용(blob sha)을 비교하므로 다른 기기도 그대로 이어서 동기화. 문자열은 설정의 지연 사전(`features/settings/historyI18n`). 메모리 GitHub e2e(강제 갱신 지원).
 
 ## SY-04 파일·이미지 저장 (M3)
 
@@ -52,7 +52,7 @@
   - ✅ M3-02 구현: 내려받기는 Git blob API 대신 **Contents API의 raw 미디어 타입**(`GET /repos/:o/:r/contents/files/<id>?ref=<branch>`, `Accept: application/vnd.github.raw+json`)을 씁니다. 경로로 바로 받으므로 파일별 blob sha를 기록할 필요가 없고, base64 JSON 없이 바이트가 오며 100MB까지 됩니다. `core/files/cache.ts`의 `loadFile(id)`: 메모리 objectURL → IndexedDB `cache` → 업로드 대기열 → GitHub 순서. 같은 파일 동시 요청은 하나로 합칩니다. LRU는 `meta` 저장소(크기·마지막 사용)만 읽어 200MB를 넘는 만큼 오래된 것부터 지웁니다. 상태: `ready`, `not-connected`(연결 전), `offline`, `missing`(저장소에 아직 없음 — 다른 기기 대기열), `error`. React는 `@/features/files`의 `useFile(id)` — 연결·동기화 완료·온라인 복귀 시 다시 시도, 자리 표시 문구는 `fileStatusKey(status)`.
 - 이미지 처리: 업로드 전 긴 변 2560px로 축소, WebP 변환(지원 시), EXIF 회전 반영. 원본 유지 옵션도 둡니다.
   - ✅ M3-03 구현 (`core/files/image.ts`의 `prepareImage`, 업로드 코드와 함께 지연 로드): PNG·JPEG·WebP·AVIF·HEIC(디코딩 가능한 브라우저)만 처리하고 GIF(애니메이션)·SVG는 그대로. `createImageBitmap(…, { imageOrientation: 'from-image' })`로 EXIF 회전을 반영해 그립니다. 축소가 필요 없고 1MB 이하이며 회전 정보가 없으면 원본 그대로(화질 손실 없음), 다시 인코딩한 결과가 더 크면 원본을 씁니다. WebP 인코딩이 안 되면(구형 Safari) PNG는 PNG, 나머지는 JPEG(품질 0.85). 설정 → 파일과 이미지 → "이미지 원본 그대로 올리기"(기기별 `webnota:image-original`)를 켜면 처리하지 않습니다.
-- 크기 제한: 파일당 25MB (Git Data API 블롭 업로드는 base64라 실제 요청은 약 33MB).
+- 크기 제한: 파일당 70MB (Git Data API 블롭 업로드는 base64라 실제 요청은 약 93MB, GitHub 파일당 한도 100MB 안. DECISIONS 027).
 - 참조되지 않는 파일 정리: "저장소 정리" 작업에서 모든 문서를 스캔해 고아 파일을 삭제합니다 (수동 실행).
   - ✅ M3-10 구현: 설정 → 파일과 이미지 → "저장소 정리"(GitHub 연결 시, 확인 대화상자). 순서: 동기화 1회(실패하면 중단) → `core/files/refs.ts`로 참조 수집(모든 뷰의 문서 — 휴지통 포함 — 의 `src`/`fileId` 속성 중 파일 id, 페이지 커버, 뷰·스페이스 아이콘, 업로드 대기 파일) → `core/sync/cleanup.ts`의 `removeFiles`가 `files/` 아래 참조 없는 WebNota 파일(id 형식)만 한 커밋으로 삭제(다른 기기가 그사이 푸시하면 새 헤드에서 다시 판단). 형식이 다른 이름은 건드리지 않습니다. 지운 파일은 이 기기 캐시에서도 지웁니다. 같은 카드에 이 기기 파일 캐시 크기를 표시합니다. **M4 이후 파일을 참조하는 새 위치(DB `media` 필드, 행 커버 등)는 `refs.ts`에 추가해야 합니다** — 빠지면 정리가 그 파일을 지웁니다.
   - e2e는 `tests/e2e/fakeGithub.ts`(메모리 GitHub)로 업로드 → 다른 기기 내려받기 → 정리 전체를 검증합니다.
