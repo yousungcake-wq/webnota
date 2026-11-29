@@ -402,6 +402,8 @@ export const en: Record<MessageKey, string> = {
   'sync.offline': 'Offline',
   'sync.error': 'Sync error',
   'sync.lastSynced': 'Last synced: {time}',
+  'sync.err.appNotInstalled':
+    'The WebNota GitHub App is not installed on your account or does not allow "{repo}". Install it at {url}, choose All repositories, then connect again.',
   'sync.err.noRepoPermission':
     'No permission to create repository "{repo}". Create a private repository "{repo}" on GitHub yourself and give the token Contents read/write access to it.',
   'sync.err.expired': 'Your GitHub sign-in has expired. Please reconnect.',

@@ -20,6 +20,7 @@ import { knownMembers, rememberMembers } from '../store/members'
 import * as Y from 'yjs'
 import { FILES_DIRTY, type PendingFile } from './engine'
 import type { SyncOutcome } from './schedule'
+import { appInstallUrl, isAppToken } from '../auth/auth'
 import { scopeStore, SPACE_ROOT_PATH, targetKey, type SyncTarget } from './targets'
 
 function stateKey(a: Pick<Account, 'owner' | 'repo' | 'branch'>) {
@@ -168,6 +169,9 @@ export async function connectAccount(token: string, target: string): Promise<Acc
       repo = await gh.createRepo(repoName).then((r) => ({ ...r, private: true, size: 0 }))
     } catch (e) {
       if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) {
+        // a GitHub App login sees only repositories the app is installed on: say so, with the link
+        const install = isAppToken() ? appInstallUrl() : null
+        if (install) throw new Error(t('sync.err.appNotInstalled', { repo: repoName, url: install }), { cause: e })
         throw new Error(t('sync.err.noRepoPermission', { repo: repoName }), { cause: e })
       }
       throw e

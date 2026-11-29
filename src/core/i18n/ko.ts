@@ -409,6 +409,8 @@ export const ko = {
   'sync.offline': '오프라인',
   'sync.error': '동기화 오류',
   'sync.lastSynced': '마지막 동기화: {time}',
+  'sync.err.appNotInstalled':
+    'WebNota GitHub 앱이 계정에 설치되지 않았거나 "{repo}" 저장소를 허용하지 않았습니다. {url} 에서 설치하고 All repositories를 고른 뒤 다시 연결해 주세요.',
   'sync.err.noRepoPermission':
     '저장소 "{repo}"를 만들 권한이 없습니다. GitHub에서 비공개 저장소 "{repo}"를 직접 만들고, 토큰에 해당 저장소의 Contents 읽기/쓰기 권한을 주세요.',
   'sync.err.expired': 'GitHub 로그인이 만료되었습니다. 다시 연결하세요.',
