@@ -40,7 +40,7 @@ test.describe('touch targets are at least 44×44 (MB-11)', () => {
     bad.push(...(await smallTargets(page, 'text style')))
     await page.keyboard.press('Escape')
     await page.getByLabel('뒤로').tap()
-    await expect(page.locator('.tab')).toHaveCount(4)
+    await expect(page.locator('.tab')).toHaveCount(5) // home, favorites, search, notifications (M10-01), settings
     await expect(page.locator('.tree-row').first()).toBeVisible()
     for (const tab of await page.locator('.tab').all()) {
       await tab.tap()
