@@ -107,7 +107,7 @@ export const en: Record<HistoryKey, string> = {
     'Older history is trimmed by itself once a day. When it is, the last day keeps one version per hour and earlier days one per day. Shared spaces you own follow this too.',
   'keep.failed': 'Could not save the setting: {error}',
   'looks.title': 'Display',
-  'looks.accent': 'Accent colour',
+  'looks.accent': 'Accent color',
   'looks.accent.theme': 'Theme default',
   'looks.accent.blue': 'Blue',
   'looks.accent.green': 'Green',
@@ -122,7 +122,7 @@ export const en: Record<HistoryKey, string> = {
   'looks.font.serif': 'Serif',
   'looks.font.mono': 'Mono',
   'looks.preview': "Shall we jot down today's to-dos? This is how text size and font look.",
-  'looks.previewLink': 'Links are this colour',
+  'looks.previewLink': 'Links are this color',
   'looks.hint':
     'The default everywhere. Font and size can differ per page (⋯ → Page style), date formats per database property, the week start per calendar view.',
   'looks.date': 'Date format',

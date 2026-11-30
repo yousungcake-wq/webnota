@@ -90,7 +90,7 @@ export const en: Record<MessageKey, string> = {
   'ws.kind.repo': 'Open a repository',
   'ws.localHint':
     'Starts on this device right away. Connect your account in Settings to keep it safe in your account and sync it across devices.',
-  'ws.repo': 'Notes store in your account',
+  'ws.repo': 'Note storage in your account',
   'ws.repoHint': 'Repositories shared with you as a collaborator work too (write access needed).',
   'ws.needLogin': 'Connect your account in Settings first.',
   'ws.notConnected': 'Your account is not connected.',
