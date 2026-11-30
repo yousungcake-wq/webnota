@@ -62,35 +62,36 @@ export function CalcRow({
     const calc = calcs[c.field.id]
     const r = results[c.field.id]
     return (
-      <button
-        key={c.field.id}
-        type="button"
-        className={`dbg-calc${c.frozen ? ' is-frozen' : ''}`}
-        data-field-id={c.field.id}
-        style={{ width: c.width, left: c.frozen ? c.left + GUTTER : undefined }}
-        disabled={readOnly}
-        aria-label={`${c.field.name}: ${calc ? dt(`db.calc.${calc}` as DbKey) : dt('db.calc.label')}`}
-        onClick={(e) => setMenu({ field: c.field, anchor: e.currentTarget })}
-      >
-        {calc && r ? (
-          <>
-            <span className="dbg-calc-label">{dt(`db.calc.${calc}` as DbKey)}</span>
-            <span className="dbg-calc-value">{formatCalc(c.field, r)}</span>
-          </>
-        ) : (
-          <span className="dbg-calc-label is-hint">{dt('db.calc.label')}</span>
-        )}
-      </button>
+      <div key={c.field.id} role="gridcell" style={{ display: 'contents' }}>
+        <button
+          type="button"
+          className={`dbg-calc${c.frozen ? ' is-frozen' : ''}`}
+          data-field-id={c.field.id}
+          style={{ width: c.width, left: c.frozen ? c.left + GUTTER : undefined }}
+          disabled={readOnly}
+          aria-label={`${c.field.name}: ${calc ? dt(`db.calc.${calc}` as DbKey) : dt('db.calc.label')}`}
+          onClick={(e) => setMenu({ field: c.field, anchor: e.currentTarget })}
+        >
+          {calc && r ? (
+            <>
+              <span className="dbg-calc-label">{dt(`db.calc.${calc}` as DbKey)}</span>
+              <span className="dbg-calc-value">{formatCalc(c.field, r)}</span>
+            </>
+          ) : (
+            <span className="dbg-calc-label is-hint">{dt('db.calc.label')}</span>
+          )}
+        </button>
+      </div>
     )
   }
   return (
-    <div className="dbg-calcrow" style={{ width: totalWidth }}>
-      <div className="dbg-gutter" style={{ width: GUTTER }} />
+    <div className="dbg-calcrow" role="row" style={{ width: totalWidth }}>
+      <div className="dbg-gutter" style={{ width: GUTTER }} aria-hidden />
       {frozen.map(cell)}
-      {before > 0 && <div className="dbg-spacer" style={{ width: before }} />}
+      {before > 0 && <div className="dbg-spacer" style={{ width: before }} aria-hidden />}
       {shown.map(cell)}
-      {after > 0 && <div className="dbg-spacer" style={{ width: after }} />}
-      <div className="dbg-fill" />
+      {after > 0 && <div className="dbg-spacer" style={{ width: after }} aria-hidden />}
+      <div className="dbg-fill" aria-hidden />
       {menu && (
         <Menu
           anchor={menu.anchor}

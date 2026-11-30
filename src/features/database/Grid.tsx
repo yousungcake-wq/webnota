@@ -436,7 +436,7 @@ export function Grid({
           readOnly={readOnly}
           height={headerH}
         />
-        <div ref={bodyRef} className="dbg-body" style={{ width: totalWidth, height: layout.total }}>
+        <div ref={bodyRef} className="dbg-body" role="rowgroup" style={{ width: totalWidth, height: layout.total }}>
           {rowIds.slice(start, end).map((id, k) => {
             const row = session.row(id)
             if (!row) return null
@@ -471,14 +471,21 @@ export function Grid({
         </div>
         {/* empty database / nothing matches (M5-11) */}
         {rowIds.length === 0 && (
-          <div className="db-empty-rows" style={{ width: totalWidth }}>
-            {state.view?.filter?.items.length || state.search ? dt('db.empty.filtered') : dt('db.empty.rows')}
+          <div className="db-empty-rows" role="row" style={{ width: totalWidth }}>
+            <span role="gridcell">
+              {state.view?.filter?.items.length || state.search ? dt('db.empty.filtered') : dt('db.empty.rows')}
+            </span>
           </div>
         )}
         {!readOnly && (
-          <button type="button" className="dbg-newrow" style={{ width: totalWidth }} onClick={() => addRowAt({})}>
-            <Plus size={14} aria-hidden /> {dt('db.row.new')}
-          </button>
+          // a grid holds rows of cells (M11-06); `contents` keeps the layout as it was
+          <div role="row" style={{ display: 'contents' }}>
+            <div role="gridcell" style={{ display: 'contents' }}>
+              <button type="button" className="dbg-newrow" style={{ width: totalWidth }} onClick={() => addRowAt({})}>
+                <Plus size={14} aria-hidden /> {dt('db.row.new')}
+              </button>
+            </div>
+          </div>
         )}
         {state.view && (
           <CalcRow

@@ -165,23 +165,25 @@ export function GridHeader({
   const menuField = menu && fields.find((f) => f.id === menu.fieldId)
   return (
     <div className="dbg-header" role="row" aria-rowindex={1} style={{ width: totalWidth, height }}>
-      <div className="dbg-gutter" style={{ width: GUTTER }} />
+      <div className="dbg-gutter" style={{ width: GUTTER }} aria-hidden />
       {frozen.map(cell)}
-      {before > 0 && <div className="dbg-spacer" style={{ width: before }} />}
+      {before > 0 && <div className="dbg-spacer" style={{ width: before }} aria-hidden />}
       {shown.map(cell)}
-      {after > 0 && <div className="dbg-spacer" style={{ width: after }} />}
+      {after > 0 && <div className="dbg-spacer" style={{ width: after }} aria-hidden />}
       {!readOnly && (
-        <button
-          type="button"
-          className="dbg-hadd"
-          aria-label={dt('db.field.add')}
-          title={dt('db.field.add')}
-          onClick={(e) => setAdding(e.currentTarget)}
-        >
-          <Plus size={16} aria-hidden />
-        </button>
+        <div role="columnheader" className="dbg-hadd-cell">
+          <button
+            type="button"
+            className="dbg-hadd"
+            aria-label={dt('db.field.add')}
+            title={dt('db.field.add')}
+            onClick={(e) => setAdding(e.currentTarget)}
+          >
+            <Plus size={16} aria-hidden />
+          </button>
+        </div>
       )}
-      <div className="dbg-fill" />
+      <div className="dbg-fill" aria-hidden />
       {drag && <div className="dbg-coldrop" style={{ left: drag.x }} aria-hidden />}
       {adding && (
         <Overlay anchor={adding} title={dt('db.field.add')} sheet={phone} onClose={() => setAdding(null)}>

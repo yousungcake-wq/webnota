@@ -53,13 +53,13 @@ export const SlashList = forwardRef<SlashListHandle, SlashListProps>(function Sl
 
   if (!items.length) {
     return (
-      <div className="slash-menu" role="listbox">
+      <div className="slash-menu" role="listbox" aria-label={t('slash.menu')}>
         <div className="slash-empty">{t('editor.noMatchingBlocks')}</div>
       </div>
     )
   }
   return (
-    <div className="slash-menu" role="listbox" ref={listRef}>
+    <div className="slash-menu" role="listbox" aria-label={t('slash.menu')} ref={listRef}>
       {items.map((item, i) => {
         const Icon = item.icon
         // Section headings when browsing (no query): recent, then each category.

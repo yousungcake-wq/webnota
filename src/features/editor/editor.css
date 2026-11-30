@@ -324,6 +324,9 @@
   font-size: 12px;
   color: var(--text-3);
 }
+.is-selected > .slash-text > .slash-hint {
+  color: var(--text-2); /* on the selection colour (M11-06) */
+}
 .slash-empty {
   padding: 10px;
   color: var(--text-3);

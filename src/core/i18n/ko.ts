@@ -270,6 +270,7 @@ export const ko = {
   'editor.dragToMove': '드래그해서 이동',
   'editor.placeholder': "'/'를 입력해 명령어 사용",
   'editor.headingPlaceholder': '제목 {level}',
+  'slash.menu': '블록 메뉴',
   'editor.noMatchingBlocks': '일치하는 블록이 없습니다',
   'editor.bold': '굵게',
   'editor.italic': '기울임',

@@ -98,38 +98,41 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
   }))
 
   return (
-    <div className="db-tabs" role="tablist" aria-label={dt('db.tabs.label')}>
-      {tabs.tabs.map((tab, i) => {
-        const Icon = LAYOUT_ICONS[tab.layout as DbLayout] ?? Table2
-        const selected = tab.id === viewId
-        const drag = i > 0 && !readOnly ? reorder.handle(i - 1) : undefined
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            className={`db-tab${selected ? ' is-selected' : ''}`}
-            data-reorder-item={i > 0 ? '' : undefined}
-            data-view-id={tab.id}
-            style={i > 0 ? reorder.style(i - 1) : undefined}
-            {...drag}
-            onClick={(e) => {
-              if (reorder.wasDrag()) return
-              if (!selected) navigate({ name: 'page', id: tab.id })
-              else if (!readOnly) setMenu({ anchor: e.currentTarget, tab })
-            }}
-            onContextMenu={(e) => {
-              if (readOnly) return
-              e.preventDefault()
-              setMenu({ anchor: e.currentTarget, tab })
-            }}
-          >
-            <Icon size={14} aria-hidden />
-            <span className="db-tab-title">{displayTitle(tab.title)}</span>
-          </button>
-        )
-      })}
+    <>
+      <div className="db-tabs" role="tablist" aria-label={dt('db.tabs.label')}>
+        {tabs.tabs.map((tab, i) => {
+          const Icon = LAYOUT_ICONS[tab.layout as DbLayout] ?? Table2
+          const selected = tab.id === viewId
+          const drag = i > 0 && !readOnly ? reorder.handle(i - 1) : undefined
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className={`db-tab${selected ? ' is-selected' : ''}`}
+              data-reorder-item={i > 0 ? '' : undefined}
+              data-view-id={tab.id}
+              style={i > 0 ? reorder.style(i - 1) : undefined}
+              {...drag}
+              onClick={(e) => {
+                if (reorder.wasDrag()) return
+                if (!selected) navigate({ name: 'page', id: tab.id })
+                else if (!readOnly) setMenu({ anchor: e.currentTarget, tab })
+              }}
+              onContextMenu={(e) => {
+                if (readOnly) return
+                e.preventDefault()
+                setMenu({ anchor: e.currentTarget, tab })
+              }}
+            >
+              <Icon size={14} aria-hidden />
+              <span className="db-tab-title">{displayTitle(tab.title)}</span>
+            </button>
+          )
+        })}
+      </div>
+      {/* outside the tab list: a tab list holds only tabs (M11-06) */}
       {!readOnly && (
         <button
           type="button"
@@ -149,6 +152,6 @@ export function DbTabs({ viewId, docs, readOnly }: { viewId: string; docs: DbDoc
           onClose={() => setMenu(null)}
         />
       )}
-    </div>
+    </>
   )
 }

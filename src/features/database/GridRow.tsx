@@ -113,7 +113,7 @@ export const GridRow = memo(function GridRow({
       data-row-id={row.id}
       style={height === null ? { top } : { top, height }}
     >
-      <div className="dbg-gutter" style={{ width: GUTTER }}>
+      <div className="dbg-gutter" role="gridcell" style={{ width: GUTTER }}>
         {!readOnly && (
           <>
             <button
@@ -140,10 +140,10 @@ export const GridRow = memo(function GridRow({
         )}
       </div>
       {frozen.map(cell)}
-      {before > 0 && <div className="dbg-spacer" style={{ width: before }} />}
+      {before > 0 && <div className="dbg-spacer" style={{ width: before }} aria-hidden />}
       {shown.map(cell)}
-      {after > 0 && <div className="dbg-spacer" style={{ width: after }} />}
-      <div className="dbg-fill" />
+      {after > 0 && <div className="dbg-spacer" style={{ width: after }} aria-hidden />}
+      <div className="dbg-fill" aria-hidden />
     </div>
   )
 })

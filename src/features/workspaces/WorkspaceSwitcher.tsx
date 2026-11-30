@@ -39,7 +39,7 @@ export function WorkspaceSwitcher() {
         type="button"
         className="ws-switcher"
         aria-haspopup="menu"
-        aria-label={t('ws.switch')}
+        aria-label={`${name}, ${t('ws.switch')}`} // the visible name first (M11-06, WCAG 2.5.3)
         onClick={(e) => setAnchor(e.currentTarget)}
       >
         {/* the tarte.eat logo is already above (feedback 3-7): only a chosen icon here */}

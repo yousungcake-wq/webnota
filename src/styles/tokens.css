@@ -21,20 +21,20 @@
   --bg-overlay: rgba(0, 0, 0, 0.32);
   /* text */
   --text: #1f2329;
-  --text-2: #5c6370;
-  --text-3: #9aa0aa;
+  --text-2: #4b5260;
+  --text-3: #666d79; /* 4.5:1 on the side bar too (M11-06) */
   --text-on-accent: #ffffff;
   /* lines */
   --border: #e4e6eb;
   --border-strong: #cfd3da;
   /* accent (user-customisable later, ST-05) */
-  --accent: #2383e2;
+  --accent: #1d6fc7; /* white on it 5.1:1 (M11-06) */
   --accent-soft: #e3eefa;
-  --accent-hover: #1a6fc4;
+  --accent-hover: #185fab;
   /* status */
   --ok: #2e9e5b;
   --warn: #c98a00;
-  --danger: #e5484d;
+  --danger: #c9302c; /* 5:1 on light backgrounds (M11-06) */
   --info: #2f6bff;
   --star: #f5a623;
   /* block colours: editor text/background colour, select options */
@@ -142,10 +142,12 @@
     --bg-overlay: rgba(0, 0, 0, 0.5);
     --text: #e8e9ec;
     --text-2: #a9adb6;
-    --text-3: #6f747d;
+    --text-3: #8e939c;
     --border: #34363c;
     --border-strong: #4a4d55;
     --accent: #3b8fe6;
+    --text-on-accent: #10131a; /* dark text on the light blue: 5.5:1 (M11-06) */
+    --danger: #ff7b72;
     --accent-soft: #1f3550;
     --accent-hover: #5aa3ee;
     --info: #5b8cff;
@@ -200,10 +202,12 @@
   --bg-overlay: rgba(0, 0, 0, 0.5);
   --text: #e8e9ec;
   --text-2: #a9adb6;
-  --text-3: #6f747d;
+  --text-3: #8e939c;
   --border: #34363c;
   --border-strong: #4a4d55;
   --accent: #3b8fe6;
+  --text-on-accent: #10131a;
+  --danger: #ff7b72;
   --accent-soft: #1f3550;
   --accent-hover: #5aa3ee;
   --info: #5b8cff;
@@ -262,8 +266,8 @@
   --bg-code: #f2eee5;
   --bg-overlay: rgba(43, 32, 20, 0.32);
   --text: #2b2722;
-  --text-2: #6b6458;
-  --text-3: #a39b8d;
+  --text-2: #5a5347;
+  --text-3: #70675a;
   --border: #e8e2d5;
   --border-strong: #d7cfbe;
   --accent: #b4532a;

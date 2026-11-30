@@ -344,6 +344,10 @@ textarea.dbc-editor {
 .dbg-resize:hover {
   background: var(--accent);
 }
+.dbg-hadd-cell {
+  display: flex;
+  flex: none;
+}
 .dbg-hadd {
   display: inline-grid;
   place-items: center;

@@ -24,7 +24,7 @@ export function SpaceSwitcher() {
         type="button"
         className="space-switcher"
         aria-haspopup="menu"
-        aria-label={t('space.switch')}
+        aria-label={`${current?.name || t('space.untitled')}, ${t('space.switch')}`} // visible name first (M11-06)
         onClick={(e) => setAnchor(e.currentTarget)}
       >
         {current && <SpaceBadge space={current} />}

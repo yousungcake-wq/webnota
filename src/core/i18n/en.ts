@@ -263,6 +263,7 @@ export const en: Record<MessageKey, string> = {
   'editor.dragToMove': 'Drag to move',
   'editor.placeholder': "Type '/' for commands",
   'editor.headingPlaceholder': 'Heading {level}',
+  'slash.menu': 'Block menu',
   'editor.noMatchingBlocks': 'No matching blocks',
   'editor.bold': 'Bold',
   'editor.italic': 'Italic',
