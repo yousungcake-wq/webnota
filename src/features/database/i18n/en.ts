@@ -330,4 +330,5 @@ export const en: Record<DbKey, string> = {
   'db.csv.exportAll': 'The whole database',
   'db.board.calcField': 'Column calculation',
   'db.board.calcCount': 'Count only',
+  'db.date.fmt.app': 'As in settings',
 }

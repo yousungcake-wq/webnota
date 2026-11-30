@@ -118,6 +118,18 @@ export const ko = {
   'looks.font.mono': '고정폭',
   'looks.preview': '오늘 할 일을 적어 볼까요? 글자 크기와 글꼴이 이렇게 보여요.',
   'looks.previewLink': '링크는 이 색이에요',
-  'looks.hint': '모든 페이지의 기본값이에요. 페이지마다 ⋯ → 페이지 스타일에서 따로 바꿀 수 있어요.',
+  'looks.hint':
+    '모든 페이지의 기본값이에요. 글꼴·크기는 페이지마다 ⋯ → 페이지 스타일에서, 날짜 형식은 데이터베이스 속성마다, 주 시작 요일은 달력 보기마다 따로 바꿀 수 있어요.',
+  'looks.date': '날짜 형식',
+  'looks.date.friendly': '기본 ({example})',
+  'looks.date.iso': '연-월-일 ({example})',
+  'looks.date.us': '월/일/연 ({example})',
+  'looks.date.eu': '일/월/연 ({example})',
+  'looks.time': '시간',
+  'looks.time.24': '24시간 (15:00)',
+  'looks.time.12': '12시간 (오후 3:00)',
+  'looks.week': '주 시작 요일',
+  'looks.week.sun': '일요일',
+  'looks.week.mon': '월요일',
 }
 export type HistoryKey = keyof typeof ko

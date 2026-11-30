@@ -1,3 +1,4 @@
+import { dateDefaults } from '../dateDefaults'
 import { asDate, cellOf } from './cells'
 import type { CalendarSettings, FieldMeta, RowSnapshot } from './types'
 
@@ -119,6 +120,11 @@ export function shiftDateValue<T extends { start: number; end?: number }>(v: T, 
   return { ...v, start: move(v.start), ...(v.end !== undefined ? { end: move(v.end) } : {}) }
 }
 
+/** A calendar view's settings before it has any: the week starts as the app says (M11-02). */
+export const defaultCalendar = (): CalendarSettings => ({
+  ...DEFAULT_CALENDAR,
+  firstDayOfWeek: dateDefaults().weekStart,
+})
 export const DEFAULT_CALENDAR: CalendarSettings = {
   dateFieldId: null,
   firstDayOfWeek: 0,

@@ -156,3 +156,15 @@
 .looks-preview a {
   color: var(--accent);
 }
+.settings-field select {
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+}
+.phone .settings-field select {
+  min-height: 44px;
+}

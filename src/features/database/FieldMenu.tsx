@@ -294,7 +294,8 @@ function TypeOptions({ docs, field }: { docs: DbDocs; field: FieldMeta }) {
       <div className="db-typeopts">
         <label className="db-date-select">
           {dt('db.date.format')}
-          <select value={o.dateFormat ?? 'friendly'} onChange={(e) => set({ dateFormat: e.target.value })}>
+          <select value={o.dateFormat ?? ''} onChange={(e) => set({ dateFormat: e.target.value })}>
+            <option value="">{dt('db.date.fmt.app')}</option>
             {DATE_FORMATS.map((f) => (
               <option key={f} value={f}>
                 {dt(`db.date.fmt.${f}` as DbKey)}
@@ -304,7 +305,8 @@ function TypeOptions({ docs, field }: { docs: DbDocs; field: FieldMeta }) {
         </label>
         <label className="db-date-select">
           {dt('db.date.timeFormat')}
-          <select value={o.timeFormat ?? '24'} onChange={(e) => set({ timeFormat: e.target.value })}>
+          <select value={o.timeFormat ?? ''} onChange={(e) => set({ timeFormat: e.target.value })}>
+            <option value="">{dt('db.date.fmt.app')}</option>
             <option value="24">{dt('db.date.h24')}</option>
             <option value="12">{dt('db.date.h12')}</option>
           </select>

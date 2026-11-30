@@ -16,7 +16,7 @@ import {
   shiftDateValue,
   updateDbView,
   type CalendarEvent,
-  DEFAULT_CALENDAR,
+  defaultCalendar,
   type FieldMeta,
 } from '@/core/model/database'
 import { Button, EmptyState, Overlay } from '@/ui'
@@ -45,7 +45,7 @@ const isDateLike = (f: FieldMeta) => f.type === 'date' || f.type === 'createdTim
  */
 export default function CalendarView({ session, state, title, readOnly }: LayoutProps) {
   const view = state.view
-  const settings = view?.calendar ?? DEFAULT_CALENDAR
+  const settings = view?.calendar ?? defaultCalendar()
   const field = state.fields.find((f) => f.id === settings.dateFieldId && isDateLike(f)) ?? null
   const fallback = field ? null : defaultDateField(state.fields)
   useEffect(() => {

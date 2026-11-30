@@ -1,6 +1,7 @@
 import { AtSign, Bell, CheckCheck, UserPlus, Users } from 'lucide-react'
 import { lazy, Suspense, use, useEffect, useState } from 'react'
 import { findView } from '@/core/docs/workspace'
+import { dateDefaults } from '@/core/model/dateDefaults'
 import { getLang } from '@/core/i18n'
 import type { Reminder } from '@/core/model/reminders'
 import { eventsStore, type InboxEvent } from '@/core/store/events'
@@ -23,6 +24,7 @@ const when = (at: number) =>
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
+    hour12: dateDefaults().timeFormat === '12',
   })
 
 /**

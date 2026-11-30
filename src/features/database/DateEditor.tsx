@@ -1,3 +1,4 @@
+import { dateDefaults } from '@/core/model/dateDefaults'
 import { cellReminderAt, cellReminderKind, type CellReminder } from '@/core/model/reminders'
 import { remindTime } from '@/core/store/reminders'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -39,7 +40,7 @@ export function DateEditor({
   rowId,
   value,
   readOnly,
-  weekStart = 0,
+  weekStart = dateDefaults().weekStart,
 }: {
   docs: DbDocs
   field: FieldMeta
@@ -241,9 +242,10 @@ export function DateEditor({
           <label className="db-date-select">
             {dt('db.date.format')}
             <select
-              value={field.options.dateFormat ?? 'friendly'}
+              value={field.options.dateFormat ?? ''}
               onChange={(e) => setFieldOptions(docs, field.id, { dateFormat: e.target.value })}
             >
+              <option value="">{dt('db.date.fmt.app')}</option>
               {DATE_FORMATS.map((f) => (
                 <option key={f} value={f}>
                   {dt(`db.date.fmt.${f}` as DbKey)}
@@ -254,9 +256,10 @@ export function DateEditor({
           <label className="db-date-select">
             {dt('db.date.timeFormat')}
             <select
-              value={field.options.timeFormat ?? '24'}
+              value={field.options.timeFormat ?? ''}
               onChange={(e) => setFieldOptions(docs, field.id, { timeFormat: e.target.value as '12' | '24' })}
             >
+              <option value="">{dt('db.date.fmt.app')}</option>
               <option value="24">{dt('db.date.h24')}</option>
               <option value="12">{dt('db.date.h12')}</option>
             </select>

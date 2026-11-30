@@ -1,8 +1,14 @@
-import { ACCENTS, setLooks, TEXT_SCALES, useLooks } from '@/core/store/prefs'
+import { getLang } from '@/core/i18n'
+import { numericDate } from '@/core/model/dateDefaults'
+import { ACCENTS, setLooks, TEXT_SCALES, useLooks, type Looks } from '@/core/store/prefs'
 import { Segmented } from '@/ui'
 import { st } from './i18n'
 
 type AccentKey = keyof typeof ACCENTS
+const SAMPLE = new Date(2026, 10, 27)
+const example = (f: Looks['date']) =>
+  numericDate(SAMPLE, f) ??
+  new Intl.DateTimeFormat(getLang() === 'ko' ? 'ko-KR' : 'en-US', { month: 'long', day: 'numeric' }).format(SAMPLE)
 /** Accent colour, text size and body font (ST-05, M11-01): every page unless a page picks its own. */
 export function Looks() {
   const looks = useLooks()
@@ -50,6 +56,44 @@ export function Looks() {
             { value: 'default', label: st('looks.font.default') },
             { value: 'serif', label: st('looks.font.serif') },
             { value: 'mono', label: st('looks.font.mono') },
+          ]}
+        />
+      </div>
+      <label className="settings-field">
+        <span className="settings-label">{st('looks.date')}</span>
+        <select
+          aria-label={st('looks.date')}
+          value={looks.date}
+          onChange={(e) => setLooks({ date: e.target.value as Looks['date'] })}
+        >
+          {(['friendly', 'iso', 'us', 'eu'] as const).map((f) => (
+            <option key={f} value={f}>
+              {st(`looks.date.${f}`, { example: example(f) })}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="settings-field">
+        <span className="settings-label">{st('looks.time')}</span>
+        <Segmented
+          label={st('looks.time')}
+          value={looks.time}
+          onChange={(v) => setLooks({ time: v })}
+          options={[
+            { value: '24', label: st('looks.time.24') },
+            { value: '12', label: st('looks.time.12') },
+          ]}
+        />
+      </div>
+      <div className="settings-field">
+        <span className="settings-label">{st('looks.week')}</span>
+        <Segmented
+          label={st('looks.week')}
+          value={String(looks.weekStart) as '0' | '1'}
+          onChange={(v) => setLooks({ weekStart: v === '1' ? 1 : 0 })}
+          options={[
+            { value: '0', label: st('looks.week.sun') },
+            { value: '1', label: st('looks.week.mon') },
           ]}
         />
       </div>

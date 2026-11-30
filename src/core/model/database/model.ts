@@ -1,3 +1,4 @@
+import { dateDefaults } from '../dateDefaults'
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 import * as Y from 'yjs'
 import { assertWritable } from '../guard'
@@ -302,7 +303,7 @@ function readCalendar(v: unknown): CalendarSettings | null {
   if (!isObj(v)) return null
   return {
     dateFieldId: typeof v.dateFieldId === 'string' ? v.dateFieldId : null,
-    firstDayOfWeek: v.firstDayOfWeek === 1 ? 1 : 0,
+    firstDayOfWeek: v.firstDayOfWeek === 1 ? 1 : v.firstDayOfWeek === 0 ? 0 : dateDefaults().weekStart,
     showWeekends: v.showWeekends !== false,
     showWeekNumbers: v.showWeekNumbers === true,
   }

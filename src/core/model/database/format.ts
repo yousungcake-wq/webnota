@@ -1,3 +1,4 @@
+import { dateDefaults, numericDate } from '../dateDefaults'
 import type { FieldOptions } from './types'
 
 /**
@@ -97,14 +98,9 @@ export function normalizeUrl(input: string): string {
 /** Safe to open: http(s) and mailto only. */
 export const isOpenableUrl = (url: string) => /^(https?:|mailto:)/i.test(url)
 
-/** Date/time with the locale (created/updated time, date cells until M4-06's formats). */
+/** Date/time in the app's formats (created/updated time). */
 export function formatDateTime(ts: number, locale: string, withTime = true): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}),
-  }).format(ts)
+  return formatDay(ts, {}, locale, withTime)
 }
 
 export type DateFormat = 'friendly' | 'iso' | 'us' | 'eu'
@@ -115,26 +111,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 /** One date (+ time) in a date field's formats (spec/05 §3.2). */
 export function formatDay(ts: number, options: FieldOptions, locale: string, withTime: boolean): string {
   const d = new Date(ts)
-  const y = d.getFullYear()
-  const m = pad2(d.getMonth() + 1)
-  const day = pad2(d.getDate())
-  let date: string
-  switch (options.dateFormat) {
-    case 'iso':
-      date = `${y}-${m}-${day}`
-      break
-    case 'us':
-      date = `${m}/${day}/${y}`
-      break
-    case 'eu':
-      date = `${day}/${m}/${y}`
-      break
-    default:
-      date = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(d)
-  }
+  // the field's own format, else the app's (ST-05, M11-02)
+  const app = dateDefaults()
+  const fmt = (options.dateFormat || app.dateFormat) as DateFormat
+  const date =
+    numericDate(d, fmt) ??
+    new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(d)
   if (!withTime) return date
   const time =
-    options.timeFormat === '12'
+    (options.timeFormat || app.timeFormat) === '12'
       ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(d)
       : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
   return `${date} ${time}`

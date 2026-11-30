@@ -1,3 +1,4 @@
+import { dateDefaults, numericDate } from '@/core/model/dateDefaults'
 /** Date helpers for date mentions (ED-I05). Dates are stored as local `YYYY-MM-DD`. */
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -42,9 +43,11 @@ export function relativeDay(iso: string, today: string): 'today' | 'tomorrow' | 
   return null
 }
 
-/** Localized absolute date; the year is shown only when it isn't the current one. */
+/** Localized absolute date (the year only when not this one), or the app's numeric format (M11-02). */
 export function formatDate(iso: string, today: string, locale: string): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
+  const numeric = numericDate(new Date(y, m - 1, d), dateDefaults().dateFormat)
+  if (numeric) return numeric
   const sameYear = String(y) === today.slice(0, 4)
   return new Intl.DateTimeFormat(locale, {
     year: sameYear ? undefined : 'numeric',

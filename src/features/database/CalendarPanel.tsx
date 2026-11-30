@@ -1,5 +1,5 @@
 import {
-  DEFAULT_CALENDAR,
+  defaultCalendar,
   updateDbView,
   type CalendarSettings,
   type DbDocs,
@@ -11,7 +11,7 @@ import { dt } from './i18n'
 
 /** Calendar settings (DB-C02, DB-C06): date field, first day of the week, weekends, week numbers. */
 export function CalendarPanel({ docs, view, fields }: { docs: DbDocs; view: ViewSettings; fields: FieldMeta[] }) {
-  const s = view.calendar ?? DEFAULT_CALENDAR
+  const s = view.calendar ?? defaultCalendar()
   const set = (patch: Partial<CalendarSettings>) => updateDbView(docs, view.id, { calendar: { ...s, ...patch } })
   const dates = fields.filter((f) => f.type === 'date' || f.type === 'createdTime' || f.type === 'updatedTime')
   return (

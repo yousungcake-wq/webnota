@@ -123,5 +123,17 @@ export const en: Record<HistoryKey, string> = {
   'looks.font.mono': 'Mono',
   'looks.preview': "Shall we jot down today's to-dos? This is how text size and font look.",
   'looks.previewLink': 'Links are this colour',
-  'looks.hint': 'The default for every page. Each page can still pick its own under ⋯ → Page style.',
+  'looks.hint':
+    'The default everywhere. Font and size can differ per page (⋯ → Page style), date formats per database property, the week start per calendar view.',
+  'looks.date': 'Date format',
+  'looks.date.friendly': 'Default ({example})',
+  'looks.date.iso': 'Year-month-day ({example})',
+  'looks.date.us': 'Month/day/year ({example})',
+  'looks.date.eu': 'Day/month/year ({example})',
+  'looks.time': 'Time',
+  'looks.time.24': '24-hour (15:00)',
+  'looks.time.12': '12-hour (3:00 PM)',
+  'looks.week': 'Week starts on',
+  'looks.week.sun': 'Sunday',
+  'looks.week.mon': 'Monday',
 }

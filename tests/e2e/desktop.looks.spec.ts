@@ -35,3 +35,27 @@ test('display: accent colour, text size and body font apply to every page and st
   expect(await accent()).toBe('#b4532a')
   check()
 })
+
+test('date and time: a numeric date format shows on date chips; the choice stays (ST-05, M11-02)', async ({ page }) => {
+  const check = failOnConsoleErrors(page)
+  await openApp(page)
+  await page.goto('/#/settings')
+  const card = page.locator('[data-looks]')
+  await card.getByLabel('날짜 형식').selectOption('iso')
+  await card.getByRole('radio', { name: /12시간/ }).click()
+  await card.getByRole('radio', { name: '월요일' }).click()
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.locator('.wn-editor').click()
+  await page.keyboard.type('party @2027-03-14')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.wn-editor .mention[data-kind="date"]')).toHaveText('2027-03-14')
+  await reload(page)
+  await expect(page.locator('.wn-editor .mention[data-kind="date"]')).toHaveText('2027-03-14')
+  await page.goto('/#/settings')
+  await expect(page.locator('[data-looks]').getByRole('radio', { name: '월요일' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  check()
+})

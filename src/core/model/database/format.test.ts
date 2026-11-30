@@ -50,8 +50,16 @@ describe('url', () => {
     expect(isOpenableUrl('https://a.b')).toBe(true)
     expect(isOpenableUrl('javascript:alert(1)')).toBe(false)
   })
-  it('formats date-times with the locale', () => {
-    expect(formatDateTime(new Date(2026, 10, 27, 15, 4).getTime(), 'en-US')).toMatch(/Nov 27, 2026.*3:04/)
+  it('formats date-times in the app formats (M11-02)', async () => {
+    const { setDateDefaults } = await import('../dateDefaults')
+    const ts = new Date(2026, 10, 27, 15, 4).getTime()
+    expect(formatDateTime(ts, 'en-US')).toMatch(/Nov 27, 2026 15:04/)
+    setDateDefaults({ dateFormat: 'iso', timeFormat: '12', weekStart: 1 })
+    expect(formatDateTime(ts, 'en-US')).toMatch(/2026-11-27 3:04/)
+    // a field's own format still wins
+    const { formatDay } = await import('./format')
+    expect(formatDay(ts, { dateFormat: 'eu', timeFormat: '24' }, 'en-US', true)).toBe('27/11/2026 15:04')
+    setDateDefaults({ dateFormat: 'friendly', timeFormat: '24', weekStart: 0 })
   })
 })
 

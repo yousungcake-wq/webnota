@@ -1,4 +1,5 @@
 import { wsKey } from '../docs/slots'
+import { setDateDefaults, type DateFormatPref } from '../model/dateDefaults'
 import { createStore } from './createStore'
 import { useStore } from './useStore'
 
@@ -54,16 +55,23 @@ export interface Looks {
   accent: Accent
   scale: number
   font: DocFont
+  /** M11-02 */
+  date: DateFormatPref
+  time: '12' | '24'
+  weekStart: 0 | 1
 }
 const LOOKS_KEY = 'webnota:looks'
 function readLooks(): Looks {
-  const base: Looks = { accent: 'theme', scale: 1, font: 'default' }
+  const base: Looks = { accent: 'theme', scale: 1, font: 'default', date: 'friendly', time: '24', weekStart: 0 }
   try {
     const v = JSON.parse(read(LOOKS_KEY) || '{}') as Partial<Looks>
     return {
       accent: v.accent && (v.accent === 'theme' || v.accent in ACCENTS) ? v.accent : base.accent,
       scale: TEXT_SCALES.includes(v.scale as (typeof TEXT_SCALES)[number]) ? v.scale! : base.scale,
       font: v.font === 'serif' || v.font === 'mono' ? v.font : base.font,
+      date: v.date === 'iso' || v.date === 'us' || v.date === 'eu' ? v.date : base.date,
+      time: v.time === '12' ? '12' : base.time,
+      weekStart: v.weekStart === 1 ? 1 : base.weekStart,
     }
   } catch {
     return base
@@ -83,6 +91,7 @@ export function applyLooks(l: Looks = looksStore.get()) {
   else root.style.setProperty('--text-scale', String(l.scale))
   if (l.font === 'default') root.removeAttribute('data-doc-font')
   else root.setAttribute('data-doc-font', l.font)
+  setDateDefaults({ dateFormat: l.date, timeFormat: l.time, weekStart: l.weekStart })
 }
 export function setLooks(patch: Partial<Looks>) {
   const next = { ...looksStore.get(), ...patch }
