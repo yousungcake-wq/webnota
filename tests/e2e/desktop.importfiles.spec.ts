@@ -44,10 +44,11 @@ test.describe('import files (M8-01~03)', () => {
     }
     const editor = page.locator('.wn-editor')
     await open('회의록')
-    await expect(editor.locator('h2')).toHaveText('안건')
+    await expect(editor.locator('h2')).toHaveText('안건', { timeout: 15000 })
     await expect(editor.locator('li[data-checked="false"]')).toContainText('할 일')
-    await expect(editor.locator('.inline-math .katex')).toHaveCount(1)
-    await expect(editor.locator('.math-block .katex')).toHaveCount(1)
+    // KaTeX is a lazy 75KB chunk: slow when the whole suite runs
+    await expect(editor.locator('.inline-math .katex')).toHaveCount(1, { timeout: 15000 })
+    await expect(editor.locator('.math-block .katex')).toHaveCount(1, { timeout: 15000 })
     await expect(editor).toContainText('$5 와 $10')
     await expect(editor.locator('.image-figure img')).toBeVisible()
     await expect(editor).not.toContainText('title:')

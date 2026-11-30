@@ -5,6 +5,7 @@ import { setSidebar, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, sidebarStore } f
 import { href, type Route } from '@/core/store/router'
 import { useStore } from '@/core/store/useStore'
 import { Sidebar } from '@/features/sidebar'
+import { PageTabs } from './PageTabs'
 import { PanelLeft } from 'lucide-react'
 import { ErrorBoundary, IconButton } from '@/ui'
 
@@ -163,6 +164,7 @@ export function DesktopShell({
         </>
       )}
       <main className="main">
+        <PageTabs route={route} />
         {children(!docked, () => (tablet ? setOverlay('drawer') : setSidebar({ open: true })))}
       </main>
     </div>

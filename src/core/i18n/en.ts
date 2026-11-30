@@ -374,6 +374,8 @@ export const en: Record<MessageKey, string> = {
   'palette.lightMode': 'Switch to light mode',
   'palette.openSettings': 'Open settings',
   'palette.openTrash': 'Open trash',
+  'tabs.label': 'Open pages',
+  'tabs.close': 'Close tab {title}',
   'shortcuts.title': 'Keyboard shortcuts',
   'shortcuts.search': 'Search / commands',
   'shortcuts.newPage': 'New page',

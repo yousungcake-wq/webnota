@@ -236,3 +236,69 @@ body.is-resizing {
 .side-count {
   margin-left: auto;
 }
+
+/* WS-08 page tabs (M11-09) */
+.page-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-side);
+  scrollbar-width: none;
+}
+.page-tab {
+  display: flex;
+  align-items: center;
+  flex: 0 1 200px;
+  min-width: 96px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--r) var(--r) 0 0;
+  color: var(--text-2);
+}
+.page-tab:hover {
+  background: var(--bg-hover);
+}
+.page-tab.is-active {
+  border-color: var(--border);
+  background: var(--bg);
+  color: var(--text);
+  margin-bottom: -1px;
+}
+.page-tab-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 6px 4px 6px 10px;
+  color: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.page-tab-icon {
+  display: inline-flex;
+  flex: none;
+}
+.page-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-tab-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.page-tab-close:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}

@@ -383,6 +383,8 @@ export const ko = {
   'palette.lightMode': '라이트 모드로 전환',
   'palette.openSettings': '설정 열기',
   'palette.openTrash': '휴지통 열기',
+  'tabs.label': '열린 페이지',
+  'tabs.close': '{title} 탭 닫기',
   'shortcuts.title': '단축키',
   'shortcuts.search': '검색 / 명령',
   'shortcuts.newPage': '새 페이지',

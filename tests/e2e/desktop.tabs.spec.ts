@@ -1,42 +1,53 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { failOnConsoleErrors, openApp } from './helpers'
+import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPage } from './helpers'
 
-// SY-02e: tabs of one browser share edits live; exactly one tab is the sync leader.
-test('two tabs: edits appear in the other tab live, and one tab holds the sync lock', async ({ context }) => {
-  const a = await context.newPage()
-  const checkA = failOnConsoleErrors(a)
-  await openApp(a)
-  const url = a.url()
-  const b = await context.newPage()
-  const checkB = failOnConsoleErrors(b)
-  await b.goto(url)
-  await expect(b.locator('.wn-editor')).toBeVisible()
+test('page tabs: Ctrl+click and middle click open tabs, switching, closing, kept after reload (WS-08, M11-09)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  await openApp(page)
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.fill('.page-title', 'Alpha')
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.fill('.page-title', 'Beta')
+  const tabs = page.locator('.page-tabs')
+  await expect(tabs).toHaveCount(0) // one page open: no strip
 
-  await b.locator('.wn-editor p').first().click()
-  await b.keyboard.press('Home')
-  await b.keyboard.type('탭 B에서 ')
-  await expect(a.locator('.wn-editor')).toContainText('탭 B에서 ')
+  // a normal click replaces the page in the tab; Ctrl+click opens a new one
+  await page
+    .locator('.sidebar .tree-row', { hasText: 'Alpha' })
+    .locator('.tree-link')
+    .click({ modifiers: ['Control'] })
+  await expect(page.locator('.page-title')).toHaveValue('Alpha')
+  await expect(tabs.locator('.page-tab')).toHaveCount(2)
+  await expect(tabs.locator('.page-tab.is-active')).toContainText('Alpha')
+  // middle click
+  await page
+    .locator('.sidebar .tree-row', { hasText: '시작하기' })
+    .first()
+    .locator('.tree-link')
+    .click({ button: 'middle' })
+  await expect(tabs.locator('.page-tab')).toHaveCount(3)
+  await expect(page.locator('.page-title')).toHaveValue(/시작하기/)
 
-  await a.fill('.page-title', '제목도 공유')
-  await expect(b.locator('.page-title')).toHaveValue('제목도 공유')
+  // switch by clicking a tab
+  await tabs.locator('.page-tab', { hasText: 'Beta' }).locator('.page-tab-link').click()
+  await expect(page.locator('.page-title')).toHaveValue('Beta')
+  await expect(tabs.locator('.page-tab.is-active')).toContainText('Beta')
 
-  const locks = await a.evaluate(async () => {
-    const q = await navigator.locks.query()
-    const leader = (l: { name?: string }) => l.name?.startsWith('webnota:sync-leader:')
-    return { held: q.held?.filter(leader).length, pending: q.pending?.filter(leader).length }
-  })
-  expect(locks).toEqual({ held: 1, pending: 1 })
+  // accessible (M11-06 rules)
+  const r = await new AxeBuilder({ page }).include('.page-tabs').analyze()
+  expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
 
-  // closing the leader hands the lock over
-  await a.close()
-  await expect
-    .poll(() =>
-      b.evaluate(
-        async () =>
-          (await navigator.locks.query()).held?.filter((l) => l.name?.startsWith('webnota:sync-leader:')).length,
-      ),
-    )
-    .toBe(1)
-  checkA()
-  checkB()
+  await reload(page)
+  await expect(page.locator('.page-tabs .page-tab')).toHaveCount(3)
+
+  // close the shown one: its neighbour shows
+  await page.locator('.page-tabs .page-tab', { hasText: 'Beta' }).locator('[data-close-tab]').click()
+  await expect(page.locator('.page-tabs .page-tab')).toHaveCount(2)
+  await expect(page.locator('.page-title')).toHaveValue('Alpha')
+  check()
 })

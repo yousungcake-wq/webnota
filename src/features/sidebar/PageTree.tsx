@@ -1,3 +1,4 @@
+import { openInNewTab } from '@/core/store/pageTabs'
 import { isShortcut } from '@/core/shortcuts'
 import { ChevronRight, MoreHorizontal, Plus } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -71,6 +72,17 @@ const Row = memo(function Row({
           className="tree-link"
           href={href({ name: 'page', id: view.id })}
           draggable={false}
+          onClick={(e) => {
+            // ⌘/Ctrl+click: a new tab in the app (WS-08), not a new browser tab
+            if (phone || !(e.metaKey || e.ctrlKey)) return
+            e.preventDefault()
+            openInNewTab(view.id)
+          }}
+          onAuxClick={(e) => {
+            if (phone || e.button !== 1) return
+            e.preventDefault()
+            openInNewTab(view.id)
+          }}
           onKeyDown={(e) => {
             if (isShortcut('rename', e.nativeEvent)) {
               e.preventDefault()
