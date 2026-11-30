@@ -99,7 +99,7 @@ test('about: version and build, the change log, open-source licenses, a link to 
   await openApp(page)
   await page.goto('/#/settings')
   const card = page.locator('[data-about]')
-  await expect(card).toContainText('0.11.0')
+  await expect(card).toContainText('1.0.0')
   await expect(card.locator('[data-build]')).toContainText('빌드')
   await card.getByRole('button', { name: '변경 내역' }).click()
   await expect(page.locator('[data-changelog]')).toContainText('버전 기록 보관 기간')
