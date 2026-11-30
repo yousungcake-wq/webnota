@@ -167,5 +167,7 @@ export const ko = {
   'looks.themeActive': '사용자 지정 테마를 쓰는 중이에요. 테마·강조 색보다 먼저 적용돼요.',
   'looks.themeLoaded': '테마를 불러왔어요 (색 {n}개)',
   'looks.themeBad': '테마 파일을 읽지 못했어요. 이 앱에서 저장한 JSON 파일인지 확인해 주세요.',
+  'about.source': '소스 코드 (AGPL-3.0)',
+  'about.copyright': '© 2026 타르트잇 (tarte.eat). 이름과 로고는 저작권자의 것이에요.',
 }
 export type HistoryKey = keyof typeof ko

@@ -172,4 +172,6 @@ export const en: Record<HistoryKey, string> = {
   'looks.themeActive': 'A custom theme is on. It comes before the theme and the accent color.',
   'looks.themeLoaded': 'Theme loaded ({n} colors)',
   'looks.themeBad': 'Could not read the theme file. Make sure it is a JSON file saved from this app.',
+  'about.source': 'Source code (AGPL-3.0)',
+  'about.copyright': '© 2026 tarte.eat. The name and logo belong to their owner.',
 }

@@ -57,7 +57,7 @@
     "ctaTitle": "한 조각, 지금 시작해 볼까요?",
     "ctaText": "1분이면 첫 페이지를 만들어요.",
     "cakeLabel": "케이크 누르기",
-    "footer": "© 타르트잇 (tarte.eat)",
+    "footer": "© 2026 타르트잇 (tarte.eat). 이름과 로고는 저작권자의 것이에요.",
     "st1": "블록",
     "st2": "저장 공간",
     "st3": "스페이스당",
@@ -121,7 +121,8 @@
     "c4sync": "동기화 중…",
     "c4done": "모두 동기화됨",
     "c4memos": "우유 사기,택배 찾기,책 반납,화분 물 주기,엄마한테 전화",
-    "heroNote": "카드 등록 없음 · 광고 없음 · 브라우저에서 바로"
+    "heroNote": "카드 등록 없음 · 광고 없음 · 브라우저에서 바로",
+    "sourceLink": "소스 코드 (AGPL-3.0)"
   },
   "en": {
     "brand": "tarte.eat",
@@ -181,7 +182,7 @@
     "ctaTitle": "Ready for a slice?",
     "ctaText": "Your first page takes a minute.",
     "cakeLabel": "Poke the cake",
-    "footer": "© tarte.eat",
+    "footer": "© 2026 tarte.eat. The name and logo belong to their owner.",
     "st1": "blocks",
     "st2": "storage",
     "st3": "per space",
@@ -245,6 +246,7 @@
     "c4sync": "Syncing…",
     "c4done": "All synced",
     "c4memos": "Buy milk,Pick up parcel,Return book,Water plants,Call mom",
-    "heroNote": "No card · No ads · Right in your browser"
+    "heroNote": "No card · No ads · Right in your browser",
+    "sourceLink": "Source code (AGPL-3.0)"
   }
 }

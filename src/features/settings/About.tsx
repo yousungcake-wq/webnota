@@ -1,11 +1,12 @@
-import { Bug, FileText, ScrollText, Trash2 } from 'lucide-react'
+import { Bug, Code, FileText, ScrollText, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getLang, t } from '@/core/i18n'
 import { Button, Dialog, LinkButton } from '@/ui'
 import { st } from './i18n'
 import type { Release } from './changelog'
 
-const ISSUES = 'https://github.com/yousungcake-wq/webnota/issues/new'
+const REPO = 'https://github.com/yousungcake-wq/webnota'
+const ISSUES = `${REPO}/issues/new`
 
 /** Settings → About (ST-11, M11-04): version, change log, open-source licenses, report a problem. */
 export function About() {
@@ -14,6 +15,7 @@ export function About() {
     <section className="card" data-about>
       <h2>{st('settings.about')}</h2>
       <p className="muted small">{st('settings.aboutText', { version: __APP_VERSION__ })}</p>
+      <p className="muted small">{st('about.copyright')}</p>
       <p className="muted small" data-build>
         {st('about.build', { build: __APP_BUILD__ })}
       </p>
@@ -24,6 +26,10 @@ export function About() {
         <Button size="sm" icon={FileText} onClick={() => setOpen('licenses')}>
           {st('about.licenses')}
         </Button>
+        {/* AGPL-3.0 §13: users of the web app can get its source */}
+        <LinkButton size="sm" icon={Code} href={REPO} target="_blank" rel="noopener">
+          {st('about.source')}
+        </LinkButton>
         <LinkButton size="sm" icon={Bug} href={ISSUES} target="_blank" rel="noopener">
           {st('about.report')}
         </LinkButton>
