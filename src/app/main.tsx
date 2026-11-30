@@ -1,7 +1,7 @@
 import '@/styles/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { completeLoginFromUrl, getToken, returnedFromInstall, startInstall } from '@/core/auth/auth'
+import { completeLoginFromUrl, freshToken, getToken, returnedFromInstall, startInstall } from '@/core/auth/auth'
 import { getLang, initI18n, t } from '@/core/i18n'
 import { legacyCopyDone, openDoc, pageDocName } from '@/core/docs/registry'
 import { currentWorkspaceId, wsKey } from '@/core/docs/slots'
@@ -10,7 +10,7 @@ import { JOIN_AFTER_CONNECT_KEY, loadPendingJoins, PENDING_JOINS_SUFFIX } from '
 import { markStarted } from '@/features/start'
 import { loadAutoUpdate } from '@/features/publish'
 import { loadAlerts } from '@/features/notifications'
-import { initWorkspace, seedIfEmpty } from '@/core/docs/workspace'
+import { initWorkspace, seedIfEmpty, ws } from '@/core/docs/workspace'
 import { attachSharedSpaces } from '@/core/docs/sharedSpaces'
 import { initSchema, isReadOnly } from '@/core/schema'
 import { debugFlag } from '@/platform/debug'
@@ -153,6 +153,8 @@ async function boot() {
     }
   })
   const account = syncStore.get().account
+  // version history: kept 30 days unless chosen otherwise (DECISIONS 028); checked once a day
+  if (account) setTimeout(() => void keepHistory(), 60_000)
   // published pages republish themselves after edits (feedback 3-4)
   if (account && localStorage.getItem('webnota:published')) void loadAutoUpdate().then((m) => m.startAutoUpdate())
   if (account && listSpaces(wsDoc).some((sp) => sp.repo?.split('/')[0] === account.login))
@@ -182,3 +184,17 @@ async function boot() {
 }
 
 void boot()
+
+/** Trims version history past the kept window on this account's own repositories (DECISIONS 028). */
+async function keepHistory() {
+  const a = syncStore.get().account
+  const token = a && (await freshToken())
+  if (!a || !token) return
+  const owned = listSpaces(ws())
+    .filter((s) => s.repo?.split('/')[0] === a.login)
+    .map((s) => {
+      const [owner, repo] = s.repo!.split('/') as [string, string]
+      return { owner, repo, branch: localStorage.getItem(`webnota:branch:${s.repo}`) || 'main' }
+    })
+  await (await import('@/core/sync/retention')).runHistoryRetention(token, a.login, a, owned).catch(() => {})
+}

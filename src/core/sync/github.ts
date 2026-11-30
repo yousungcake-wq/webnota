@@ -166,14 +166,23 @@ export class GitHubClient {
   }
 
   /** Newest commits (optionally of one file): who changed what when (M9-11 people, M9-15 history). */
-  listCommits(owner: string, repo: string, opts: { path?: string; perPage?: number; sha?: string } = {}) {
+  listCommits(
+    owner: string,
+    repo: string,
+    opts: { path?: string; perPage?: number; sha?: string; until?: string } = {},
+  ) {
     const q = new URLSearchParams({ per_page: String(opts.perPage ?? 20) })
     if (opts.path) q.set('path', opts.path)
     if (opts.sha) q.set('sha', opts.sha)
+    if (opts.until) q.set('until', opts.until)
     return this.request<
       {
         sha: string
-        commit: { message: string; author: { name: string; date: string } | null }
+        commit: {
+          message: string
+          author: { name: string; email?: string; date: string } | null
+          tree?: { sha: string }
+        }
         author: { login: string } | null
       }[]
     >('GET', `/repos/${owner}/${repo}/commits?${q}`)
@@ -295,11 +304,17 @@ export class GitHubGitApi implements GitApi {
     return res.sha
   }
 
-  async createCommit(message: string, treeSha: string, parents: string[]) {
+  async createCommit(
+    message: string,
+    treeSha: string,
+    parents: string[],
+    author?: { name: string; email: string; date: string },
+  ) {
     const res = await this.gh.request<{ sha: string }>('POST', `${this.base}/commits`, {
       message,
       tree: treeSha,
       parents,
+      ...(author ? { author } : {}),
     })
     return res.sha
   }

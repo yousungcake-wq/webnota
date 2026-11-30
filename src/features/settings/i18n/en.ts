@@ -98,4 +98,12 @@ export const en: Record<HistoryKey, string> = {
   'history.empty': 'No history to clean up',
   'history.hint':
     'When the change history grows large, start again from the current state (the size updates with a delay).',
+  'keep.label': 'Keep version history',
+  'keep.d30': '30 days (default)',
+  'keep.d90': '90 days',
+  'keep.d365': '1 year',
+  'keep.unlimited': 'Unlimited',
+  'keep.hint':
+    'Older history is trimmed by itself once a day. When it is, the last day keeps one version per hour and earlier days one per day. Shared spaces you own follow this too.',
+  'keep.failed': 'Could not save the setting: {error}',
 }

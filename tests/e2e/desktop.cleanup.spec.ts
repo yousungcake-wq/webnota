@@ -152,3 +152,24 @@ test('repository size and "clean up repository history": a new root commit, data
   await expect.poll(() => gh.commits.get(gh.head)!.parents, { timeout: 15000 }).toEqual([root])
   check()
 })
+
+test('version history kept 30 days by default; unlimited is a choice saved for every device (DECISIONS 028)', async ({
+  page,
+}) => {
+  // 404: no settings file yet; 422: the sync engine retries after the settings commit moved the branch
+  const check = failOnConsoleErrors(page, [/status of 404/, /status of 422/])
+  const gh = new FakeGithub()
+  await gh.install(page)
+  await openApp(page)
+  await connectFake(page)
+  await page.goto('/#/settings')
+  const keep = page.getByRole('combobox', { name: '버전 기록 보관' })
+  await expect(keep).toHaveValue('30')
+  await expect(keep.locator('option:checked')).toHaveText('30일 (기본)')
+  await keep.selectOption('unlimited')
+  await expect.poll(() => gh.files()).toContain('.webnota/settings.json')
+  expect(await page.evaluate(() => localStorage.getItem('webnota:history-days'))).toBe('unlimited')
+  await page.reload()
+  await expect(page.getByRole('combobox', { name: '버전 기록 보관' })).toHaveValue('unlimited')
+  check()
+})

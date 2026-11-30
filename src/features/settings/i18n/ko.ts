@@ -93,5 +93,13 @@ export const ko = {
   'history.moved': '그 사이 다른 기기가 저장해서 정리하지 않았습니다. 잠시 뒤 다시 시도하세요.',
   'history.empty': '정리할 기록이 없습니다',
   'history.hint': '변경 기록이 쌓여 용량이 커지면 지금 상태로 새로 시작합니다 (용량 표시는 늦게 갱신될 수 있음).',
+  'keep.label': '버전 기록 보관',
+  'keep.d30': '30일 (기본)',
+  'keep.d90': '90일',
+  'keep.d365': '1년',
+  'keep.unlimited': '무제한',
+  'keep.hint':
+    '이보다 오래된 기록은 하루에 한 번 알아서 정리돼요. 정리할 때 최근 하루는 1시간마다, 그 전은 하루마다 한 버전씩 남아요. 내가 만든 공유 스페이스에도 같이 적용돼요.',
+  'keep.failed': '설정을 저장하지 못했어요: {error}',
 }
 export type HistoryKey = keyof typeof ko

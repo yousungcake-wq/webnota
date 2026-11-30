@@ -1,6 +1,6 @@
 import { LogIn, LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, Cake, UserRound } from 'lucide-react'
 import { Fragment, lazy, Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { oauthAvailable, startLogin } from '@/core/auth/auth'
+import { freshToken, oauthAvailable, startLogin } from '@/core/auth/auth'
 import { FLAGS, setFlag, type FlagName } from '@/core/flags'
 import { useFlag } from '@/core/store/flags'
 import { getLang, getLangPref, LANG_NAMES, LANGS, setLangPref, t, type MessageKey } from '@/core/i18n'
@@ -14,7 +14,7 @@ import {
 } from '@/core/store/prefs'
 import { useStore } from '@/core/store/useStore'
 import { useSync } from '@/core/store/sync'
-import { connect, disconnect, syncNow } from '@/core/sync/controller'
+import { connect, disconnect, syncNow, syncStore } from '@/core/sync/controller'
 import { SyncBadge } from '@/features/sync'
 import { Button, confirmDialog, Input, LinkButton, Segmented, Switch, toast, ViewHeader } from '@/ui'
 import { loadWorkspaceSettings } from '@/features/workspaces'
@@ -399,6 +399,46 @@ function FileStorage({ connected }: { connected: boolean }) {
 
 const loadHistory = () => import('@/core/files/history')
 
+const loadRetention = () => import('@/core/sync/retention')
+const keepValue = (d: number | null) => (d === null ? 'unlimited' : String(d))
+
+/** How long version history is kept: 30 days by default, unlimited if chosen (DECISIONS 028). */
+function HistoryKeep() {
+  const [value, setValue] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    void loadRetention().then((m) => alive && setValue(keepValue(m.historyDays())))
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (value === null) return null
+  const choose = async (next: string) => {
+    setValue(next)
+    const m = await loadRetention()
+    const days = next === 'unlimited' ? null : Number(next)
+    try {
+      await m.setHistoryDays(days, await freshToken(), syncStore.get().account)
+    } catch (e) {
+      toast(st('keep.failed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'error' })
+    }
+  }
+  return (
+    <>
+      <label className="settings-row">
+        <span>{st('keep.label')}</span>
+        <select aria-label={st('keep.label')} value={value} onChange={(e) => void choose(e.target.value)}>
+          <option value="30">{st('keep.d30')}</option>
+          <option value="90">{st('keep.d90')}</option>
+          <option value="365">{st('keep.d365')}</option>
+          <option value="unlimited">{st('keep.unlimited')}</option>
+        </select>
+      </label>
+      <p className="muted small">{st('keep.hint')}</p>
+    </>
+  )
+}
+
 /** Repository size and "clean up repository history" (SY-03, M6-09). */
 function RepoHistory() {
   const [size, setSize] = useState<number | null | undefined>(undefined)
@@ -447,6 +487,7 @@ function RepoHistory() {
   }
   return (
     <div className="settings-history">
+      <HistoryKeep />
       <p className="muted small">
         {size === undefined ? '…' : size === null ? st('history.sizeUnknown') : st('history.size', { size: mb(size) })}
       </p>
