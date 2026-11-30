@@ -18,4 +18,17 @@ describe('landing page tarte.eat', () => {
     expect(page('index.html')).toContain('<html lang="ko">')
     expect(page('en.html')).toContain('<html lang="en">')
   })
+  it('search engines: robots.txt allows all and points to the sitemap; each page names itself canonical', () => {
+    expect(page('robots.txt')).toMatch(/Allow: \/[\s\S]*Sitemap: https:\/\/tarte\.eat\/sitemap\.xml/)
+    const map = page('sitemap.xml')
+    expect(map).toContain('<loc>https://tarte.eat/</loc>')
+    expect(map).toContain('<loc>https://tarte.eat/en.html</loc>')
+    expect(page('index.html')).toContain('<link rel="canonical" href="https://tarte.eat/" />')
+    expect(page('en.html')).toContain('<link rel="canonical" href="https://tarte.eat/en.html" />')
+  })
+  it('the app itself stays out of search results', () => {
+    expect(readFileSync(new URL('../../index.html', import.meta.url), 'utf8')).toContain(
+      '<meta name="robots" content="noindex" />',
+    )
+  })
 })

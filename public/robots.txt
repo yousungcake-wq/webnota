@@ -1,0 +1,4 @@
+# The notes app: pages carry <meta name="robots" content="noindex">, so crawlers may read
+# them only to learn not to index them. The landing page is https://tarte.eat/.
+User-agent: *
+Allow: /

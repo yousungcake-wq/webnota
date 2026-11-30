@@ -98,3 +98,9 @@
 - 안전: 강제 갱신 직전에 head를 다시 읽어 그 사이 저장이 있으면 중단. 다른 기기는 기록이 아니라 파일 내용을 비교하므로 계속 동기화된다(M6-09 기록 정리와 같은 원리).
 - 랜딩의 "무제한 버전 기록"은 유지하되 카드 설명을 "기본 30일, 설정에서 무제한"으로.
 
+## 029 검색 노출: 랜딩은 색인, 앱은 제외 (2026-11-30)
+
+- 사용자 요청. tarte.eat(랜딩)은 `robots.txt`(모두 허용 + 사이트맵), `sitemap.xml`(한국어 `/`·영어 `/en.html`, 서로 hreflang, x-default는 한국어), 페이지마다 `canonical`·`og:url`·`og:locale`. `site/build.mjs`가 만든다.
+- n.tarte.eat(앱)은 개인 노트를 쓰는 화면이라 `index.html`에 `<meta name="robots" content="noindex">`. robots.txt는 막지 않음(막으면 noindex를 못 읽어 주소만 색인될 수 있음).
+- 웹에 게시한 페이지(게시 사이트)는 따로 — 지금처럼 색인 허용.
+
