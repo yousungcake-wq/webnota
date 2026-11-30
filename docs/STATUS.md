@@ -1,15 +1,15 @@
-# 진행 상태 (세션 인계 문서)
+# 진행 상태 (세션 인계 문서) — 타르트잇 tarte.eat
 
 > 새 세션은 이 파일부터 읽으세요. 작업 단위가 끝날 때마다 갱신합니다.
 
 ## 현재 위치
 
-- **마일스톤**: M12 보호·확장 (M11 완성도·1.0 완료 — 실기기 확인은 docs/QA.md "M11 완성도"와 "M10 알림", 사용자 확인 대기)
+- **단계**: R 시리즈 (1.0.0 = M0~M11 완료, 기록은 docs/archive). 착수할 R은 사용자와 정함 — 제안 R1~R6은 docs/ROADMAP.md. M11·M10 실기기 확인(docs/QA.md) 사용자 확인 대기
 - **진행 상황**: M0 26/26, M1 21/21, M2 21/21, M3 12/12, M4 16/16, M5 13/13, M6 11/11, M7 14/14, M8 13/13 완료. M9 18/18 완료(2026-11-28 계획 수정: 빠른 동기화·초대 링크, DECISIONS 024·025). M9.2·M9.3 완료. M10 6/6, M11 11/11 완료(1.0.0). 사용자 피드백 1·2차 반영 완료
 - **진행 중 항목**: (없음)
-- **다음 할 일**: M12-00 기획 (M11 실기기 확인 대기)
+- **다음 할 일**: 사용자가 고른 R을 세부 항목으로 펼치고 시작
 - **CI**: https://github.com/yousungcake-wq/webnota/actions (main 푸시 시 verify + e2e + 배포)
-- **배포 주소**: https://yousungcake-wq.github.io/webnota/
+- **배포 주소**: 랜딩 https://tarte.eat · 앱 https://n.tarte.eat (예전 https://yousungcake-wq.github.io/webnota/ 는 이사 안내)
 - **저장소**: https://github.com/yousungcake-wq/webnota
 
 ## 완료된 것 (요약)
