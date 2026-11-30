@@ -158,5 +158,14 @@ export const ko = {
   'about.licensesIntro': '타르트잇은 아래 오픈소스 프로그램으로 만들었어요. 고맙습니다.',
   'about.licensesOffline': '목록을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 열어 주세요.',
   'about.report': '문제 신고하기',
+  'looks.themeFile': '테마 파일',
+  'looks.themeSave': '지금 색을 파일로 저장',
+  'looks.themeLoad': '테마 파일 불러오기',
+  'looks.themeClear': '사용자 지정 테마 끄기',
+  'looks.themeHint':
+    '색을 JSON 파일로 저장해 고친 뒤 불러오면 나만의 테마가 돼요. 배경·글자·테두리·강조 색을 바꿀 수 있어요.',
+  'looks.themeActive': '사용자 지정 테마를 쓰는 중이에요. 테마·강조 색보다 먼저 적용돼요.',
+  'looks.themeLoaded': '테마를 불러왔어요 (색 {n}개)',
+  'looks.themeBad': '테마 파일을 읽지 못했어요. 이 앱에서 저장한 JSON 파일인지 확인해 주세요.',
 }
 export type HistoryKey = keyof typeof ko

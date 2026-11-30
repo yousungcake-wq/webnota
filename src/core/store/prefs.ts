@@ -78,6 +78,42 @@ function readLooks(): Looks {
   }
 }
 const looksStore = createStore<Looks>(readLooks())
+/** A custom theme's colours (ST-06, M11-08): only these tokens, each a valid colour. */
+export const THEME_TOKENS = [
+  '--bg',
+  '--bg-side',
+  '--bg-hover',
+  '--bg-elev',
+  '--text',
+  '--text-2',
+  '--text-3',
+  '--border',
+  '--accent',
+  '--accent-soft',
+  '--accent-hover',
+  '--text-on-accent',
+  '--danger',
+] as const
+const CUSTOM_KEY = 'webnota:custom-theme'
+export function customTheme(): Record<string, string> | null {
+  try {
+    const v = JSON.parse(read(CUSTOM_KEY) || 'null') as { colors?: Record<string, string> } | null
+    return v?.colors ?? null
+  } catch {
+    return null
+  }
+}
+/** Saves (or with null clears) a custom theme and applies it at once. */
+export function setCustomTheme(colors: Record<string, string> | null, name = '') {
+  if (colors) write(CUSTOM_KEY, JSON.stringify({ name, colors }))
+  else
+    try {
+      localStorage.removeItem(CUSTOM_KEY)
+    } catch {
+      /* nothing kept */
+    }
+  applyLooks()
+}
 export function applyLooks(l: Looks = looksStore.get()) {
   const root = document.documentElement
   if (l.accent === 'theme') {
@@ -92,6 +128,13 @@ export function applyLooks(l: Looks = looksStore.get()) {
   if (l.font === 'default') root.removeAttribute('data-doc-font')
   else root.setAttribute('data-doc-font', l.font)
   setDateDefaults({ dateFormat: l.date, timeFormat: l.time, weekStart: l.weekStart })
+  // a custom theme overrides the theme's colours (and the picked accent)
+  const custom = customTheme()
+  for (const k of THEME_TOKENS) {
+    const v = custom?.[k]
+    if (v) root.style.setProperty(k, v)
+    else root.style.removeProperty(k)
+  }
 }
 export function setLooks(patch: Partial<Looks>) {
   const next = { ...looksStore.get(), ...patch }

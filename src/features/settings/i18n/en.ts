@@ -163,4 +163,13 @@ export const en: Record<HistoryKey, string> = {
   'about.licensesIntro': 'tarte.eat is built with these open-source programs. Thank you.',
   'about.licensesOffline': 'Could not load the list. Connect to the internet and open it again.',
   'about.report': 'Report a problem',
+  'looks.themeFile': 'Theme file',
+  'looks.themeSave': 'Save the current colors to a file',
+  'looks.themeLoad': 'Load a theme file',
+  'looks.themeClear': 'Turn off the custom theme',
+  'looks.themeHint':
+    'Save the colors as a JSON file, edit it and load it back to make your own theme: background, text, border and accent colors.',
+  'looks.themeActive': 'A custom theme is on. It comes before the theme and the accent color.',
+  'looks.themeLoaded': 'Theme loaded ({n} colors)',
+  'looks.themeBad': 'Could not read the theme file. Make sure it is a JSON file saved from this app.',
 }

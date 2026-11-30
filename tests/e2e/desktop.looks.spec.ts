@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPage } from './helpers'
 
@@ -109,5 +110,35 @@ test('about: version and build, the change log, open-source licenses, a link to 
   await expect(licenses).toContainText('MIT')
   await page.keyboard.press('Escape')
   await expect(card.getByRole('link', { name: '문제 신고하기' })).toHaveAttribute('href', /issues\/new/)
+  check()
+})
+
+test('custom theme: save the colors as a file, load one (bad values skipped), turn it off (ST-06, M11-08)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  await openApp(page)
+  await page.goto('/#/settings')
+  const box = page.locator('[data-theme-file]')
+  const download = page.waitForEvent('download')
+  await box.getByRole('button', { name: '지금 색을 파일로 저장' }).click()
+  const file = await (await download).path()
+  const saved = JSON.parse(readFileSync(file, 'utf8')) as { colors: Record<string, string> }
+  expect(saved.colors['--bg']).toBeTruthy()
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const before = await bg()
+  await box.locator('input[type=file]').setInputFiles({
+    name: 'mine.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({ name: 'Mint', colors: { '--bg': '#e8fff4', '--accent': 'url(x)', '--evil': 'red' } }),
+    ),
+  })
+  await expect(page.locator('.toast', { hasText: '색 1개' })).toBeVisible()
+  expect(await bg()).toBe('rgb(232, 255, 244)')
+  await page.reload()
+  expect(await bg()).toBe('rgb(232, 255, 244)')
+  await page.locator('[data-theme-file]').getByRole('button', { name: '사용자 지정 테마 끄기' }).click()
+  expect(await bg()).toBe(before)
   check()
 })

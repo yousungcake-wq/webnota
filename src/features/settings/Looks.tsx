@@ -1,7 +1,17 @@
 import { getLang } from '@/core/i18n'
 import { numericDate } from '@/core/model/dateDefaults'
-import { ACCENTS, setLooks, TEXT_SCALES, useLooks, type Looks } from '@/core/store/prefs'
-import { Segmented } from '@/ui'
+import { useState } from 'react'
+import {
+  ACCENTS,
+  customTheme,
+  setCustomTheme,
+  setLooks,
+  TEXT_SCALES,
+  THEME_TOKENS,
+  useLooks,
+  type Looks,
+} from '@/core/store/prefs'
+import { Button, Segmented, toast } from '@/ui'
 import { st } from './i18n'
 
 type AccentKey = keyof typeof ACCENTS
@@ -97,10 +107,78 @@ export function Looks() {
           ]}
         />
       </div>
+      <ThemeFile />
       <p className="looks-preview" data-looks-preview>
         {st('looks.preview')} <a href="#/settings">{st('looks.previewLink')}</a>
       </p>
       <p className="muted small">{st('looks.hint')}</p>
     </section>
+  )
+}
+
+/** Custom theme (ST-06, M11-08): save the colours now on screen as a file, or load one. */
+export function ThemeFile() {
+  const [active, setActive] = useState(() => !!customTheme())
+  const save = () => {
+    const css = getComputedStyle(document.documentElement)
+    const colors = Object.fromEntries(THEME_TOKENS.map((k) => [k, css.getPropertyValue(k).trim()]))
+    const blob = new Blob([JSON.stringify({ name: 'tarte.eat theme', colors }, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'tarte-theme.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  const load = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const data = JSON.parse(await file.text()) as { name?: unknown; colors?: Record<string, unknown> }
+      const colors: Record<string, string> = {}
+      for (const k of THEME_TOKENS) {
+        const v = data.colors?.[k]
+        if (typeof v === 'string' && CSS.supports('color', v)) colors[k] = v
+      }
+      if (!Object.keys(colors).length) throw new Error('no colours')
+      setCustomTheme(colors, typeof data.name === 'string' ? data.name.slice(0, 60) : '')
+      setActive(true)
+      toast(st('looks.themeLoaded', { n: Object.keys(colors).length }))
+    } catch {
+      toast(st('looks.themeBad'), { tone: 'error' })
+    }
+  }
+  return (
+    <div className="settings-field" data-theme-file>
+      <span className="settings-label">{st('looks.themeFile')}</span>
+      <div className="about-actions">
+        <Button size="sm" onClick={save}>
+          {st('looks.themeSave')}
+        </Button>
+        <label className="btn sm">
+          {st('looks.themeLoad')}
+          <input
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              void load(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </label>
+        {active && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setCustomTheme(null)
+              setActive(false)
+            }}
+          >
+            {st('looks.themeClear')}
+          </Button>
+        )}
+      </div>
+      <p className="muted small">{active ? st('looks.themeActive') : st('looks.themeHint')}</p>
+    </div>
   )
 }
