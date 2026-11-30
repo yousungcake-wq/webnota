@@ -1,3 +1,4 @@
+import { isShortcut } from '@/core/shortcuts'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t } from '@/core/i18n'
 import { setSidebar, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN, sidebarStore } from '@/core/store/prefs'
@@ -43,7 +44,7 @@ export function DesktopShell({
   // Keyboard toggle (WS-14) and closing the drawer on navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+      if (isShortcut('sidebar', e)) {
         e.preventDefault()
         if (tablet) setOpened((o) => (o?.at === routeKey ? null : { kind: 'drawer', at: routeKey }))
         else setSidebar({ open: !sidebarStore.get().open })

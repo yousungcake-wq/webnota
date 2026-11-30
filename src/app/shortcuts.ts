@@ -2,30 +2,28 @@ import { useEffect } from 'react'
 import { getTheme, setTheme } from '@/core/store/prefs'
 import { useCurrentSpace } from '@/core/store/views'
 import { addPage } from '@/features/page'
+import { isShortcut } from '@/core/shortcuts'
 
-export const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
-export const mod = (e: KeyboardEvent) => (isMac ? e.metaKey : e.ctrlKey)
+export { isMac } from '@/core/shortcuts'
 
 /**
- * App-wide shortcuts (WS-14). ⌘K (palette) and ⌘\ (sidebar) live with their features.
- * ⌘N is often taken by the browser (new window), so ⌘⌥N works too.
+ * App-wide shortcuts (WS-14), reassignable in Settings (ST-07). ⌘K (palette) and ⌘\
+ * (sidebar) live with their features.
  */
 export function useGlobalShortcuts(openHelp: () => void) {
   const spaceId = useCurrentSpace()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!mod(e)) return
-      const key = e.key.toLowerCase()
       let handled = true
-      if (key === 'n' || (e.altKey && e.code === 'KeyN')) {
+      if (isShortcut('newPage', e)) {
         addPage(null, spaceId)
-      } else if (e.shiftKey && key === 'l') {
+      } else if (isShortcut('theme', e)) {
         const dark =
           getTheme() === 'dark' || (getTheme() === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         setTheme(dark ? 'light' : 'dark')
-      } else if (key === '[' && !e.shiftKey) history.back()
-      else if (key === ']' && !e.shiftKey) history.forward()
-      else if (key === '/' || e.code === 'Slash') openHelp()
+      } else if (isShortcut('back', e)) history.back()
+      else if (isShortcut('forward', e)) history.forward()
+      else if (isShortcut('help', e)) openHelp()
       else handled = false
       if (handled) e.preventDefault()
     }

@@ -1,3 +1,4 @@
+import { isShortcut } from '@/core/shortcuts'
 import DragHandle from '@tiptap/extension-drag-handle-react'
 import { grabBlock, useBlockGrab, usePhoneHandle } from './blockGrab'
 import type { Node as PMNode } from '@tiptap/pm/model'
@@ -193,7 +194,7 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
   useEffect(() => {
     const open = () => setFinding(true)
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+      if (isShortcut('find', e)) {
         const active = document.activeElement
         if (active && active !== document.body && !wrapRef.current?.closest('.page')?.contains(active)) return
         e.preventDefault()

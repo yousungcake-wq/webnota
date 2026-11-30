@@ -2,7 +2,7 @@ import { freshToken } from '@/core/auth/auth'
 import { wsKey } from '@/core/docs/slots'
 import { ws } from '@/core/docs/workspace'
 import { createSpace, listSpaces } from '@/core/model/views'
-import { addEvents } from '@/core/store/events'
+import { addEvents, eventsStore } from '@/core/store/events'
 import { setCurrentSpace } from '@/core/store/prefs'
 import { syncNow } from '@/core/sync/controller'
 import type { SharedSpaceOffer } from '@/core/sync/session'
@@ -33,6 +33,9 @@ export async function addSharedSpace(offer: SharedSpaceOffer) {
 
 /** "You joined …" in the inbox (M10-04). */
 function noteJoined(repo: string, added: { id: string; name: string }) {
+  // both the pending-request check and auto-join can add the same space at once: tell once
+  const prefix = `joined:${repo.toLowerCase()}:`
+  if (eventsStore.get().some((e) => e.key.startsWith(prefix) && e.at > Date.now() - 60_000)) return
   addEvents([
     {
       kind: 'joined',

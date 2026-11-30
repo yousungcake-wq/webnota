@@ -21,6 +21,7 @@ const ALLOW = new Set([
   'features/history/i18n/ko.ts', // lazy history dictionary (M9-15)
   'features/start/i18n/ko.ts', // lazy start screen dictionary (M9.2-04)
   'features/notifications/i18n/ko.ts', // lazy notifications dictionary (M10)
+  'features/settings/changelog.ts', // bilingual change log (M11-04)
 ])
 
 function files(dir: string): string[] {

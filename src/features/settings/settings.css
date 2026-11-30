@@ -168,3 +168,79 @@
 .phone .settings-field select {
   min-height: 44px;
 }
+
+/* ST-07 shortcuts (M11-03) */
+.shortcut-rows {
+  display: grid;
+  gap: 2px;
+  margin: var(--sp-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.shortcut-rows li {
+  display: grid;
+  grid-template-columns: 1fr auto auto 32px;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r);
+}
+.shortcut-rows.is-fixed li {
+  grid-template-columns: 1fr auto;
+}
+.shortcut-rows li:hover {
+  background: var(--bg-hover);
+}
+.shortcut-rows kbd {
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-elev);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+.shortcut-rows kbd.is-recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.shortcut-group {
+  margin: var(--sp-4) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+/* ST-11 about (M11-04) */
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.about-changes h3 {
+  margin: var(--sp-4) 0 var(--sp-1);
+  font-size: var(--fs-lg);
+}
+.about-changes section:first-child h3 {
+  margin-top: 0;
+}
+.about-changes ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.about-licenses {
+  display: grid;
+  gap: 2px;
+  max-height: 50vh;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.about-licenses li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}

@@ -1,4 +1,4 @@
-import { LogIn, LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, Cake, UserRound } from 'lucide-react'
+import { LogIn, LogOut, Monitor, Moon, RefreshCw, Sun, Cake, UserRound } from 'lucide-react'
 import { Fragment, lazy, Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { freshToken, oauthAvailable, startLogin } from '@/core/auth/auth'
 import { FLAGS, setFlag, type FlagName } from '@/core/flags'
@@ -16,12 +16,14 @@ import { useStore } from '@/core/store/useStore'
 import { useSync } from '@/core/store/sync'
 import { connect, disconnect, syncNow, syncStore } from '@/core/sync/controller'
 import { SyncBadge } from '@/features/sync'
-import { Button, confirmDialog, Input, LinkButton, Segmented, Switch, toast, ViewHeader } from '@/ui'
+import { Button, confirmDialog, Input, Segmented, Switch, toast, ViewHeader } from '@/ui'
 import { loadWorkspaceSettings } from '@/features/workspaces'
 import { loadIoSection } from '@/features/io'
 import { loadSitesCard } from '@/features/publish'
 import { loadNotificationSettings } from '@/features/notifications'
+import { About } from './About'
 import { Looks } from './Looks'
+import { Shortcuts } from './Shortcuts'
 import './settings.css'
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -206,6 +208,7 @@ export function SettingsView() {
       </section>
 
       <Looks />
+      <Shortcuts />
 
       <section className="card">
         <h2>{st('settings.language')}</h2>
@@ -287,13 +290,7 @@ export function SettingsView() {
 
       <AdvancedSection />
 
-      <section className="card">
-        <h2>{st('settings.about')}</h2>
-        <p className="muted small">{st('settings.aboutText', { version: __APP_VERSION__ })}</p>
-        <LinkButton variant="ghost" icon={Trash2} href="#/trash">
-          {t('common.trash')}
-        </LinkButton>
-      </section>
+      <About />
     </div>
   )
 }

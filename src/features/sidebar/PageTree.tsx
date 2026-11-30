@@ -1,3 +1,4 @@
+import { isShortcut } from '@/core/shortcuts'
 import { ChevronRight, MoreHorizontal, Plus } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { beginDrag, beginListDrag, keyboardMove, preloadDrag } from './dragStart'
@@ -71,7 +72,7 @@ const Row = memo(function Row({
           href={href({ name: 'page', id: view.id })}
           draggable={false}
           onKeyDown={(e) => {
-            if (e.key === 'F2') {
+            if (isShortcut('rename', e.nativeEvent)) {
               e.preventDefault()
               void renameView(view, 'tree', phone)
             } else keyboardMove(e, view)

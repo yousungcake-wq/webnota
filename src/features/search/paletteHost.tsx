@@ -1,3 +1,4 @@
+import { isShortcut } from '@/core/shortcuts'
 import { lazy, Suspense, useEffect } from 'react'
 import { createStore } from '@/core/store/createStore'
 import { useStore } from '@/core/store/useStore'
@@ -13,7 +14,7 @@ export function PaletteHost() {
   const open = useStore(paletteStore)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      if (isShortcut('search', e)) {
         e.preventDefault()
         paletteStore.set(!paletteStore.get())
       }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -19,8 +20,33 @@ export default defineConfig({
       },
     ],
   },
-  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev') },
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev'),
+    // Settings → About (M11-04): which build this is
+    __APP_BUILD__: JSON.stringify(
+      `${(process.env.GITHUB_SHA ?? 'local').slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`,
+    ),
+  },
   plugins: [
+    // M11-04: the open-source packages the app ships, for Settings → About → Licenses
+    {
+      name: 'licenses-json',
+      apply: 'build',
+      generateBundle() {
+        const lock = JSON.parse(readFileSync(new URL('./package-lock.json', import.meta.url), 'utf8')) as {
+          packages: Record<string, { version?: string; license?: string; dev?: boolean }>
+        }
+        const list = Object.entries(lock.packages)
+          .filter(([path, p]) => path.startsWith('node_modules/') && !p.dev)
+          .map(([path, p]) => ({
+            name: path.slice(path.lastIndexOf('node_modules/') + 13),
+            version: p.version,
+            license: p.license,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+        this.emitFile({ type: 'asset', fileName: 'licenses.json', source: JSON.stringify(list) })
+      },
+    },
     // M7-00: the bubble menu only needs `instanceof CellSelection` — don't pull in all of
     // prosemirror-tables for that (src/features/editor/table/cellSelectionShim.ts)
     {
