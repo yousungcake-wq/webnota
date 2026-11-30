@@ -32,9 +32,65 @@ export function applyTheme(t: Theme = getTheme()) {
   if (t === 'system') root.removeAttribute('data-theme')
   else root.setAttribute('data-theme', t)
   // Browser chrome follows the page background token (styles/tokens.css).
+  applyLooks()
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
 }
+
+/** The app's accent colour, text size and body font (ST-05, M11-01). */
+export const ACCENTS = {
+  blue: '#1f6fd1',
+  green: '#2e7d46',
+  purple: '#7048c8',
+  pink: '#bf3473',
+  red: '#c43333',
+  orange: '#b85a0c',
+  teal: '#137a72',
+} as const
+export type Accent = 'theme' | keyof typeof ACCENTS
+export type DocFont = 'default' | 'serif' | 'mono'
+export const TEXT_SCALES = [0.9, 1, 1.1, 1.2, 1.3] as const
+export interface Looks {
+  accent: Accent
+  scale: number
+  font: DocFont
+}
+const LOOKS_KEY = 'webnota:looks'
+function readLooks(): Looks {
+  const base: Looks = { accent: 'theme', scale: 1, font: 'default' }
+  try {
+    const v = JSON.parse(read(LOOKS_KEY) || '{}') as Partial<Looks>
+    return {
+      accent: v.accent && (v.accent === 'theme' || v.accent in ACCENTS) ? v.accent : base.accent,
+      scale: TEXT_SCALES.includes(v.scale as (typeof TEXT_SCALES)[number]) ? v.scale! : base.scale,
+      font: v.font === 'serif' || v.font === 'mono' ? v.font : base.font,
+    }
+  } catch {
+    return base
+  }
+}
+const looksStore = createStore<Looks>(readLooks())
+export function applyLooks(l: Looks = looksStore.get()) {
+  const root = document.documentElement
+  if (l.accent === 'theme') {
+    root.removeAttribute('data-accent')
+    root.style.removeProperty('--accent-pick')
+  } else {
+    root.setAttribute('data-accent', l.accent)
+    root.style.setProperty('--accent-pick', ACCENTS[l.accent])
+  }
+  if (l.scale === 1) root.style.removeProperty('--text-scale')
+  else root.style.setProperty('--text-scale', String(l.scale))
+  if (l.font === 'default') root.removeAttribute('data-doc-font')
+  else root.setAttribute('data-doc-font', l.font)
+}
+export function setLooks(patch: Partial<Looks>) {
+  const next = { ...looksStore.get(), ...patch }
+  write(LOOKS_KEY, JSON.stringify(next))
+  applyLooks(next)
+  looksStore.set(next)
+}
+export const useLooks = (): Looks => useStore(looksStore)
 
 export function setTheme(t: Theme) {
   write(THEME_KEY, t)

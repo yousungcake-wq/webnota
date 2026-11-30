@@ -101,3 +101,58 @@
 .settings-warn {
   color: var(--danger);
 }
+
+/* ST-05 looks (M11-01) */
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.settings-label {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.accent-swatch {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--c-orange-text) 0 25%,
+    var(--c-blue-text) 0 50%,
+    var(--c-green-text) 0 75%,
+    var(--c-purple-text) 0
+  );
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+.accent-swatch:hover {
+  transform: scale(1.08);
+}
+.accent-swatch[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--bg-elev),
+    0 0 0 4px var(--text);
+}
+.phone .accent-swatch {
+  width: 44px;
+  height: 44px;
+}
+.looks-preview {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--doc-font);
+  font-size: calc(16px * var(--text-scale, 1));
+  line-height: 1.6;
+}
+.looks-preview a {
+  color: var(--accent);
+}

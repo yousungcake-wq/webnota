@@ -101,5 +101,23 @@ export const ko = {
   'keep.hint':
     '이보다 오래된 기록은 하루에 한 번 알아서 정리돼요. 정리할 때 최근 하루는 1시간마다, 그 전은 하루마다 한 버전씩 남아요. 내가 만든 공유 스페이스에도 같이 적용돼요.',
   'keep.failed': '설정을 저장하지 못했어요: {error}',
+  'looks.title': '화면',
+  'looks.accent': '강조 색',
+  'looks.accent.theme': '테마 기본',
+  'looks.accent.blue': '파랑',
+  'looks.accent.green': '초록',
+  'looks.accent.purple': '보라',
+  'looks.accent.pink': '분홍',
+  'looks.accent.red': '빨강',
+  'looks.accent.orange': '주황',
+  'looks.accent.teal': '청록',
+  'looks.size': '글자 크기',
+  'looks.font': '본문 글꼴',
+  'looks.font.default': '기본',
+  'looks.font.serif': '세리프',
+  'looks.font.mono': '고정폭',
+  'looks.preview': '오늘 할 일을 적어 볼까요? 글자 크기와 글꼴이 이렇게 보여요.',
+  'looks.previewLink': '링크는 이 색이에요',
+  'looks.hint': '모든 페이지의 기본값이에요. 페이지마다 ⋯ → 페이지 스타일에서 따로 바꿀 수 있어요.',
 }
 export type HistoryKey = keyof typeof ko

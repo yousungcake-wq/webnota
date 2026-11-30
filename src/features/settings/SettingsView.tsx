@@ -21,6 +21,7 @@ import { loadWorkspaceSettings } from '@/features/workspaces'
 import { loadIoSection } from '@/features/io'
 import { loadSitesCard } from '@/features/publish'
 import { loadNotificationSettings } from '@/features/notifications'
+import { Looks } from './Looks'
 import './settings.css'
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -203,6 +204,8 @@ export function SettingsView() {
           {theme === 'system' && ` · ${st('settings.theme.followsSystem')}`}
         </p>
       </section>
+
+      <Looks />
 
       <section className="card">
         <h2>{st('settings.language')}</h2>

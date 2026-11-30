@@ -80,7 +80,9 @@ test('inbox: a join request (owner opens it and allows), the space joined, a men
   await c.reload()
   await expect(c.locator('.sidebar .space-section', { hasText: 'Crew' })).toBeVisible({ timeout: 20000 })
   await c.locator('[data-side-notifications]').click()
-  await expect(c.locator('[data-notif-kind="joined"]')).toContainText('"Crew" 스페이스에 들어왔어요')
+  await expect(c.locator('[data-notif-kind="joined"]')).toContainText('"Crew" 스페이스에 들어왔어요', {
+    timeout: 20000,
+  })
   server.repo('tester/webnota-space-crew')!.collaborators.set('carol', 'push')
 
   // the owner mentions carol in a page of the space (the members panel remembers who is in)

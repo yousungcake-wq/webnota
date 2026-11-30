@@ -276,3 +276,33 @@
   --shadow-lg: 0 16px 48px rgba(60, 40, 20, 0.2), 0 2px 6px rgba(60, 40, 20, 0.1);
   color-scheme: light;
 }
+
+/* ST-05 (M11-01): the app's text size, body font and accent colour (core/store/prefs applyLooks).
+   A picked accent replaces the theme's; its hover and soft shades are mixed from it. */
+:root {
+  --text-scale: 1;
+  --doc-font: var(--font);
+}
+:root[data-doc-font='serif'] {
+  --doc-font: var(--font-serif);
+}
+:root[data-doc-font='mono'] {
+  --doc-font: var(--mono);
+}
+:root[data-accent] {
+  --accent: var(--accent-pick);
+  --accent-hover: color-mix(in srgb, var(--accent-pick) 82%, #000);
+  --accent-soft: color-mix(in srgb, var(--accent-pick) 14%, var(--bg));
+}
+:root[data-theme='dark'][data-accent] {
+  --accent: color-mix(in srgb, var(--accent-pick) 82%, #fff);
+  --accent-hover: color-mix(in srgb, var(--accent-pick) 66%, #fff);
+  --accent-soft: color-mix(in srgb, var(--accent-pick) 26%, var(--bg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme])[data-accent] {
+    --accent: color-mix(in srgb, var(--accent-pick) 82%, #fff);
+    --accent-hover: color-mix(in srgb, var(--accent-pick) 66%, #fff);
+    --accent-soft: color-mix(in srgb, var(--accent-pick) 26%, var(--bg));
+  }
+}
