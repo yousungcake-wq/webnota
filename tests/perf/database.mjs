@@ -35,7 +35,10 @@ const open = []
 for (let i = 0; i < RUNS; i++) {
   await page.goto(`${BASE}#/`)
   await page.reload()
-  await page.locator('.tree-link', { hasText: 'WebNota' }).first().click()
+  await page
+    .locator('.tree-link', { hasText: process.env.WELCOME || 'tarte.eat' })
+    .first()
+    .click()
   await page.locator('.wn-editor').waitFor()
   open.push(
     await page.evaluate(

@@ -7,6 +7,8 @@ import { chromium, devices } from '@playwright/test'
 const PORT = 4175
 const BASE = `http://localhost:${PORT}/`
 const RUNS = 5
+// the welcome page's title and a word of its text (the name changed in M9.2; WELCOME=WebNota for old code)
+const WELCOME = process.env.WELCOME || 'tarte.eat'
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 2500))
@@ -140,20 +142,20 @@ await withPage(
     // Measured inside the page (click → title and editor content painted): Playwright
     // round-trips would otherwise dominate (M0 measured ~187ms that way).
     for (let i = 0; i < RUNS * 2; i++) {
-      const want = i % 2 ? 'B' : 'WebNota 시작하기'
+      const want = i % 2 ? 'B' : `${WELCOME} 시작하기`
       switchMs.push(
         await page.evaluate(
           (want) =>
             new Promise((resolve) => {
               const link = [...document.querySelectorAll('.tree-link')].find((a) =>
-                a.textContent.includes(want === 'B' ? 'B' : 'WebNota'),
+                want === 'B' ? a.textContent.trim().endsWith('B') : a.textContent.includes(want),
               )
               const t0 = performance.now()
               const check = () => {
                 const ed = document.querySelector('.wn-editor')
                 const ok =
                   document.querySelector('.page-title')?.value === want &&
-                  ed?.textContent.includes(want === 'B' ? 'some text' : 'WebNota')
+                  ed?.textContent.includes(want === 'B' ? 'some text' : want.split(' ')[0])
                 if (ok) resolve(Math.round(performance.now() - t0))
                 else requestAnimationFrame(check)
               }
