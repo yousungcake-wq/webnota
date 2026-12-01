@@ -69,7 +69,7 @@ export interface CreateDatabaseOptions {
   layout?: DbLayout
   /** Name of the primary text field (UI language). */
   primaryName: string
-  /** Empty rows to start with (AppFlowy starts a grid with a few). */
+  /** Empty rows to start with. */
   rows?: number
   /** An inline database's view (M5-10): hidden from the sidebar. */
   embedded?: boolean
@@ -151,7 +151,7 @@ function viewMap(db: DbDocs, layout: DbLayout, fieldIds: string[]) {
 
 /**
  * Adds settings for a further view of the database (M5 tabs). Grids show every field;
- * board cards and calendar events start with just the title (like AppFlowy) — the
+ * board cards and calendar events start with just the title — the
  * properties panel turns more on.
  */
 export function addDbView(db: DbDocs, viewId: string, layout: DbLayout) {

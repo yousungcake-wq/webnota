@@ -205,7 +205,7 @@ function MainContent({
   }
 }
 
-/** Phone layout modelled on AppFlowy mobile: tab screens + full-screen page editor. */
+/** Phone layout tab screens + full-screen page editor. */
 function PhoneShell({ route }: { route: Route }) {
   const unreadCount = useUnreadCount()
   if (route.name === 'page') {

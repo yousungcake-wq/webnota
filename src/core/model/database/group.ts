@@ -71,7 +71,7 @@ export function groupKeysOf(
 /**
  * Columns in display order: keys with a stored `order` first (by that key), then the rest
  * in the field's natural order — options in option order, unchecked before checked, dates
- * oldest first, addresses alphabetically — with "no value" first, like AppFlowy.
+ * oldest first, addresses alphabetically — with "no value" first.
  * Select fields have a column for every option even when it is empty.
  */
 export function orderGroupKeys(field: FieldMeta, present: Iterable<string>, s: Pick<GroupSettings, 'order'>): string[] {

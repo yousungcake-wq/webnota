@@ -411,7 +411,7 @@ function DayDots({ count }: { count: number }) {
   )
 }
 
-/** Phone: the selected day's events under the month (AppFlowy mobile calendar, DB-C08). */
+/** Phone: the selected day's events under the month. */
 function DayAgenda({
   day,
   events,

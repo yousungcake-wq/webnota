@@ -1,7 +1,5 @@
 # 04. 문서 에디터 (`ED`)
 
-AppFlowy `plugins/document/presentation/editor_plugins/*`를 기준으로 합니다 (AI 제외).
-
 ## 1. 원칙
 
 - Tiptap 3 확장 단위로 기능을 나눕니다. 블록 하나 = 폴더 하나 (`features/editor/blocks/<name>/`). 폴더에는 노드 정의, NodeView(필요 시), 슬래시 항목, 스타일, 테스트를 둡니다.
@@ -45,7 +43,7 @@ AppFlowy `plugins/document/presentation/editor_plugins/*`를 기준으로 합니
 |---|---|---|---|---|
 | ED-I01 | 굵게, 기울임, 밑줄, 취소선, 인라인 코드 | StarterKit 마크 | P0 | ✅ |
 | ED-I02 | 링크 (편집 팝오버: 열기, 복사, 수정, 제거) | `link` | P0 | ✅ M2-06. 링크를 적용하면 선택을 풀고 커서를 링크 바로 뒤로(이어 치는 글자는 링크에 안 붙음). 선택 없이 링크 → 주소를 링크 글자로 삽입 |
-| ED-I03 | 글자 색 / 배경색 (AppFlowy 팔레트 10색 + 사용자 지정) | `textStyle`+`color`, `highlight` multicolor | P0 | ✅ M2-07 (schema v5). 팔레트 9색 + 기본 + 사용자 지정(hex). 붙여넣은 HTML의 회색·검정 인라인 색은 버림 |
+| ED-I03 | 글자 색 / 배경색 | `textStyle`+`color`, `highlight` multicolor | P0 | ✅ M2-07 (schema v5). 팔레트 9색 + 기본 + 사용자 지정(hex). 붙여넣은 HTML의 회색·검정 인라인 색은 버림 |
 | ED-I04 | 페이지 멘션 `@페이지` / `[[` | `mention` (kind=page, viewId) — 제목 실시간 반영, 삭제된 페이지 표시 | P0 | ✅ M2-08 (schema v6). `@`는 페이지+날짜, `[[`는 페이지만. 최근 연 페이지 우선 |
 | ED-I05 | 날짜 멘션 `@오늘`, `@내일`, `@2026-12-01` + 리마인더 | `mention` (kind=date, date, reminder) | P0 | ✅ M2-08 (날짜 칩 클릭 → 날짜 변경) / 리마인더 M10 |
 | ED-I06 | 인라인 수식 | `inlineMath` | P1 | ✅ M3-07 (schema v17). `$x^2$` 입력 시 변환(내용이 공백으로 시작·끝나면 변환 안 함 → "$5 와 $10"은 글자 그대로), `/인라인 수식`(선택한 글자가 LaTeX가 됨), Enter로 완료. 일반 텍스트 복사 시 `$…$` |
@@ -78,7 +76,7 @@ AppFlowy `plugins/document/presentation/editor_plugins/*`를 기준으로 합니
 
 ## 5. 키보드 단축키 (에디터)
 
-AppFlowy `command_shortcuts`, `character_shortcuts`와 맞춥니다.
+널리 쓰이는 노트 앱의 단축키 관례를 따릅니다.
 
 | 단축키 | 동작 |
 |---|---|
@@ -96,8 +94,8 @@ AppFlowy `command_shortcuts`, `character_shortcuts`와 맞춥니다.
 
 ## 6. 모바일 에디터 (자세한 내용은 [08-mobile.md](08-mobile.md))
 
-- 키보드 위 도구 모음 v3 (AppFlowy `mobile_toolbar_v3`): `+` 블록 삽입 | `Aa` 텍스트 스타일 패널(굵게, 기울임, 밑줄, 취소선, 코드, 제목, 정렬, 색상) | 할 일 | 목록 | 링크 | 들여쓰기/내어쓰기 | 블록 이동 | 실행 취소 | 키보드 닫기.
-- 텍스트를 선택하면 떠 있는 도구 모음(복사, 자르기, 붙여넣기, 굵게, 링크, 색상)을 보여줍니다 (AppFlowy `mobile_floating_toolbar`).
+- 키보드 위 도구 모음 v3: `+` 블록 삽입 | `Aa` 텍스트 스타일 패널(굵게, 기울임, 밑줄, 취소선, 코드, 제목, 정렬, 색상) | 할 일 | 목록 | 링크 | 들여쓰기/내어쓰기 | 블록 이동 | 실행 취소 | 키보드 닫기.
+- 텍스트를 선택하면 떠 있는 도구 모음(복사, 자르기, 붙여넣기, 굵게, 링크, 색상)을 보여줍니다.
 - 블록 길게 누르기 → 블록 메뉴 하단 시트를 엽니다.
 
 ## 7. 성능 요구 사항

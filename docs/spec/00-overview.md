@@ -2,13 +2,13 @@
 
 ## 1. 한 줄 정의
 
-**WebNota**는 AppFlowy의 기능(AI 제외)을 웹 기술로 다시 만든, 설치 없이 쓰는 노트·데이터베이스 웹앱입니다. GitHub Pages에서 무료로 호스팅되고, 사용자 데이터는 **각자의 GitHub 비공개 저장소**에 저장됩니다.
+**타르트잇(tarte.eat, 저장소 이름 webnota)**은 블록 에디터와 데이터베이스를 갖춘, 설치 없이 쓰는 노트·데이터베이스 웹앱입니다. GitHub Pages에서 무료로 호스팅되고, 사용자 데이터는 **각자의 GitHub 비공개 저장소**에 저장됩니다.
 
 ## 2. 목표
 
 | # | 목표 | 측정 기준 |
 |---|---|---|
-| G1 | AppFlowy의 AI 외 모든 사용자 기능 제공 | [기능 인벤토리](#5-기능-인벤토리-요약)의 포함 항목 100% |
+| G1 | 블록 노트·데이터베이스 앱에 기대하는 사용자 기능(AI 제외) 제공 | [기능 인벤토리](#5-기능-인벤토리-요약)의 포함 항목 100% |
 | G2 | 모든 기기에서 앱 수준의 사용성 | 데스크탑, 태블릿, Android, iOS 실기기 체크리스트 통과 |
 | G3 | 빠름 | [10-performance.md](10-performance.md)의 성능 예산 준수 |
 | G4 | 운영비 0원 | GitHub Pages + GitHub API + Cloudflare 무료 플랜만 사용 |
@@ -21,9 +21,8 @@
 |---|---|
 | AI 기능 전부 (AI 채팅, AI 글쓰기, AI 요약·번역 필드, 로컬 AI) | 요구사항에서 제외 |
 | 요금제, 결제, 구독 | 무료 서비스 |
-| AppFlowy Cloud, 자체 호스팅 서버 설정 | GitHub 저장소가 백엔드 역할을 대신함 |
+| 별도 클라우드 서버, 자체 호스팅 서버 설정 | GitHub 저장소가 백엔드 역할을 대신함 |
 | 데스크탑 네이티브 기능 (데이터 폴더 위치, 창 관리) | 웹앱 |
-| AppFlowy 데이터 포맷과의 바이너리 호환 | 가져오기(Markdown, CSV, Notion)로 대체 |
 
 ## 4. 사용자와 핵심 시나리오
 
@@ -40,19 +39,19 @@
 
 ## 5. 기능 인벤토리 요약
 
-AppFlowy 소스(`frontend/appflowy_flutter/lib`)의 플러그인 구성을 기준으로 정리했습니다. 상세 명세는 각 문서에 있습니다.
+기능 영역별로 정리했습니다. 상세 명세는 각 문서에 있습니다.
 
-| 영역 | ID 접두사 | 문서 | AppFlowy 기준 출처 |
-|---|---|---|---|
-| 워크스페이스, 사이드바, 탐색 | `WS` | [03-workspace.md](03-workspace.md) | `workspace/presentation/home/menu`, `command_palette`, `sidebar/space` |
-| 문서 에디터 | `ED` | [04-editor.md](04-editor.md) | `plugins/document/presentation/editor_plugins/*` |
-| 데이터베이스 | `DB` | [05-database.md](05-database.md) | `plugins/database/{grid,board,calendar,tab_bar}`, `type_option_editor/*` |
-| 동기화, 저장소, 파일 | `SY` | [06-sync-storage.md](06-sync-storage.md) | (AppFlowy Cloud 대체) |
-| 공유, 게시, 실시간 협업, 멤버 | `SH` | [07-sharing-collab.md](07-sharing-collab.md) | `features/share_tab`, `plugins/shared/share/*`, `settings/widgets/members` |
-| 모바일 UX | `MB` | [08-mobile.md](08-mobile.md) | `mobile/presentation/*` |
-| 설정, 알림, 가져오기·내보내기, 템플릿 | `ST` `NT` `IO` | [09-settings-io.md](09-settings-io.md) | `settings/pages/*`, `notifications/*`, `sidebar/import/*` |
+| 영역 | ID 접두사 | 문서 |
+|---|---|---|
+| 워크스페이스, 사이드바, 탐색 | `WS` | [03-workspace.md](03-workspace.md) |
+| 문서 에디터 | `ED` | [04-editor.md](04-editor.md) |
+| 데이터베이스 | `DB` | [05-database.md](05-database.md) |
+| 동기화, 저장소, 파일 | `SY` | [06-sync-storage.md](06-sync-storage.md) |
+| 공유, 게시, 실시간 협업, 멤버 | `SH` | [07-sharing-collab.md](07-sharing-collab.md) |
+| 모바일 UX | `MB` | [08-mobile.md](08-mobile.md) |
+| 설정, 알림, 가져오기·내보내기, 템플릿 | `ST` `NT` `IO` | [09-settings-io.md](09-settings-io.md) |
 
-AppFlowy에서 **제외**하는 디렉터리: `plugins/ai_chat`, `editor_plugins/ai`, `type_option_editor/{summary,translate}`, `settings/pages/setting_ai_view`, `settings_billing_view`, `settings_plan_*`, `setting_appflowy_cloud`, `setting_local_cloud`.
+**만들지 않는 것**: AI 기능, 요금제·결제, 별도 클라우드 서버.
 
 ## 6. 문서 구성
 

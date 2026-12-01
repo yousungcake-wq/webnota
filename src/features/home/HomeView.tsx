@@ -14,7 +14,7 @@ import { IconButton, LinkButton } from '@/ui'
 import './home.css'
 
 /**
- * Phone home (MB-02, AppFlowy mobile): workspace switcher + settings, space tabs, recent
+ * Phone home (MB-02): workspace switcher + settings, space tabs, recent
  * pages as a horizontal strip, the space's page tree with its "+" (the floating "+" went in
  * feedback 3-2: one way to add).
  */

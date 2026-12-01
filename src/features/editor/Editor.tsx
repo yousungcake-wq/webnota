@@ -346,7 +346,7 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
 
   if (!editor) return null
 
-  /** AppFlowy-style "+" next to the drag handle: insert an empty block below and open the slash menu. */
+  /** "+" next to the drag handle: insert an empty block below and open the slash menu. */
   const addBlockBelow = (pos = hovered.current.pos) => {
     const node = pos >= 0 ? editor.state.doc.nodeAt(pos) : null
     if (!node) return

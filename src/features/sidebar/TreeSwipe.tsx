@@ -16,7 +16,7 @@ interface Swiped {
 }
 
 /**
- * Swipe a tree row left on phones (MB-13, M7-04, like AppFlowy's page item): favorite and
+ * Swipe a tree row left on phones (MB-13, M7-04): favorite and
  * delete buttons appear behind it. A tap anywhere, a scroll or another swipe closes it.
  * Loaded on phones only (its own chunk); the gesture moves the row through the DOM and
  * React only renders the buttons.

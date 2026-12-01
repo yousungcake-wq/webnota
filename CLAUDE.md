@@ -1,6 +1,6 @@
 # 타르트잇 tarte.eat — AI 개발 가이드
 
-AppFlowy(AI 제외)를 웹 기술로 다시 만든 노트 앱입니다(1.0.0, 저장소 이름은 webnota). 랜딩 https://tarte.eat · 앱 https://n.tarte.eat. React + Tiptap + Yjs, GitHub Pages 호스팅, 사용자 GitHub 저장소에 데이터를 저장합니다. 사용자와는 **한국어**로 소통합니다.
+블록 에디터·데이터베이스·공유를 갖춘 웹 노트 앱입니다(1.0.0, 저장소 이름은 webnota). 랜딩 https://tarte.eat · 앱 https://n.tarte.eat. React + Tiptap + Yjs, GitHub Pages 호스팅, 사용자 GitHub 저장소에 데이터를 저장합니다. 사용자와는 **한국어**로 소통합니다.
 
 ## 세션 시작 절차 (반드시)
 
@@ -70,10 +70,6 @@ npm run e2e                # Playwright Test (tests/e2e, 데스크탑·Pixel 7·
 6. AI 기능은 만들지 않습니다.
 7. 기획과 구현이 달라지면 같은 커밋에서 `docs/spec`을 고칩니다.
 
-## 참고: AppFlowy 원본
+## 다른 앱의 코드
 
-기능 동작을 확인할 때 AppFlowy 소스를 참조합니다 (코드 복사 금지 — AGPL. 동작과 UX만 참고).
-```bash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/AppFlowy-IO/AppFlowy <스크래치 폴더>/appflowy
-# 주요 경로: frontend/appflowy_flutter/lib/{plugins,workspace,mobile}
-```
+다른 앱의 소스 코드는 복사하지 않습니다(라이선스). 기능과 화면은 이 저장소의 spec을 기준으로 직접 설계합니다.

@@ -20,7 +20,7 @@ export interface MenuItem {
 export type MenuEntry = MenuItem | 'separator'
 
 /**
- * Desktop: popover next to the anchor. Phones: bottom sheet (like AppFlowy mobile).
+ * Desktop: popover next to the anchor. Phones: bottom sheet.
  * Keyboard: ↑/↓/Home/End move, Enter/Space select, → opens a submenu, ←/Esc closes it.
  */
 export function Menu({

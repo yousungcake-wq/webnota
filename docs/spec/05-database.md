@@ -1,12 +1,10 @@
 # 05. 데이터베이스 (`DB`)
 
-AppFlowy `plugins/database/{grid,board,calendar,tab_bar,widgets}`를 기준으로 합니다.
-
 ## 1. 개념
 
 - **데이터베이스**: 필드 + 행. 저장은 `db/<id>` (스키마, 뷰)와 `dbr/<id>/<shard>` (행)입니다 ([02-data-model.md](02-data-model.md) §4).
 - **뷰**: 같은 데이터를 보는 방식입니다 (Grid, Board, Calendar). 뷰마다 필터, 정렬, 그룹, 필드 표시 설정이 따로 있습니다.
-- **탭 바**: 한 데이터베이스의 여러 뷰를 상단 탭으로 전환합니다 (AppFlowy `tab_bar`). 탭 추가 = 새 뷰(레이아웃 선택), 이름 바꾸기, 복제, 삭제, 순서 변경.
+- **탭 바**: 한 데이터베이스의 여러 뷰를 상단 탭으로 전환합니다. 탭 추가 = 새 뷰(레이아웃 선택), 이름 바꾸기, 복제, 삭제, 순서 변경.
 - **연결된 뷰**: 사이드바나 문서 안에서 기존 데이터베이스를 새 뷰로 참조합니다 ("기존 데이터베이스 연결").
 - 구현 (M5-01, schema v21): 탭 하나 = workspace 뷰 하나. DB의 첫 뷰가 **호스트**이고, 탭 바에서 만든 뷰는 호스트의 하위 뷰(`kind: 'database'`, 같은 `databaseId`)라 사이드바에서도 DB 아래 "연결된 뷰"로 보입니다. 어느 탭을 열어도 탭 목록은 호스트 + 그 하위 뷰 중 같은 DB(형제 순서)입니다(`databaseTabs`). 탭 전환은 그 뷰로 이동(라우트). `+` → 레이아웃 선택(`createView` + `addDbView`, 이름은 레이아웃 이름), 선택된 탭을 다시 누르거나 우클릭(폰: 길게 누르기) → 이름 바꾸기·복제(설정 깊은 복사 `duplicateDbView`, 이름 "… (사본)")·삭제(휴지통, 실행 취소 토스트). **첫 탭(호스트)은 탭 바에서 삭제하지 않습니다** — DB 페이지 자체라 사이드바에서 지웁니다. 첫 탭 뒤의 탭은 가로로 끌어 순서 변경(`tabMoveIndex`: 호스트의 다른 하위 문서도 세는 `moveView` 위치). 필터·정렬·속성은 뷰마다 독립.
 - **행 페이지**: 행을 열면 속성 목록 + 문서 본문이 나옵니다. 데스크탑은 가운데 모달(전체 화면 전환 가능), 폰은 전체 화면입니다.
@@ -29,7 +27,7 @@ function runQuery(input: {
 - **5,000행 이상**이면 쿼리를 `query.worker.ts`로 넘깁니다. 행 스냅샷은 구조적 복제 대신 변경분만 전송합니다.
 - 구현 (M4-04): `createLiveQuery`(core, 증분) ← `observeRows`(샤드 `observeDeep`의 행 id) / `observeSchema`(schema 문서 트랜잭션마다 전체 재계산). 화면은 `features/database/session.ts`의 `openDbSession`(문서 retain + 관찰 + 실행기)을 `useDbSession`으로 구독합니다. 워커 여부는 세션을 열 때 행 수로 정합니다(`WORKER_THRESHOLD = 5000`, 이후 커져도 바꾸지 않음). 워커 메시지는 `init`(전체 행 1회) → `apply`(바뀐 행만) / `query`(설정), 응답은 마지막 요청 번호만 반영.
 - 정렬 비교는 `Intl.Collator('ko', { numeric: true })`를 씁니다 (한글, 숫자 자연 정렬. 한글이 라틴 문자보다 앞).
-- 구현 규칙 (M4-03, `core/model/database/query.ts`): `compileQuery`가 행 판정(`matches`)과 비교 함수(`compare`: 정렬 조건 → 수동 순서 `(order, id)`)를 만들고 `runQuery`가 필터 → 정렬 → 계산을 합니다. 값이 필요한 조건은 값이 비어 있으면 적용하지 않습니다(조건을 막 만든 상태). 텍스트 비교는 대소문자 무시. 숫자 조건은 빈 셀이면 `≠`만 참. 삭제된 선택 옵션은 빈 값. select 정렬은 이름이 아니라 옵션 순서(AppFlowy). 체크박스 정렬은 해제 → 체크(빈 값 취급 안 함). "이번 주"는 `weekStart`(기본 일요일), "지난 7일"은 오늘 포함 7일. 계산의 백분율은 0~100, 숫자가 없으면 `null`(합계는 0), 날짜 필드는 최소·최대·범위(ms). 행 검색은 `cellText`(옵션 이름·날짜 등 평문) 기준.
+- 구현 규칙 (M4-03, `core/model/database/query.ts`): `compileQuery`가 행 판정(`matches`)과 비교 함수(`compare`: 정렬 조건 → 수동 순서 `(order, id)`)를 만들고 `runQuery`가 필터 → 정렬 → 계산을 합니다. 값이 필요한 조건은 값이 비어 있으면 적용하지 않습니다(조건을 막 만든 상태). 텍스트 비교는 대소문자 무시. 숫자 조건은 빈 셀이면 `≠`만 참. 삭제된 선택 옵션은 빈 값. select 정렬은 이름이 아니라 옵션 순서. 체크박스 정렬은 해제 → 체크(빈 값 취급 안 함). "이번 주"는 `weekStart`(기본 일요일), "지난 7일"은 오늘 포함 7일. 계산의 백분율은 0~100, 숫자가 없으면 `null`(합계는 0), 날짜 필드는 최소·최대·범위(ms). 행 검색은 `cellText`(옵션 이름·날짜 등 평문) 기준.
 
 ## 3. 필드 (공통)
 
@@ -67,7 +65,7 @@ function runQuery(input: {
 
 ### 3.3 select 옵션 색상
 
-AppFlowy 팔레트 10색(Purple, Pink, Light Pink, Orange, Yellow, Lime, Green, Aqua, Blue, Gray)을 씁니다. 라이트·다크 대비를 모두 만족하도록 토큰으로 정의합니다.
+팔레트 10색(Purple, Pink, Light Pink, Orange, Yellow, Lime, Green, Aqua, Blue, Gray)을 씁니다. 라이트·다크 대비를 모두 만족하도록 토큰으로 정의합니다.
 
 구현 (M4-06): 옵션 목록은 `options.choices` 한 값(LWW)으로 통째로 씁니다(`core/model/database/choices.ts`: 추가 시 같은 이름이면 기존 옵션, 색은 팔레트 순환). 옵션을 지우면 그 옵션을 가리키던 셀은 빈 값으로 읽힙니다(셀은 그대로 둠). 색 토큰은 `--sel-<color>`(배경, 글자는 `--text`, 라이트·다크). 날짜 형식 `dateFormat`: friendly(로캘 기본)·iso·us·eu, `timeFormat`: 24(기본)·12. 날짜 입력 해석 `parseDate`: `YYYY-MM-DD`, `YYYY.MM.DD`, `YYYY/MM/DD`, `2026. 11. 7.`, 선택적 `HH:mm`. 종료일을 켜면 달력 클릭이 시작·끝을 번갈아 고르고, 끝이 시작보다 앞이면 바꿉니다. 시간 포함을 켜면 09:00으로 시작. 체크리스트의 "완료 숨기기"는 화면 상태(저장 안 함). 편집기는 데스크탑 팝오버, 폰 하단 시트(`Overlay`).
 
@@ -125,7 +123,7 @@ AppFlowy 팔레트 10색(Purple, Pink, Light Pink, Orange, Yellow, Lime, Green, 
 | checklist | 모두 완료, 미완료 |
 | relation | 포함, 비어 있음 |
 
-- AND/OR 그룹을 지원하고 중첩은 2단계까지입니다 (AppFlowy 고급 필터).
+- AND/OR 그룹을 지원하고 중첩은 2단계까지입니다.
 - 필터가 있는 뷰에서 새 행을 추가하면, 가능한 경우 필터 조건 값을 미리 채웁니다 (그래야 바로 사라지지 않음).
 
 ## 5. Board (`DB-K`, M5)
@@ -160,7 +158,7 @@ AppFlowy 팔레트 10색(Purple, Pink, Light Pink, Orange, Yellow, Lime, Green, 
 | DB-C05 | 날짜 없는 행 패널 ("일정 없음"), 드래그로 배치 |
 | DB-C06 | 주 시작 요일, 주말 표시, 주 번호 표시 |
 | DB-C07 | 오늘로 이동, 이전/다음 달, 월 선택기 |
-| DB-C08 | 폰: 월 그리드 + 선택한 날짜의 이벤트 목록 (AppFlowy 모바일 캘린더) |
+| DB-C08 | 폰: 월 그리드 + 선택한 날짜의 이벤트 목록 |
 
 구현 (M5-06, `core/model/database/calendar.ts` + `CalendarView.tsx`, 지연 청크 `dbCalendar`): 뷰 설정 `calendar = { dateFieldId, firstDayOfWeek, showWeekends, showWeekNumbers }`(없으면 기본값). 날짜 필드가 없거나 잘못되면 첫 날짜 필드로 자동 설정, 하나도 없으면 "날짜 필드 만들기". 만든·수정한 시각 필드도 고를 수 있음(읽기 전용, 새 행 만들기 없음). 월 격자는 1일이 든 주부터 말일이 든 주까지(4~6주, 로컬 시각, DST 안전). 이벤트 = 필터·정렬을 거친 행의 날짜(범위는 시작~끝 날, 끝이 시작보다 앞이면 시작만). 주마다 막대를 레인에 배치(시작 빠른 것·긴 것 먼저, 모든 날이 빈 첫 레인), 주를 넘는 범위는 끊긴 쪽을 점선으로. 하루 3개까지, 나머지는 "+N개 더"(그날 목록 팝오버/시트). 막대 = 제목 + 보이는 속성(날짜 필드 제외). 주말 숨기기는 토·일 열을 빼고 그 날만의 이벤트도 숨김. 주 번호는 ISO 8601. 날짜 칸 더블클릭 → 그 날짜(+필터 값)로 새 행, 속성 창 열기. 이전/다음 달·오늘·월 선택(`input type=month`).
 
@@ -188,7 +186,7 @@ AppFlowy 팔레트 10색(Purple, Pink, Light Pink, Orange, Yellow, Lime, Green, 
 
 구현 (M5-10, schema v23): 블록 노드 `database`(databaseId, viewId, layout, height), 노드 정의만 에디터 청크(`nodes/database.ts`), UI는 `@/features/database`의 `InlineDatabase`(지연, DB 화면은 또 지연). 슬래시 메뉴 "표/보드/캘린더 데이터베이스": 블록이 id를 먼저 정해 넣고 곧바로 DB 문서와 **embedded 뷰**(`embedded: true`, 그 페이지의 하위 뷰 — 사이드바·목록에 안 나옴, 페이지를 지우면 같이 휴지통/영구 삭제)를 만듭니다. "기존 데이터베이스 연결": 빈 블록이 DB 목록(검색)을 보여 주고, 고르면 그 DB의 새 embedded 뷰(원래 뷰 설정 복사). 상자 높이 기본 400px, 아래 가장자리를 끌어 200~1600px(블록 `height`). "전체 페이지로 열기"는 embedded 뷰를 페이지로 엶(`getView`가 embedded도 반환, 탭 바는 없음). 행 페이지는 **문서의 라우트**로 엶(`#/w/:ws/v/:page/r/:row`, `RowRouteContext`) — 한 페이지에 DB가 여럿이면 그 행이 있는 DB만 모달을 띄움. 노드 뷰는 키·클릭을 ProseMirror에 넘기지 않음(`stopEvent`, 블록 끌기 제외). 셀에서 한글 IME를 시작하면(`Process` 키) 그 keydown 안에서 편집기를 열어 조합이 셀 입력으로 들어감(인라인에서 페이지 본문으로 새지 않게; 일반 Grid에도 적용).
 
-정리 (M6-00): 문서에서 인라인 DB 블록을 지우면(로컬 편집) 그 embedded 뷰를 휴지통으로, 블록이 다시 생기면(잘라 붙이기) 복원합니다 — 하위 페이지 블록과 같은 규칙. 원격 변경·Yjs 실행 취소로 블록만 돌아오면 블록이 "복원" 버튼을 보여 줍니다. embedded 뷰는 사이드바 휴지통 목록에는 나오지 않습니다(페이지를 영구 삭제하면 하위로서 함께 지워짐). **인라인 DB에는 탭 바를 두지 않습니다**: 인라인 블록 하나 = 보기 하나(AppFlowy 인라인 DB도 한 보기), 다른 보기는 블록을 하나 더 넣거나 원래 DB 페이지에서 탭으로. 지운 행의 본문 파일(`rows/<row>.yjs`)은 실행 취소를 위해 남겨 두고 설정의 "저장소 정리" 때 지웁니다(`orphanRowBodies`, 로컬 사본도). Board 끌기 중 다시 그리기는 M5-12에서 놓을 자리가 바뀔 때만으로 줄임(고스트는 DOM 직접 이동).
+정리 (M6-00): 문서에서 인라인 DB 블록을 지우면(로컬 편집) 그 embedded 뷰를 휴지통으로, 블록이 다시 생기면(잘라 붙이기) 복원합니다 — 하위 페이지 블록과 같은 규칙. 원격 변경·Yjs 실행 취소로 블록만 돌아오면 블록이 "복원" 버튼을 보여 줍니다. embedded 뷰는 사이드바 휴지통 목록에는 나오지 않습니다(페이지를 영구 삭제하면 하위로서 함께 지워짐). **인라인 DB에는 탭 바를 두지 않습니다**: 인라인 블록 하나 = 보기 하나, 다른 보기는 블록을 하나 더 넣거나 원래 DB 페이지에서 탭으로. 지운 행의 본문 파일(`rows/<row>.yjs`)은 실행 취소를 위해 남겨 두고 설정의 "저장소 정리" 때 지웁니다(`orphanRowBodies`, 로컬 사본도). Board 끌기 중 다시 그리기는 M5-12에서 놓을 자리가 바뀔 때만으로 줄임(고스트는 DOM 직접 이동).
 
 ## 9. 가져오기·내보내기 (`DB-IO`, M6)
 

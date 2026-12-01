@@ -140,7 +140,7 @@ rows: Y.Map<rowId, Y.Map>
 
 ### 4.3 필드 타입과 셀 값
 
-AppFlowy `type_option_editor`의 타입에서 AI 타입(summary, translate)만 뺀 목록입니다.
+AI 타입(요약·번역)은 만들지 않습니다.
 
 | FieldType | 셀 값 (JSON) | options | 비고 |
 |---|---|---|---|
@@ -155,9 +155,9 @@ AppFlowy `type_option_editor`의 타입에서 AI 타입(summary, translate)만 �
 | `createdTime` | (자동) `row.createdAt` | `dateFormat`, `timeFormat`, `includeTime` | 읽기 전용 |
 | `updatedTime` | (자동) `row.updatedAt` | 동일 | 읽기 전용 |
 | `relation` | `rowId[]` | `targetDatabaseId`, `twoWay: boolean`, `pairedFieldId` | 양방향은 상대 DB에도 기록 |
-| `rollup` | (계산) | `relationFieldId`, `targetFieldId`, `fn` | AppFlowy 확장 (M6, 선택) |
+| `rollup` | (계산) | `relationFieldId`, `targetFieldId`, `fn` | 확장 (M6, 선택) |
 | `media` | `{ fileId, name, mime, size }[]` | `hideFileNames` | files/ 저장소 |
-| `time` | `number \| null` (분) | `format` | 소요 시간 (AppFlowy time 필드) |
+| `time` | `number \| null` (분) | `format` | 소요 시간 |
 | `person` | `login[]` | — | 공유 워크스페이스용 (M9, 선택) |
 
 필드 타입 변환 시 값 변환 규칙은 [05-database.md](05-database.md) §3.4에 있습니다.

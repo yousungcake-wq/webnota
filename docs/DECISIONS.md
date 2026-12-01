@@ -4,7 +4,7 @@
 
 | # | 날짜 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|---|---|
-| 001 | 2026-11-26 | Flutter 대신 React + Tiptap으로 재작성 | Flutter Web은 캔버스 렌더링이라 무겁고(수 MB) 모바일 IME가 불안정 | AppFlowy Web 개조 |
+| 001 | 2026-11-26 | Flutter 대신 React + Tiptap으로 재작성 | Flutter Web은 캔버스 렌더링이라 무겁고(수 MB) 모바일 IME가 불안정 | 기존 오픈소스 웹 클라이언트 개조 |
 | 002 | 2026-11-26 | 데이터는 사용자 GitHub 비공개 저장소, 앱은 GitHub Pages | 무료, 데이터 소유권, 기록(커밋) 무료 제공 | Firebase, Supabase (무료 한도·잠김) |
 | 003 | 2026-11-26 | Yjs CRDT + 로컬 우선 | 오프라인·다중 기기 병합, 실시간 확장 | 자체 병합, Automerge (번들 큼) |
 | 004 | 2026-11-26 | Cloudflare Worker 1개 허용 (토큰 교환, 이후 미리보기·실시간·푸시) | GitHub 토큰 엔드포인트 CORS 미지원 | PAT만 사용 (UX 나쁨) |

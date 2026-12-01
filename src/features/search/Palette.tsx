@@ -19,7 +19,7 @@ interface Command {
 }
 
 /**
- * Command palette (WS-07, AppFlowy command_palette): pages by title and body, recent pages
+ * Command palette (WS-07): pages by title and body, recent pages
  * when empty, and a few commands. ↑/↓ move, Enter opens, ⌘/Ctrl+Enter opens in a new tab.
  */
 export default function Palette({ onClose }: { onClose: () => void }) {

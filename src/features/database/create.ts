@@ -5,7 +5,7 @@ import { addField, createDatabase, updateGroup, type DbLayout } from '@/core/mod
 import { newId } from '@/core/model/views'
 import { dt, loadDbMessages } from './i18n'
 
-/** New database with one view (DB-F05: primary text field "Name", three empty rows like AppFlowy). */
+/** New database with one view (DB-F05: primary text field "Name", three empty rows). */
 export async function createDatabaseView(opts: { parentId: string | null; spaceId?: string; layout: DbLayout }) {
   await loadDbMessages()
   const dbId = newId()
@@ -27,7 +27,7 @@ export async function createDatabaseView(opts: { parentId: string | null; spaceI
   }
 }
 
-/** A "Status" select with To do / Doing / Done (a new board groups by it, like AppFlowy). */
+/** A "Status" select with To do / Doing / Done (a new board groups by it). */
 export function addStatusField(docs: Parameters<typeof addField>[0]) {
   return addField(docs, {
     name: dt('db.board.statusField'),

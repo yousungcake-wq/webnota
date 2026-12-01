@@ -17,7 +17,7 @@ const UNITS: DateUnit[] = ['day', 'week', 'month', 'year']
 /**
  * Board settings (DB-K01, DB-K05, DB-K06): group field (and date period), hide the
  * "no value" column, card cover. Card properties are the view's visible properties
- * (the "properties" panel), like AppFlowy.
+ * (the "properties" panel).
  */
 export function BoardPanel({ docs, view, fields }: { docs: DbDocs; view: ViewSettings; fields: FieldMeta[] }) {
   const groupable = fields.filter((f) => GROUPABLE_TYPES.has(f.type))

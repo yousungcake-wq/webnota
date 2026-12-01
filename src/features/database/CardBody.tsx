@@ -8,7 +8,7 @@ const noop = () => {}
 /**
  * The inside of a row card (M5-00): title (primary field) and a few properties, shared by
  * the phone card list, Board cards and Calendar events. `labels` shows field names (card
- * list); Board and Calendar show values only and skip empty ones, like AppFlowy.
+ * list); Board and Calendar show values only and skip empty ones.
  */
 export const CardBody = memo(function CardBody({
   row,

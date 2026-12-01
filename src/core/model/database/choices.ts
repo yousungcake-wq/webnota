@@ -3,7 +3,7 @@ import { choicesOf } from './cells'
 import { getField, setFieldOptions, type DbDocs } from './model'
 import type { SelectChoice } from './types'
 
-/** Select option colours (spec/05 §3.3, AppFlowy's ten); CSS tokens `--sel-<color>`. */
+/** Select option colours (spec/05 §3.3, ten colours); CSS tokens `--sel-<color>`. */
 export const SELECT_COLORS = [
   'purple',
   'pink',

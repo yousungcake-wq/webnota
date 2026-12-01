@@ -332,7 +332,7 @@ function compareValues(field: FieldMeta, a: unknown, b: unknown): number {
       return timeOf(field, a)! - timeOf(field, b)!
     case 'select':
     case 'multiSelect': {
-      // by option order, like AppFlowy (not by name)
+      // by option order (not by name)
       const index = new Map(choicesOf(field).map((c, i) => [c.id, i]))
       const ia = selectedIds(field, a).map((id) => index.get(id)!)
       const ib = selectedIds(field, b).map((id) => index.get(id)!)
