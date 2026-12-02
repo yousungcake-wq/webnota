@@ -3,6 +3,7 @@ import {
   Diamond,
   Eraser,
   FileText,
+  Frame,
   Hand,
   Highlighter,
   Image as ImageIcon,
@@ -10,7 +11,9 @@ import {
   Maximize2,
   Minus,
   MousePointer2,
+  Network,
   PenLine,
+  Presentation,
   Plus,
   RectangleHorizontal,
   Shapes,
@@ -37,7 +40,8 @@ const MAKE: { kind: MakeKind; label: CanvasKey; icon: typeof Type }[] = [
 ]
 
 /** Board tools (CV-04): a tool stays until used once (hand stays). */
-export type Tool = 'select' | 'hand' | 'lasso' | 'note' | 'text' | 'shape' | 'connector' | 'pen' | 'eraser'
+export type Tool =
+  'select' | 'hand' | 'lasso' | 'note' | 'text' | 'shape' | 'connector' | 'pen' | 'eraser' | 'frame' | 'mindmap'
 export const TOOL_KEYS: Record<string, Tool> = {
   v: 'select',
   h: 'hand',
@@ -48,6 +52,8 @@ export const TOOL_KEYS: Record<string, Tool> = {
   c: 'connector',
   p: 'pen',
   e: 'eraser',
+  f: 'frame',
+  m: 'mindmap',
 }
 /** Tools that stay after use (the others go back to select). */
 export const STAYS = new Set<Tool>(['select', 'hand', 'lasso', 'pen', 'eraser'])
@@ -72,6 +78,8 @@ const TOOLS: { tool: Tool; label: CanvasKey; key: string; icon: typeof Type }[] 
   { tool: 'connector', label: 'cv.edge', key: 'C', icon: Spline },
   { tool: 'pen', label: 'cv.toolPen', key: 'P', icon: PenLine },
   { tool: 'eraser', label: 'cv.toolEraser', key: 'E', icon: Eraser },
+  { tool: 'frame', label: 'cv.frame', key: 'F', icon: Frame },
+  { tool: 'mindmap', label: 'cv.mindmap', key: 'M', icon: Network },
 ]
 
 /** The board's toolbar (bottom middle; scrolls sideways on phones). */
@@ -85,7 +93,10 @@ export function MakeToolbar({
   onMake,
   fileInput,
   onFiles,
+  onPresent,
 }: {
+  /** Frames on the board: start the presentation (CV-11). */
+  onPresent?: () => void
   tool: Tool
   shape: ShapeKind
   onShape: (k: ShapeKind) => void
@@ -171,6 +182,21 @@ export function MakeToolbar({
           <m.icon size={18} aria-hidden />
         </button>
       ))}
+      {onPresent && (
+        <>
+          <span className="cv-tools-sep" aria-hidden />
+          <button
+            type="button"
+            className="cv-tool"
+            aria-label={ct('cv.present')}
+            title={ct('cv.present')}
+            onClick={onPresent}
+            data-present
+          >
+            <Presentation size={18} aria-hidden />
+          </button>
+        </>
+      )}
       <input
         ref={fileInput}
         type="file"

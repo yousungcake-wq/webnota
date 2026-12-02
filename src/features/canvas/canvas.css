@@ -719,3 +719,82 @@ textarea.cv-shape-text.is-input {
   box-shadow: var(--shadow-sm);
   transform: translateX(-50%);
 }
+
+/* frames, presentation, mind maps (R5-13) */
+.cv-card.is-frame {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.cv-card.is-frame > * {
+  pointer-events: auto;
+}
+.cv-card.is-frame.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.cv-frame-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none !important;
+}
+.cv-frame-title {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  max-width: 100%;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: move;
+}
+.cv-frame-title:hover {
+  background: var(--bg-hover);
+}
+textarea.cv-frame-title.is-input {
+  width: 240px;
+  height: 26px;
+  border: 1px solid var(--accent);
+  outline: none;
+  resize: none;
+  background: var(--bg-elev);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.cv.is-presenting {
+  background-image: none;
+}
+.cv.is-presenting .cv-ui:not(.cv-present),
+.cv.is-presenting .cv-frame-title,
+.cv.is-presenting .cv-card.is-frame {
+  visibility: hidden;
+}
+.cv.is-presenting .cv-card.is-frame .cv-frame-bg {
+  visibility: visible;
+}
+.cv-present {
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+.cv-present:hover,
+.cv-present:focus-within {
+  opacity: 1;
+}
+.cv-present-n {
+  padding: 0 8px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}

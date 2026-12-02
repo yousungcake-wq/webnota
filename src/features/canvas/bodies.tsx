@@ -81,7 +81,7 @@ interface BodyProps {
   e: Element
   w: number
   editing: boolean
-  onText: (id: string, text: string | null) => void
+  onText: (id: string, text: string | null, next?: 'child' | 'sibling') => void
 }
 
 /** A text box (CV-06), or the text in a shape: plain lines, edited in place. */
@@ -102,6 +102,7 @@ export function TextBody({ e, w, editing, onText, inShape }: BodyProps & { inSha
         className={cls}
         style={{ ...style, width: inShape ? w : undefined }}
         onText={onText}
+        mind={!!e.props.mm}
       />
     )
   return (
@@ -117,19 +118,21 @@ function TextInput({
   className,
   style,
   onText,
+  mind,
 }: {
   id: string
+  mind: boolean
   text: string
   className: string
   style: React.CSSProperties
-  onText: (id: string, text: string | null) => void
+  onText: (id: string, text: string | null, next?: 'child' | 'sibling') => void
 }) {
   const [value, setValue] = useState(text)
   const done = useRef(false)
-  const finish = (v: string | null) => {
+  const finish = (v: string | null, next?: 'child' | 'sibling') => {
     if (done.current) return
     done.current = true
-    onText(id, v)
+    onText(id, v, next)
   }
   return (
     <textarea
@@ -146,8 +149,47 @@ function TextInput({
       onPointerDown={(ev) => ev.stopPropagation()}
       onKeyDown={(ev) => {
         ev.stopPropagation()
-        if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey))) finish(value)
+        // a mind map node (CV-12): Tab writes a child next, Enter a sibling (Shift+Enter: a new line)
+        if (mind && ev.key === 'Tab') {
+          ev.preventDefault()
+          finish(value, 'child')
+        } else if (mind && ev.key === 'Enter' && !ev.shiftKey) {
+          ev.preventDefault()
+          finish(value, 'sibling')
+        } else if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey))) finish(value)
       }}
     />
+  )
+}
+
+/** A frame (CV-11): its background, and its title above it (where it is picked and renamed). */
+export function FrameBody({
+  e,
+  editing,
+  onText,
+}: {
+  e: Element
+  editing: boolean
+  onText: (id: string, text: string | null) => void
+}) {
+  const title = str(e.props.title, '')
+  return (
+    <>
+      <div className="cv-frame-bg" style={{ background: fillVar(e.props.background) }} />
+      {editing ? (
+        <TextInput
+          id={e.id}
+          text={title}
+          className="cv-frame-title"
+          style={{}}
+          onText={(id, v) => onText(id, v === null ? null : v.replace(/\n/g, ' '))}
+          mind={false}
+        />
+      ) : (
+        <div className="cv-frame-title" data-frame-title>
+          {title || ct('cv.frame')}
+        </div>
+      )}
+    </>
   )
 }

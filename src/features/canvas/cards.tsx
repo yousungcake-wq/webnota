@@ -7,7 +7,7 @@ import { loadDocIO, loadEditor } from '@/features/editor'
 import { useImageSrc } from '@/features/files'
 import { Sheet } from '@/ui'
 import { displayTitle, ViewIcon } from '@/features/page'
-import { BrushBody, ShapeBody, TextBody } from './bodies'
+import { BrushBody, FrameBody, ShapeBody, TextBody } from './bodies'
 import { HANDLES } from './geometry'
 import { ct } from './i18n'
 import type { Viewport } from './viewport'
@@ -21,7 +21,7 @@ export const fragmentOf = (e: Element) =>
 export const hasBlocks = (e: Element) => !!fragmentOf(e)
 const colorOf = (e: Element) => (e.type === 'note' && typeof e.props.color === 'string' ? e.props.color : undefined)
 /** Elements drawn at their stored height (the others fit their content). */
-export const fixedHeight = (e: Element) => e.type === 'shape' || e.type === 'brush'
+export const fixedHeight = (e: Element) => e.type === 'shape' || e.type === 'brush' || e.type === 'frame'
 
 /** One card on the board: its blocks drawn as plain HTML (the editor only for the card being edited). */
 export const CardBox = memo(function CardBox({
@@ -58,7 +58,7 @@ export const CardBox = memo(function CardBox({
   onMeasure: (id: string, h: number) => void
   /** Shapes and text boxes: their text is being edited. */
   textEditing?: boolean
-  onText: (id: string, text: string | null) => void
+  onText: (id: string, text: string | null, next?: 'child' | 'sibling') => void
   erasing?: boolean
   rotate?: number
 }) {
@@ -96,6 +96,8 @@ export const CardBox = memo(function CardBox({
         <TextBody e={card} w={w} editing={textEditing} onText={onText} />
       ) : card.type === 'brush' ? (
         <BrushBody e={card} w={w} h={h} />
+      ) : card.type === 'frame' ? (
+        <FrameBody e={card} editing={textEditing} onText={onText} />
       ) : (
         <BlocksBody doc={doc} field={fragmentOf(card)} />
       )}
@@ -109,7 +111,9 @@ export const CardBox = memo(function CardBox({
               aria-label={ct('cv.resize')}
             />
           ))}
-          {fixedHeight(card) && <div className="cv-rotate" data-rotate title={ct('cv.rotate')} />}
+          {fixedHeight(card) && card.type !== 'frame' && (
+            <div className="cv-rotate" data-rotate title={ct('cv.rotate')} />
+          )}
         </>
       )}
       {!readOnly && connectable && card.type !== 'brush' && (

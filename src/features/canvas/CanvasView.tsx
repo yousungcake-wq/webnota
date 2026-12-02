@@ -1,5 +1,8 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import * as Y from 'yjs'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { addMindChild, addMindmap, addMindSibling, mindNodes, mindOf } from '@/core/model/mindmap'
+import { IconButton } from '@/ui'
 import {
   addElement,
   deleteElements,
@@ -10,6 +13,7 @@ import {
   surfaceOf,
   updateElement,
   bounds,
+  readingOrder,
   withGroups,
   type Element,
   type End,
@@ -22,11 +26,11 @@ import { useLayout } from '@/platform/layout'
 import { brushPath, lineVar } from './bodies'
 import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
-import { connectorLine, EdgeHandles, EdgeLabels, EdgeLines } from './EdgeLayer'
+import { connectorLine, EdgeHandles, EdgeLabels, EdgeLines, MindLines } from './EdgeLayer'
 import { angleTo, inPolygon, resizeBox, snapBox, type Guide, type Handle } from './geometry'
 import { ct, loadCanvasMessages } from './i18n'
 import { boardKey } from './boardKeys'
-import { addShape, addStroke, addTextAt } from './makers'
+import { addFrame, addShape, addStroke, addTextAt } from './makers'
 import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind, type PenStyle, type Tool } from './MakeTools'
 import { PagePicker } from './PagePicker'
 import { SelectionBar } from './SelectionBar'
@@ -49,11 +53,12 @@ type Drag =
       reopen: string | null
       alt: boolean
       pick?: string
+      shown?: boolean
     }
   | { kind: 'resize'; sx: number; sy: number; id: string; box: Rect; dir: Handle; fixed: boolean }
   | { kind: 'rotate'; id: string }
   | { kind: 'lasso'; pts: number[]; base: Set<string> }
-  | { kind: 'create'; sx: number; sy: number }
+  | { kind: 'create'; sx: number; sy: number; frame: boolean }
   | { kind: 'draw'; pts: number[] }
   | { kind: 'erase'; ids: Set<string> }
   | { kind: 'marquee'; sx: number; sy: number; base: Set<string> }
@@ -108,6 +113,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const [sizeDraft, setSizeDraft] = useState<({ id: string } & Rect) | null>(null)
   const [rotDraft, setRotDraft] = useState<{ id: string; deg: number } | null>(null)
   const [guides, setGuides] = useState<Guide[]>([])
+  const [moveSet, setMoveSet] = useState<Set<string>>(new Set()) // what a move in progress shifts
   const [lasso, setLasso] = useState<number[] | null>(null)
   const [textEdit, setTextEdit] = useState<string | null>(null) // a shape's or text box's text (CV-05, CV-06)
   const [stroke, setStroke] = useState<number[] | null>(null) // a pen stroke being drawn (world points)
@@ -256,7 +262,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           kind: 'move',
           sx: p.x,
           sy: p.y,
-          ids: [...next],
+          ids: [...carried(next)],
           moved: false,
           reopen,
           alt: e.altKey,
@@ -319,6 +325,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const dy = (p.y - d.sy) / z
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 8 : 2) / z) d.moved = true
       if (d.moved && d.ids.length) {
+        if (!d.shown) {
+          d.shown = true
+          setMoveSet(new Set(d.ids))
+        }
         // snap to other elements' edges and middles (Alt turns it off) (CV-10)
         const moving = cards.filter((c) => d.ids.includes(c.id)).map((c) => rectNow(c))
         const box = moving.length ? bounds(moving.map((m) => ({ ...m, type: 'shape' }) as never)) : null
@@ -370,7 +380,13 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const hit = new Set(d.base)
       for (const c of cards) {
         const h = heights[c.id] ?? c.h
-        if (c.x < b.x && c.x + c.w > a.x && c.y < b.y && c.y + h > a.y) hit.add(c.id)
+        // a frame only when wholly inside the range (a drag inside a frame picks what is in it)
+        if (
+          c.type === 'frame'
+            ? c.x >= a.x && c.x + c.w <= b.x && c.y >= a.y && c.y + c.h <= b.y
+            : c.x < b.x && c.x + c.w > a.x && c.y < b.y && c.y + h > a.y
+        )
+          hit.add(c.id)
       }
       setSelected(withGroups(elements, hit))
     }
@@ -489,8 +505,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (tool === 'note')
       newCardAt(p.x, p.y + 30) // the note's top edge at the pointer
     else if (tool === 'text') addText(p)
-    else if (tool === 'shape') {
-      drag.current = { kind: 'create', sx: p.x, sy: p.y }
+    else if (tool === 'mindmap') {
+      const id = addMindmap(doc, w.x - 90, w.y - 28, ct('cv.mindTopic'))
+      setSelected(new Set([id]))
+    } else if (tool === 'shape' || tool === 'frame') {
+      drag.current = { kind: 'create', sx: p.x, sy: p.y, frame: tool === 'frame' }
       return true
     } else if (tool === 'pen') {
       drag.current = { kind: 'draw', pts: [w.x, w.y] }
@@ -507,8 +526,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     setTool('select')
     return true
   }
-  const endCreate = (d: { sx: number; sy: number }, p: Pt) => {
-    const id = addShape(doc, toWorld(viewRef.current, d.sx, d.sy), toWorld(viewRef.current, p.x, p.y), shapeKind)
+  const endCreate = (d: { sx: number; sy: number; frame: boolean }, p: Pt) => {
+    const a = toWorld(viewRef.current, d.sx, d.sy)
+    const b = toWorld(viewRef.current, p.x, p.y)
+    const n = elements.filter((e) => e.type === 'frame').length + 1
+    const id = d.frame ? addFrame(doc, a, b, ct('cv.frameN', { n })) : addShape(doc, a, b, shapeKind)
     setSelected(new Set([id]))
     setTool('select')
   }
@@ -520,15 +542,39 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }
   /** A shape's or text box's text written (null: left unchanged); an empty text box goes away. */
   const onText = useCallback(
-    (id: string, text: string | null) => {
+    (id: string, text: string | null, next?: 'child' | 'sibling') => {
       setTextEdit(null)
       const el = getElement(doc, id)
+      const field = el?.type === 'frame' ? 'title' : 'text'
       if (el?.type === 'text' && !(text ?? String(el.props.text ?? '')).trim()) deleteElements(doc, [id])
-      else if (el && text !== null && text !== el.props.text) updateElement(doc, id, { text })
-      rootRef.current?.focus({ preventScroll: true })
+      else if (el && text !== null && text !== el.props[field]) updateElement(doc, id, { [field]: text })
+      // a mind map node: Tab / Enter goes on to a new child / sibling (CV-12)
+      const nid = next ? (next === 'child' ? addMindChild(doc, id) : addMindSibling(doc, id)) : null
+      if (nid) {
+        setSelected(new Set([nid]))
+        setTextEdit(nid)
+      } else rootRef.current?.focus({ preventScroll: true })
     },
     [doc],
   )
+
+  /** What a move takes along (CV-11, CV-12): what lies inside a moved frame, a moved root's whole map. */
+  const carried = (ids: Set<string>): Set<string> => {
+    const out = new Set(ids)
+    for (const id of ids) {
+      const f = byIdAll.get(id)
+      if (!f) continue
+      if (f.type === 'frame')
+        for (const c of cards) {
+          const r = rectNow(c)
+          if (c.id !== f.id && r.x >= f.x && r.y >= f.y && r.x + r.w <= f.x + f.w && r.y + r.h <= f.y + f.h)
+            out.add(c.id)
+        }
+      const mm = mindOf(f)
+      if (mm && !mm.parent) for (const c of mindNodes(elements, f.id)) out.add(c.id)
+    }
+    return out
+  }
 
   /** Double-click or Enter on a card: edit its blocks, or open the page it links to. */
   const openCard = (id: string) => {
@@ -538,7 +584,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       if (typeof card.props.pageId === 'string') navigate({ name: 'page', id: card.props.pageId })
       return
     }
-    if (!readOnly && (card.type === 'shape' || card.type === 'text')) {
+    if (!readOnly && (card.type === 'shape' || card.type === 'text' || card.type === 'frame')) {
       setSelected(new Set([id]))
       return setTextEdit(id)
     }
@@ -578,6 +624,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (!onBoard(e)) return
     // typing in a note or a field stays there
     if ((e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
+    if (present !== null) {
+      // the presentation (CV-11): ←/→ (and Space, PageUp/Down) step through the frames, Esc ends it
+      e.preventDefault()
+      if (e.key === 'Escape') stopPresent()
+      else if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) showFrame(present + 1)
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) showFrame(present - 1)
+      return
+    }
     if (e.key === ' ') spaceDown.current = true
     else
       boardKey(e, {
@@ -597,6 +651,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         setLabelEdit,
         setTool,
         open: openCard,
+        setTextEdit,
         fit,
         zoom100: () => setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2)),
       })
@@ -636,12 +691,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     (id: string): Rect | null => {
       const c = byId.get(id)
       if (!c) return null
-      const moving = offset && selected.has(id)
+      const moving = offset && moveSet.has(id)
       if (sizeDraft?.id === id) return { ...sizeDraft, h: fixedHeight(c) ? sizeDraft.h : (heights[id] ?? c.h) }
       const r = rectNow(c)
       return moving ? { ...r, x: r.x + offset.dx, y: r.y + offset.dy } : r
     },
-    [byId, offset, selected, sizeDraft, heights, rectNow],
+    [byId, offset, moveSet, sizeDraft, heights, rectNow],
   )
   // an end being moved shows where it goes
   const shownEdges = useMemo(
@@ -657,6 +712,41 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const selCards = cards.filter((c) => selected.has(c.id))
+  const mindNodesAll = useMemo(() => elements.filter((e) => mindOf(e)?.parent), [elements])
+
+  // the presentation (CV-11): each frame in reading order, filling the screen
+  const frames = useMemo(() => readingOrder(elements.filter((e) => e.type === 'frame')), [elements])
+  const [present, setPresent] = useState<number | null>(null)
+  const showFrame = (i: number) => {
+    const f = frames[Math.max(0, Math.min(frames.length - 1, i))]
+    if (!f || !size.w) return
+    const z = Math.min(4, (size.w - 48) / f.w, (size.h - 48) / f.h)
+    setView({ x: (size.w - f.w * z) / 2 - f.x * z, y: (size.h - f.h * z) / 2 - f.y * z, z })
+    setPresent(frames.indexOf(f))
+  }
+  const startPresent = () => {
+    setSelected(new Set())
+    setSelectedEdge(null)
+    void rootRef.current?.requestFullscreen?.().catch(() => {})
+    showFrame(0)
+    rootRef.current?.focus({ preventScroll: true })
+  }
+  const stopPresent = () => {
+    setPresent(null)
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+  }
+  useEffect(() => {
+    const onFs = () => {
+      if (!document.fullscreenElement) setPresent(null)
+    }
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+  // the screen size changes on entering full screen: fit the frame again
+  useEffect(() => {
+    if (present !== null) showFrame(present)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a new size
+  }, [size.w, size.h])
   /** Where the selection bar floats: above the selection, or below it near the top of the screen. */
   const barAt = () => {
     const sel = selectedEdge ? null : bounds(selCards.map((c) => ({ ...c, ...rectNow(c) })))
@@ -704,7 +794,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   return (
     <div
       ref={rootRef}
-      className={`cv${panning ? ' is-panning' : ''}${tool === 'hand' ? ' is-hand' : tool !== 'select' ? ' is-making' : ''}`}
+      className={`cv${present !== null ? ' is-presenting' : ''}${panning ? ' is-panning' : ''}${tool === 'hand' ? ' is-hand' : tool !== 'select' ? ' is-making' : ''}`}
       tabIndex={0}
       role="application"
       aria-label={ct('cv.label')}
@@ -739,9 +829,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.z}px ${24 * view.z}px` }}
     >
       <div className="cv-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+        {mindNodesAll.length > 0 && <MindLines nodes={mindNodesAll} rectOf={rectOf} />}
         <EdgeLines edges={shownEdges} rectOf={rectOf} selected={selectedEdge} link={link} />
         {visible.map((c) => {
-          const moving = offset && selected.has(c.id)
+          const moving = offset && moveSet.has(c.id)
           return (
             <CardBox
               key={c.id}
@@ -811,6 +902,16 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           onMeasure={onMeasure}
         />
       )}
+      {present !== null && (
+        <div className="cv-ui cv-present" role="toolbar" aria-label={ct('cv.present')}>
+          <IconButton size="sm" icon={ChevronLeft} label={ct('cv.prev')} onClick={() => showFrame(present - 1)} />
+          <span className="cv-present-n" aria-live="polite">
+            {present + 1} / {frames.length} · {String(frames[present]?.props.title ?? '')}
+          </span>
+          <IconButton size="sm" icon={ChevronRight} label={ct('cv.next')} onClick={() => showFrame(present + 1)} />
+          <IconButton size="sm" icon={X} label={ct('cv.presentExit')} onClick={stopPresent} data-present-exit />
+        </div>
+      )}
       {lasso && (
         <svg className="cv-lasso" aria-hidden>
           <polyline points={lasso.join(' ')} />
@@ -847,6 +948,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
             rootRef.current?.focus({ preventScroll: true })
           }}
           onMake={(kind) => make(kind)}
+          onPresent={frames.length ? startPresent : undefined}
           fileInput={fileInput}
           onFiles={(files) => {
             const at = takePlace()

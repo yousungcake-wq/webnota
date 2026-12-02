@@ -9,6 +9,7 @@ import {
   ungroup,
   type Element,
 } from '@/core/model/surface'
+import { addMindChild, addMindSibling, deleteMindNode, mindOf } from '@/core/model/mindmap'
 import { copyElements, pasteElements } from './clipboard'
 import { TOOL_KEYS, type Tool } from './MakeTools'
 
@@ -28,6 +29,7 @@ export interface BoardKeyContext {
   setLabelEdit: (id: string | null) => void
   setTool: (t: Tool) => void
   open: (id: string) => void
+  setTextEdit: (id: string | null) => void
   fit: () => void
   zoom100: () => void
 }
@@ -69,6 +71,22 @@ export function boardKey(e: KeyboardEvent, c: BoardKeyContext): void {
     e.preventDefault()
     c.undo.redo()
     return
+  }
+  // a mind map node (CV-12): Tab = child, Enter = sibling, Delete = with its branch
+  const one = selected.size === 1 ? c.all.find((x) => selected.has(x.id)) : undefined
+  if (!readOnly && one && mindOf(one) && !mod) {
+    const next =
+      e.key === 'Tab' ? addMindChild(doc, one.id) : e.key === 'Enter' ? addMindSibling(doc, one.id) : undefined
+    if (next) {
+      e.preventDefault()
+      c.setSelected(new Set([next]))
+      return c.setTextEdit(next)
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      const parent = deleteMindNode(doc, one.id)
+      return c.setSelected(new Set(parent ? [parent] : []))
+    }
   }
   if (e.key === 'Enter' && selected.size === 1) {
     e.preventDefault()

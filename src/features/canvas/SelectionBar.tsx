@@ -47,6 +47,7 @@ import {
   type Box,
   type Element,
 } from '@/core/model/surface'
+import { mindOf, setMindStyle } from '@/core/model/mindmap'
 import { IconButton } from '@/ui'
 import { lineVar, PALETTE } from './bodies'
 import { ct } from './i18n'
@@ -114,7 +115,8 @@ export function SelectionBar({
   const ids = cards.map((c) => c.id)
   const one = cards.length === 1 ? cards[0]! : null
   const notes = cards.some((c) => c.type === 'note')
-  const paintable = !notes && cards.some((c) => c.type === 'shape' || c.type === 'text' || c.type === 'brush')
+  const paintable = !notes && cards.some((c) => ['shape', 'text', 'brush', 'frame'].includes(c.type))
+  const mindRoot = one && mindOf(one) && !mindOf(one)!.parent ? one : null
   const shapes = cards.filter((c) => c.type === 'shape')
   const texts = cards.filter((c) => c.type === 'text')
   const groups = new Set(cards.map((c) => c.group))
@@ -165,12 +167,28 @@ export function SelectionBar({
             style={{ backgroundColor: lineVar(c) }}
             aria-label={`${ct('cv.paint')}: ${t(`color.${c}`)}`}
             onClick={() =>
-              patchAll(cards, (e) => (e.type === 'shape' ? { fill: c, stroke: c, textColor: c } : { color: c }))
+              patchAll(cards, (e) =>
+                e.type === 'shape'
+                  ? { fill: c, stroke: c, textColor: c }
+                  : e.type === 'frame'
+                    ? { background: c }
+                    : { color: c },
+              )
             }
             data-paint={c}
           />
         ))}
-      {shapes.length > 0 && (
+      {mindRoot && (
+        <button
+          type="button"
+          className="cv-tool"
+          onClick={() => setMindStyle(doc, mindRoot.id, mindRoot.props.mmStyle === 'color' ? 'basic' : 'color')}
+          data-mind-style={String(mindRoot.props.mmStyle ?? 'basic')}
+        >
+          {ct('cv.mindStyle')}: {ct(mindRoot.props.mmStyle === 'color' ? 'cv.mindStyle.color' : 'cv.mindStyle.basic')}
+        </button>
+      )}
+      {shapes.length > 0 && !mindRoot && (
         <button
           type="button"
           className="cv-tool"

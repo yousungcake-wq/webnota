@@ -52,3 +52,14 @@ export function addStroke(doc: Y.Doc, pts: number[], pen: PenStyle): string | nu
 /** An empty text box (CV-06) whose first line starts at the point. */
 export const addTextAt = (doc: Y.Doc, p: Pt) =>
   addElement(doc, { type: 'text', x: p.x, y: p.y - 14, w: 240, h: 32, text: '', fontSize: 20 })
+
+/** A frame (CV-11) from a dragged box; a click gives a 16:10 frame there. */
+export function addFrame(doc: Y.Doc, a: Pt, b: Pt, title: string): string {
+  const w = Math.abs(b.x - a.x)
+  const h = Math.abs(b.y - a.y)
+  const box =
+    w < 24 && h < 24
+      ? { x: a.x - 320, y: a.y - 200, w: 640, h: 400 }
+      : { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w, h }
+  return addElement(doc, { type: 'frame', ...box, w: Math.round(box.w), h: Math.round(box.h), title })
+}

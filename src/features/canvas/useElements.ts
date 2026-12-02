@@ -10,7 +10,7 @@ import {
 } from '@/core/model/surface'
 
 /** Elements drawn as boxes (DOM); connectors are lines between them. */
-export const isBox = (e: Element) => e.type !== 'connector' && e.type !== 'group' && e.type !== 'frame'
+export const isBox = (e: Element) => e.type !== 'connector' && e.type !== 'group'
 export const isBody = (e: Element) => e.type === 'note' && e.props.fragment === BODY_FRAGMENT
 
 /** Elements of the page's surface, kept current. */

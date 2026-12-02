@@ -148,6 +148,38 @@ export const EdgeLines = memo(function EdgeLines({
   )
 })
 
+/** Mind map branches (CV-12): a curve from each node's parent (right middle) to it (left middle). */
+export const MindLines = memo(function MindLines({
+  nodes,
+  rectOf,
+}: {
+  nodes: Element[]
+  rectOf: (id: string) => Rect | null
+}) {
+  return (
+    <svg className="cv-edges cv-mind-lines" aria-hidden>
+      {nodes.map((n) => {
+        const parent = (n.props.mm as { parent?: string | null } | undefined)?.parent
+        const a = parent ? rectOf(parent) : null
+        const b = rectOf(n.id)
+        if (!a || !b) return null
+        const p = { x: a.x + a.w, y: a.y + a.h / 2 }
+        const q = { x: b.x, y: b.y + b.h / 2 }
+        const mx = (p.x + q.x) / 2
+        return (
+          <path
+            key={n.id}
+            d={`M${p.x} ${p.y} C${mx} ${p.y} ${mx} ${q.y} ${q.x} ${q.y}`}
+            fill="none"
+            stroke={`var(--c-${String(n.props.stroke ?? 'gray')}-text)`}
+            strokeWidth={2}
+          />
+        )
+      })}
+    </svg>
+  )
+})
+
 /** The selected connector's end handles (above the elements, so an end on an element can be grabbed). */
 export function EdgeHandles({ edge, rectOf }: { edge: Element | undefined; rectOf: (id: string) => Rect | null }) {
   const l = edge ? connectorLine(edge, rectOf) : null

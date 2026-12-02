@@ -91,5 +91,17 @@ export const ko = {
   'cv.toolLasso': '올가미',
   'cv.rotate': '회전',
   'cv.pasted': '붙여넣음',
+  'cv.frame': '프레임',
+  'cv.frameN': '프레임 {n}',
+  'cv.mindmap': '마인드맵',
+  'cv.mindTopic': '중심 주제',
+  'cv.mindStyle': '스타일',
+  'cv.mindStyle.basic': '기본',
+  'cv.mindStyle.color': '색 가지',
+  'cv.present': '발표',
+  'cv.presentExit': '발표 끝내기',
+  'cv.prev': '이전',
+  'cv.next': '다음',
+  'cv.background': '배경',
 }
 export type CanvasKey = keyof typeof ko

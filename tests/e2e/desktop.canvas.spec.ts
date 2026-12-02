@@ -380,6 +380,84 @@ test('selection: align, distribute, group, lock, Alt+drag copy, snap guides, 8 h
   check()
 })
 
+test('frames: drawn, named, carry what is inside, presented one by one; mind maps with Tab / Enter / Delete (CV-11, CV-12, R5-13)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const y0 = box.y + box.height - 260
+  await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40)
+
+  // F, a frame dragged over the lower left; a shape inside it
+  await page.keyboard.press('f')
+  await page.mouse.move(box.x + 40, y0)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, y0 + 120, { steps: 3 })
+  await page.mouse.move(box.x + 420, y0 + 220, { steps: 3 })
+  await page.mouse.up()
+  const frame = board.locator('.cv-card.is-frame')
+  await expect(frame).toHaveCount(1)
+  await expect(frame.locator('[data-frame-title]')).toHaveText('프레임 1')
+  await board.locator('[data-tool="shape"]').click()
+  await page.mouse.click(box.x + 200, y0 + 110)
+  const shape = board.locator('.cv-card.is-shape')
+  await expect(shape).toHaveCount(1)
+
+  // rename it; then moving it by its title carries the shape
+  await page.keyboard.press('Escape')
+  await frame.locator('[data-frame-title]').dblclick()
+  await page.keyboard.type('Intro')
+  await page.keyboard.press('Escape')
+  await expect(frame.locator('[data-frame-title]')).toHaveText('Intro')
+  const s0 = (await shape.boundingBox())!
+  const t0 = (await frame.locator('[data-frame-title]').boundingBox())!
+  await page.mouse.move(t0.x + 10, t0.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(t0.x + 40, t0.y + 5, { steps: 3 })
+  await page.mouse.move(t0.x + 70, t0.y + 5, { steps: 3 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await shape.boundingBox())!.x - s0.x)).toBe(60)
+
+  // a second frame by a click; present: frame 1 fills the screen, → goes to frame 2, Esc ends
+  await page.keyboard.press('f')
+  await page.mouse.click(box.x + 900, box.y + 300)
+  await expect(frame).toHaveCount(2)
+  await board.locator('[data-present]').click()
+  await expect(board).toHaveClass(/is-presenting/)
+  await expect(board.locator('.cv-present-n')).toContainText('1 / 2')
+  await expect(board.locator('.cv-tools')).toBeHidden()
+  await page.keyboard.press('ArrowRight')
+  await expect(board.locator('.cv-present-n')).toContainText('2 / 2')
+  await page.keyboard.press('Escape')
+  await expect(board).not.toHaveClass(/is-presenting/)
+
+  // M: a mind map, its root and three branches; Tab adds a child, Enter a sibling, Delete removes
+  await board.getByRole('button', { name: '100%로' }).click()
+  await page.keyboard.press('m')
+  await page.mouse.click(box.x + 600, box.y + 140)
+  const nodes = board.locator('.cv-card.is-shape')
+  await expect(nodes).toHaveCount(1 + 4)
+  await expect(board.locator('.cv-mind-lines path')).toHaveCount(3)
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('Child')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Sibling')
+  await page.keyboard.press('Escape')
+  await expect(nodes).toHaveCount(1 + 6)
+  await expect(board.locator('.cv-shape-text', { hasText: 'Sibling' })).toHaveCount(1)
+  await page.keyboard.press('Delete')
+  await expect(nodes).toHaveCount(1 + 5)
+  await board.locator('.cv-shape-text', { hasText: '중심 주제' }).click()
+  await board.locator('[data-mind-style]').click()
+  await expect(board.locator('[data-mind-style]')).toHaveAttribute('data-mind-style', 'basic')
+
+  await reload(page)
+  await expect(board.locator('.cv-card.is-frame')).toHaveCount(2)
+  await expect(board.locator('.cv-mind-lines path')).toHaveCount(4)
+  check()
+})
+
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)
