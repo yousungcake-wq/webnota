@@ -59,7 +59,7 @@ export function DatabaseView({ view, readOnly }: { view: ViewMeta; readOnly: boo
   if (!dbId) return <EmptyState title={dt('db.missing')} />
   if (!state || !session) return <Skeleton className="editor-loading" />
   const props: LayoutProps = { session, state, title: view.title, readOnly: readOnly || !!state.preview }
-  const layout = state.view?.layout ?? (view.layout === 'document' ? 'grid' : view.layout)
+  const layout = state.view?.layout ?? (view.layout === 'document' || view.layout === 'canvas' ? 'grid' : view.layout)
   const Layout = layout === 'grid' ? null : LAYOUTS[layout]
   // relation cells (M6-02): target docs, and a target row opens over its own database view
   const relations: RelationAccess = {

@@ -583,3 +583,27 @@
     border-radius: 22px;
   }
 }
+
+/* R5 canvas pages: the board fills the page under its title */
+.page-scroll.is-canvas {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.page-body.is-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.page-body.is-canvas .page-head {
+  padding: 12px 24px 8px;
+}
+.page-body.is-canvas .page-title {
+  font-size: calc(24px * var(--text-scale, 1));
+  margin: 0;
+}

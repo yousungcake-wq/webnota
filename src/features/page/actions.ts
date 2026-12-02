@@ -26,8 +26,8 @@ import { createDatabaseView } from '@/features/database'
  * With a single available layout (today: documents, WS-11) this is what every "+" does.
  */
 export function addPage(parentId: string | null = null, spaceId?: string, layout: ViewLayout = 'document') {
-  if (layout !== 'document') return void addDatabase(parentId, spaceId, layout)
-  const id = createViewAt({ parentId, spaceId, layout, kind: 'document' })
+  if (layout !== 'document' && layout !== 'canvas') return void addDatabase(parentId, spaceId, layout)
+  const id = createViewAt({ parentId, spaceId, layout, kind: layout === 'canvas' ? 'canvas' : 'document' })
   if (parentId) toggleExpanded(parentId, true)
   navigate({ name: 'page', id })
   return id
@@ -37,7 +37,7 @@ export function addPage(parentId: string | null = null, spaceId?: string, layout
 async function addDatabase(
   parentId: string | null,
   spaceId: string | undefined,
-  layout: Exclude<ViewLayout, 'document'>,
+  layout: Exclude<ViewLayout, 'document' | 'canvas'>,
 ) {
   const id = await createDatabaseView({ parentId, spaceId, layout })
   if (parentId) toggleExpanded(parentId, true)

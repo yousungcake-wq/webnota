@@ -529,6 +529,9 @@ export const en: Record<MessageKey, string> = {
   'auth.err.state': 'Could not verify the sign-in request. Please try again.',
   'auth.err.exchange': 'Token exchange failed',
 
+  'flag.canvas': 'Infinite canvas (in progress)',
+  'flag.canvas.desc': 'Shows "Canvas" in the new page menu. Still being built.',
+  'newView.canvas': 'Canvas',
   'flag.debugLog': 'Debug logging',
   'flag.debugLog.desc': 'Writes sync activity to the browser console',
   'update.ready': 'An update is ready',

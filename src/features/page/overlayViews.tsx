@@ -46,9 +46,8 @@ function NewViewMenu({ open, close }: { open: Extract<Open, { kind: 'newView' }>
       title={t('common.newPage')}
       onClose={close}
       items={[
-        ...VIEW_LAYOUTS.map((l) => ({
+        ...VIEW_LAYOUTS.filter((l) => l.available()).map((l) => ({
           label: t(l.label),
-          disabled: !l.available(),
           onSelect: () => addPage(open.parentId, open.spaceId, l.layout),
         })),
         'separator',

@@ -103,6 +103,9 @@ MARKS_AT_VERSION[27] = MARKS_AT_VERSION[26]
 // v28 (M10-00): reminders on database date cells — no editor change.
 NODES_AT_VERSION[28] = NODES_AT_VERSION[27]
 MARKS_AT_VERSION[28] = MARKS_AT_VERSION[27]
+// v29 (R5-01): canvas pages — no editor change (cards use the same schema).
+NODES_AT_VERSION[29] = NODES_AT_VERSION[28]
+MARKS_AT_VERSION[29] = MARKS_AT_VERSION[28]
 
 describe('editor schema vs schemaVersion', () => {
   const schema = docSchema()

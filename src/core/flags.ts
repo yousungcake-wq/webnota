@@ -17,6 +17,8 @@ interface FlagDef {
 
 export const FLAGS = {
   debugLog: { kind: 'dev', default: false, label: 'flag.debugLog', description: 'flag.debugLog.desc' },
+  // R5: canvas pages, until the whole of R5 is done
+  canvas: { kind: 'feature', default: false, label: 'flag.canvas', description: 'flag.canvas.desc' },
 } satisfies Record<string, FlagDef>
 
 export type FlagName = keyof typeof FLAGS

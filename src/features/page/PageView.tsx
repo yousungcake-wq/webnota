@@ -14,6 +14,7 @@ import { schemaStore } from '@/core/schema'
 import { useStore } from '@/core/store/useStore'
 import { goBack, href, navigate, useRoute } from '@/core/store/router'
 import { loadEditor } from '@/features/editor'
+import { loadCanvasView } from '@/features/canvas'
 import { loadDatabase } from '@/features/database'
 import * as Y from 'yjs'
 import { setCover } from '@/core/model/page'
@@ -38,6 +39,7 @@ const sameMeta = (a: ViewMeta | null, b: ViewMeta | null) => JSON.stringify(a) =
 const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 // Database views (spec/05) are their own lazy chunk.
 const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.DatabaseView })))
+const CanvasView = lazy(loadCanvasView) // R5
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
 const CollabPeople = lazy(loadCollabPeople)
@@ -85,6 +87,7 @@ export function PageView({
   }, [id])
 
   const isDb = page?.kind === 'database'
+  const isCanvas = page?.kind === 'canvas'
   useEffect(() => {
     if (isDb) return // a database keeps its data in db/<id> (spec/02 §4), not a page doc
     let alive = true
@@ -233,8 +236,8 @@ export function PageView({
           </Button>
         </div>
       )}
-      <div className="page-scroll" ref={scrollRef}>
-        {doc && cover && (
+      <div className={`page-scroll${isCanvas ? ' is-canvas' : ''}`} ref={scrollRef}>
+        {doc && cover && !isCanvas && (
           // same box while the cover code loads: no layout shift
           <Suspense fallback={<div className="page-cover" style={{ background: coverBackground(cover) }} />}>
             <PageCover key={id} doc={doc} cover={cover} readOnly={readOnly} />
@@ -242,7 +245,7 @@ export function PageView({
         )}
         {/* Keyed by page so the whole subtree (editor DOM managed by ProseMirror included) is replaced in one piece. */}
         <div
-          className={`page-body${style.fullWidth || isDb ? ' is-full' : ''}`}
+          className={`page-body${style.fullWidth || isDb ? ' is-full' : ''}${isCanvas ? ' is-canvas' : ''}`}
           key={docName}
           data-font={style.font}
           data-size={style.fontSize}
@@ -252,7 +255,7 @@ export function PageView({
             key={page.id}
             page={page}
             inTrash={inTrash}
-            onAddCover={doc && !cover ? () => setCover(doc, { type: 'gradient', value: 'g1' }) : undefined}
+            onAddCover={doc && !cover && !isCanvas ? () => setCover(doc, { type: 'gradient', value: 'g1' }) : undefined}
             onEnter={() => {
               const ed = editorRef.current
               if (!ed) return
@@ -266,6 +269,12 @@ export function PageView({
             <Suspense fallback={<Skeleton className="editor-loading" />}>
               <ErrorBoundary key={id} title={t('error.database')}>
                 <DatabaseView key={id} view={page} readOnly={readOnly} />
+              </ErrorBoundary>
+            </Suspense>
+          ) : doc && isCanvas ? (
+            <Suspense fallback={<Skeleton className="editor-loading" />}>
+              <ErrorBoundary key={id} title={t('error.editor')}>
+                <CanvasView key={id} doc={doc} pageId={id} readOnly={readOnly} />
               </ErrorBoundary>
             </Suspense>
           ) : doc ? (

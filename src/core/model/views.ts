@@ -13,8 +13,10 @@ export { ReadOnlyError } from './guard'
 export type IconValue =
   { type: 'emoji'; value: string } | { type: 'icon'; value: string; color?: string } | { type: 'file'; value: string }
 
-export type ViewKind = 'document' | 'database'
-export type ViewLayout = 'document' | 'grid' | 'board' | 'calendar'
+export type ViewKind = 'document' | 'database' | 'canvas'
+/** Kinds this app shows; an older app skips kinds it does not know (a canvas, R5). */
+const KINDS = new Set<string>(['document', 'database', 'canvas'])
+export type ViewLayout = 'document' | 'grid' | 'board' | 'calendar' | 'canvas'
 
 export interface ViewMeta {
   id: string
@@ -180,8 +182,7 @@ function maxValue(map: Y.Map<string>): string | null {
 
 // ---------- reading views ----------
 
-const isListed = (m: YMap) =>
-  m.get('embedded') !== true && (m.get('kind') === 'document' || m.get('kind') === 'database')
+const isListed = (m: YMap) => m.get('embedded') !== true && KINDS.has(m.get('kind') as string)
 
 function readIcon(icon: unknown): IconValue | null {
   if (!icon || typeof icon !== 'object') return null
@@ -228,7 +229,7 @@ function toMeta(doc: Y.Doc, id: string, m: YMap, spaceIds: Map<string, string>, 
   const num = (k: string) => (typeof m.get(k) === 'number' ? (m.get(k) as number) : 0)
   return {
     id,
-    kind: m.get('kind') === 'database' ? 'database' : 'document',
+    kind: m.get('kind') === 'database' ? 'database' : m.get('kind') === 'canvas' ? 'canvas' : 'document',
     layout: (str('layout') || 'document') as ViewLayout,
     databaseId: str('databaseId') || null,
     embedded: m.get('embedded') === true,
@@ -262,7 +263,7 @@ export function listViews(doc: Y.Doc): ViewMeta[] {
 /** A view by id — inline (embedded) database views included, so they open as pages too. */
 export function getView(doc: Y.Doc, id: string): ViewMeta | null {
   const m = viewsOf(doc).get(id)
-  const known = m && (m.get('kind') === 'document' || m.get('kind') === 'database')
+  const known = m && KINDS.has(m.get('kind') as string)
   return known ? toMeta(doc, id, m, resolveSpaces(doc), favoritesOf(doc, false)) : null
 }
 

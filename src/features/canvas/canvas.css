@@ -1,0 +1,152 @@
+/* Canvas pages (R5, spec/13). Tokens only (spec/12). */
+.cv {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 1px 1px, var(--border-strong) 1px, transparent 0);
+}
+.cv.is-panning {
+  cursor: grabbing;
+}
+.cv:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.cv-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cv-card {
+  position: absolute;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 10%, transparent);
+  cursor: grab;
+  contain: layout style;
+}
+.cv-card.is-selected {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 4px 14px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.cv-card-body {
+  font-family: var(--doc-font, var(--font));
+  font-size: calc(15px * var(--text-scale, 1));
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cv-card-body.is-empty {
+  color: var(--text-3);
+}
+.cv-resize {
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  width: 12px;
+  height: 32px;
+  margin-top: -16px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  cursor: ew-resize;
+}
+.cv-marquee {
+  position: absolute;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  pointer-events: none;
+}
+.cv-empty {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  margin: 0;
+  color: var(--text-3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cv-ui {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.cv-zoom {
+  right: 16px;
+  bottom: 16px;
+}
+.cv-zoom-pct {
+  min-width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cv-zoom-pct:hover {
+  background: var(--bg-hover);
+}
+.cv-tools {
+  left: 16px;
+  top: 16px;
+}
+.cv-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.cv-tool:hover {
+  background: var(--bg-hover);
+}
+.cv-count {
+  left: 50%;
+  top: 16px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: var(--fs-sm);
+  transform: translateX(-50%);
+}
+.phone .cv-zoom .icon-btn,
+.phone .cv-zoom-pct,
+.phone .cv-tool {
+  min-width: 44px;
+  min-height: 44px;
+}
+.phone .cv-resize {
+  right: -12px;
+  width: 22px;
+  height: 44px;
+  margin-top: -22px;
+}
