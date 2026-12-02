@@ -441,17 +441,27 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }, [cards, view, size, heights])
 
   /** A card's box as drawn now (a move or resize in progress included) — arrows follow it. */
-  const rectOf = (id: string): Rect | null => {
-    const c = cards.find((k) => k.id === id)
-    if (!c) return null
-    const moving = offset && selected.has(id)
-    return {
-      x: moving ? c.x + offset.dx : c.x,
-      y: moving ? c.y + offset.dy : c.y,
-      w: widthDraft?.id === id ? widthDraft.w : c.w,
-      h: heights[id] ?? EST_H,
-    }
-  }
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
+  // stable while only the view changes: the arrow layers skip panning and zooming (500 cards, R5-06)
+  const rectOf = useCallback(
+    (id: string): Rect | null => {
+      const c = byId.get(id)
+      if (!c) return null
+      const moving = offset && selected.has(id)
+      return {
+        x: moving ? c.x + offset.dx : c.x,
+        y: moving ? c.y + offset.dy : c.y,
+        w: widthDraft?.id === id ? widthDraft.w : c.w,
+        h: heights[id] ?? EST_H,
+      }
+    },
+    [byId, offset, selected, widthDraft, heights],
+  )
+  const renameEdge = useCallback((id: string, label: string) => setEdgeLabel(doc, id, label), [doc])
+  const labelDone = useCallback(() => {
+    setLabelEdit(null)
+    rootRef.current?.focus({ preventScroll: true })
+  }, [])
   const selCards = cards.filter((c) => selected.has(c.id))
   const center = () => ({ x: size.w / 2, y: size.h / 2 })
   /** Where the next picked image or page goes: the long-press spot, else the middle of the screen. */
@@ -536,11 +546,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           rectOf={rectOf}
           selected={selectedEdge}
           editing={labelEdit}
-          onRename={(id, label) => setEdgeLabel(doc, id, label)}
-          onDone={() => {
-            setLabelEdit(null)
-            rootRef.current?.focus({ preventScroll: true })
-          }}
+          onRename={renameEdge}
+          onDone={labelDone}
         />
       </div>
       {editing && (

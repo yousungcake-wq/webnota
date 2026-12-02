@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { readEdges, type EdgeMeta } from '@/core/model/canvas'
 import { borderPoint, edgeLine, type Pt, type Rect } from './edgeGeom'
@@ -22,7 +22,7 @@ export function useEdges(doc: Y.Doc): EdgeMeta[] {
  * one SVG for the lines, labels as boxes at their middles. A wide invisible stroke makes a
  * thin arrow easy to hit.
  */
-export function EdgeLines({
+export const EdgeLines = memo(function EdgeLines({
   edges,
   rectOf,
   selected,
@@ -73,10 +73,10 @@ export function EdgeLines({
       )}
     </svg>
   )
-}
+})
 
 /** Arrow labels (and the one being renamed). */
-export function EdgeLabels({
+export const EdgeLabels = memo(function EdgeLabels({
   edges,
   rectOf,
   selected,
@@ -110,7 +110,7 @@ export function EdgeLabels({
       </div>
     )
   })
-}
+})
 
 function LabelInput({
   edge,

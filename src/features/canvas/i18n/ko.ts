@@ -1,7 +1,7 @@
 export const ko = {
   'cv.label': '캔버스',
   'cv.empty': '빈 곳을 두 번 눌러 카드를 만드세요',
-  'cv.emptyTouch': '아래 + 버튼으로 카드를 만드세요',
+  'cv.emptyTouch': '빈 곳을 길게 눌러 카드를 만드세요',
   'cv.addCard': '카드 추가',
   'cv.zoomIn': '확대',
   'cv.zoomOut': '축소',

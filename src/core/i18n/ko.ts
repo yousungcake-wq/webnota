@@ -540,8 +540,6 @@ export const ko = {
   'auth.err.exchange': '토큰 교환 실패',
 
   // settings
-  'flag.canvas': '무한 캔버스 (만드는 중)',
-  'flag.canvas.desc': '새 페이지 메뉴에 "캔버스"를 보여 줘요. 아직 만드는 중인 기능이에요.',
   'newView.canvas': '캔버스',
   'flag.debugLog': '디버그 로그',
   'flag.debugLog.desc': '동기화 과정을 브라우저 콘솔에 기록합니다',

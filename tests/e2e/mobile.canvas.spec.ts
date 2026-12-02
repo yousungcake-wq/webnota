@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test'
 import { failOnConsoleErrors, openApp, reload } from './helpers'
 
 async function newCanvas(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
   await openApp(page)
   await page.getByRole('button', { name: '뒤로' }).click()
   await page.locator('.home .section-head').getByRole('button', { name: '새 페이지' }).click()

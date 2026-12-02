@@ -4,7 +4,6 @@ import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPag
 import { makeImage } from './media'
 
 async function newCanvas(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
   await openApp(page)
   await page.click('.sidebar [data-new-page] >> nth=0')
   await page.getByRole('menuitem', { name: '캔버스' }).click()
@@ -127,7 +126,6 @@ test('canvas: sticky notes and colors, arrows with labels, image and page cards 
   page,
 }) => {
   const check = failOnConsoleErrors(page)
-  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
   await openApp(page)
   // a page to put on the canvas
   await newPageFromSidebar(page)
@@ -204,7 +202,6 @@ test('canvas: sticky notes and colors, arrows with labels, image and page cards 
 
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
-  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
   await openApp(page)
   await page.click('.sidebar [data-new-page] >> nth=0')
   await page.getByRole('menuitem', { name: '템플릿' }).click()
@@ -234,4 +231,36 @@ test('canvas from a template; found by search; exported as Markdown and HTML (CV
   await page.getByPlaceholder('페이지 제목 검색').fill('아이디어')
   await expect(page.locator('.list-item', { hasText: '브레인스토밍' })).toBeVisible()
   check()
+})
+
+test('500 cards and 300 arrows: panning keeps up, "fit" draws them all (spec/13 §4, R5-06)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('webnota:debug', 'seed-canvas'))
+  await openApp(page)
+  await page.locator('.sidebar .tree-row', { hasText: 'QA canvas 500' }).click()
+  const board = page.locator('[data-canvas]')
+  await expect(board.locator('.cv-world .cv-card').first()).toBeVisible()
+  // average frame while panning with the wheel, one step per frame
+  const pan = () =>
+    board.evaluate(async (el) => {
+      const frame = () => new Promise<number>((r) => requestAnimationFrame(r))
+      const t0 = await frame()
+      for (let i = 0; i < 60; i++) {
+        el.dispatchEvent(new WheelEvent('wheel', { deltaX: 12, deltaY: 8, bubbles: true, cancelable: true }))
+        await frame()
+      }
+      return ((await frame()) - t0) / 61
+    })
+  const near = await pan()
+  const drawn = await board.locator('.cv-world .cv-card').count()
+  const t0 = Date.now()
+  await board.getByRole('button', { name: '전체 보기' }).click()
+  await expect(board.locator('.cv-world .cv-card')).toHaveCount(500)
+  const fitMs = Date.now() - t0
+  const far = await pan()
+  console.log(
+    `canvas 500: pan ${near.toFixed(1)}ms/frame (${drawn} drawn), fit ${fitMs}ms, pan all ${far.toFixed(1)}ms/frame`,
+  )
+  expect(drawn).toBeLessThan(200) // only what is near the screen
+  expect(near).toBeLessThan(50)
+  expect(far).toBeLessThan(100)
 })

@@ -3,7 +3,7 @@ import type { CanvasKey } from './ko'
 export const en: Record<CanvasKey, string> = {
   'cv.label': 'Canvas',
   'cv.empty': 'Double-click anywhere to make a card',
-  'cv.emptyTouch': 'Make a card with the + button below',
+  'cv.emptyTouch': 'Press and hold anywhere to make a card',
   'cv.addCard': 'Add card',
   'cv.zoomIn': 'Zoom in',
   'cv.zoomOut': 'Zoom out',
