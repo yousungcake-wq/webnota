@@ -1,72 +1,10 @@
 import { memo, useRef, useState } from 'react'
-import type { Element, End, Side } from '@/core/model/surface'
-import { borderPoint, type Pt, type Rect } from './edgeGeom'
+import type { Element, End } from '@/core/model/surface'
+import { connectorLine, draftLine, type Snap } from './connectorGeom'
+import type { Rect } from './edgeGeom'
 import { ct } from './i18n'
 
-const centerOf = (r: Rect): Pt => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
-/** The middle of a side of a box. */
-export const sidePoint = (r: Rect, side: Side): Pt =>
-  side === 'top'
-    ? { x: r.x + r.w / 2, y: r.y }
-    : side === 'bottom'
-      ? { x: r.x + r.w / 2, y: r.y + r.h }
-      : side === 'left'
-        ? { x: r.x, y: r.y + r.h / 2 }
-        : { x: r.x + r.w, y: r.y + r.h / 2 }
-
-export interface Line {
-  a: Pt
-  b: Pt
-  mid: Pt
-  d: string
-}
-
-/** The path between two points in a connector mode (CV-08): straight, elbow (right angles) or curve. */
-export function linePath(a: Pt, b: Pt, mode: unknown): { d: string; mid: Pt } {
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-  const across = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
-  if (mode === 'elbow')
-    return across
-      ? { d: `M${a.x} ${a.y} H${mid.x} V${b.y} H${b.x}`, mid }
-      : { d: `M${a.x} ${a.y} V${mid.y} H${b.x} V${b.y}`, mid }
-  if (mode === 'curve') {
-    const c = across ? `C${mid.x} ${a.y} ${mid.x} ${b.y}` : `C${a.x} ${mid.y} ${b.x} ${mid.y}`
-    return { d: `M${a.x} ${a.y} ${c} ${b.x} ${b.y}`, mid }
-  }
-  return { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, mid }
-}
-
-/** Where an end is: a side of its element, its border toward `toward`, or its free point. */
-export function endPoint(end: End | undefined, toward: Pt | null, rectOf: (id: string) => Rect | null): Pt | null {
-  if (!end) return null
-  if (end.id) {
-    const r = rectOf(end.id)
-    if (!r) return null
-    if (end.side) return sidePoint(r, end.side)
-    return toward ? borderPoint(r, toward) : centerOf(r)
-  }
-  return typeof end.x === 'number' ? { x: end.x, y: end.y ?? 0 } : null
-}
-const endCenter = (end: End | undefined, rectOf: (id: string) => Rect | null): Pt | null => {
-  if (end?.id) {
-    const r = rectOf(end.id)
-    return r ? (end.side ? sidePoint(r, end.side) : centerOf(r)) : null
-  }
-  return endPoint(end, null, rectOf)
-}
-
-/** Where a connector is drawn: each end on its element (a side, or the border toward the other end) or free. */
-export function connectorLine(e: Element, rectOf: (id: string) => Rect | null): Line | null {
-  const from = e.props.from as End | undefined
-  const to = e.props.to as End | undefined
-  if (from?.id && from.id === to?.id) return null
-  const ca = endCenter(from, rectOf)
-  const cb = endCenter(to, rectOf)
-  if (!ca || !cb) return null // an end on a missing element
-  const a = endPoint(from, cb, rectOf)!
-  const b = endPoint(to, ca, rectOf)!
-  return { a, b, ...linePath(a, b, e.props.mode) }
-}
+export { connectorLine } from './connectorGeom'
 
 const CAPS = ['arrow', 'triangle', 'circle', 'diamond'] as const
 const CAP_SHAPES: Record<(typeof CAPS)[number], React.ReactNode> = {
@@ -90,14 +28,22 @@ export const EdgeLines = memo(function EdgeLines({
   rectOf,
   selected,
   link,
+  snap,
+  preview,
+  zoom,
 }: {
   edges: Element[]
   rectOf: (id: string) => Rect | null
   selected: string | null
-  /** A connector being drawn: from an end to the pointer. */
-  link: { from: End; to: Pt } | null
+  /** A connector being drawn: from an end to where it would attach now. */
+  link: { from: End; to: End; mode: string } | null
+  /** While an end is dragged: the element it would attach to, its anchors and the snapped point. */
+  snap: Snap | null
+  /** An arrow hovered (CV-08): the element it would add (dashed) and the line to it. */
+  preview: { d: string; shape: string; at: { x: number; y: number } } | null
+  zoom: number
 }) {
-  const start = link ? endPoint(link.from, link.to, rectOf) : null
+  const draft = link ? draftLine(link.from, link.to, link.mode, rectOf) : null
   return (
     <svg className="cv-edges" aria-hidden>
       <defs>
@@ -137,12 +83,19 @@ export const EdgeLines = memo(function EdgeLines({
           </g>
         )
       })}
-      {start && link && (
-        <path
-          d={`M${start.x} ${start.y} L${link.to.x} ${link.to.y}`}
-          className="cv-edge is-drawing"
-          markerEnd="url(#cv-cap-arrow-on)"
-        />
+      {draft && <path d={draft.d} className="cv-edge is-drawing" markerEnd="url(#cv-cap-arrow-on)" />}
+      {snap?.rect && (
+        <rect className="cv-snap-box" x={snap.rect.x} y={snap.rect.y} width={snap.rect.w} height={snap.rect.h} />
+      )}
+      {snap?.anchors.map((a, i) => (
+        <circle key={i} className="cv-anchor" cx={a.x} cy={a.y} r={5 / zoom} />
+      ))}
+      {snap?.at && <circle className="cv-anchor is-on" cx={snap.at.x} cy={snap.at.y} r={5 / zoom} />}
+      {preview && (
+        <>
+          <path className="cv-preview" d={preview.d} />
+          <path className="cv-preview" d={preview.shape} transform={`translate(${preview.at.x} ${preview.at.y})`} />
+        </>
       )}
     </svg>
   )

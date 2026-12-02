@@ -21,3 +21,13 @@ describe('canvas geometry', () => {
     expect(angleTo(r, { x: 100, y: -20 }, true)).toBe(45)
   })
 })
+
+describe('auto complete', () => {
+  it('puts the next element beside, or the nearest free place along the side', async () => {
+    const { nextBox } = await import('./autoComplete')
+    const r = { x: 0, y: 0, w: 100, h: 50 }
+    expect(nextBox(r, 'right', [])).toEqual({ x: 200, y: 0, w: 100, h: 50 })
+    expect(nextBox(r, 'right', [{ x: 200, y: 0, w: 100, h: 50 }])).toEqual({ x: 200, y: -70, w: 100, h: 50 })
+    expect(nextBox(r, 'top', [])).toEqual({ x: 0, y: -150, w: 100, h: 50 })
+  })
+})

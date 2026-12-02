@@ -28,7 +28,7 @@ import {
   Ungroup,
   type LucideIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { t } from '@/core/i18n'
 import { NOTE_COLORS, type NoteColor } from '@/core/model/canvas'
@@ -113,6 +113,18 @@ export function SelectionBar({
   onEdit?: () => void
 }) {
   const [open, setOpen] = useState<'align' | 'order' | null>(null)
+  // floating: shifted back inside the board when the selection is near its left or right edge
+  const ref = useRef<HTMLDivElement>(null)
+  const [shift, setShift] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const board = el?.parentElement
+    if (!el || !board || !at) return
+    const half = el.offsetWidth / 2
+    const left = at.x - half
+    const right = at.x + half
+    setShift(left < 8 ? 8 - left : right > board.clientWidth - 8 ? board.clientWidth - 8 - right : 0)
+  })
   const ids = cards.map((c) => c.id)
   const one = cards.length === 1 ? cards[0]! : null
   const notes = cards.some((c) => c.type === 'note')
@@ -139,7 +151,8 @@ export function SelectionBar({
       className={`cv-ui cv-selbar${at ? ' is-floating' : ''}${at?.below ? ' is-below' : ''}`}
       role="toolbar"
       aria-label={edge ? ct('cv.edge') : ct('cv.selection')}
-      style={at ? { left: at.x, top: at.y } : undefined}
+      ref={ref}
+      style={at ? { left: at.x + shift, top: at.y } : undefined}
       onPointerDown={(e) => e.preventDefault()} // keep the board focused (keys keep working)
     >
       {notes &&

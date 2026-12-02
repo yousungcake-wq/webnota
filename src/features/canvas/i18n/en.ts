@@ -106,4 +106,5 @@ export const en: Record<CanvasKey, string> = {
   'cv.next': 'Next',
   'cv.background': 'Background',
   'cv.exportPng': 'Save as PNG',
+  'cv.autoNext': 'Add next (drag to connect)',
 }

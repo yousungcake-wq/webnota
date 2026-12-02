@@ -12,6 +12,7 @@ import {
   readElements,
   surfaceOf,
   updateElement,
+  updateElements,
   bounds,
   readingOrder,
   withGroups,
@@ -23,10 +24,15 @@ import {
 } from '@/core/model/surface'
 import { navigate } from '@/core/store/router'
 import { useLayout } from '@/platform/layout'
-import { brushPath, lineVar } from './bodies'
+import { brushPath, lineVar, shapePath } from './bodies'
 import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
+import { AutoPanel } from './AutoPanel'
+import { nextBox, opposite } from './autoComplete'
+import { routePath, sidePoint, snapEnd, type Snap } from './connectorGeom'
 import { connectorLine, EdgeHandles, EdgeLabels, EdgeLines, MindLines } from './EdgeLayer'
+import { SelectionRect, type ResizeMode } from './SelectionRect'
+import type { AutoKind } from './AutoPanel'
 import { angleTo, inPolygon, resizeBox, snapBox, type Guide, type Handle } from './geometry'
 import { ct, loadCanvasMessages } from './i18n'
 import { boardKey } from './boardKeys'
@@ -55,14 +61,15 @@ type Drag =
       pick?: string
       shown?: boolean
     }
-  | { kind: 'resize'; sx: number; sy: number; id: string; box: Rect; dir: Handle; fixed: boolean }
+  | { kind: 'resize'; sx: number; sy: number; dir: Handle; box: Rect; items: { e: Element; r: Rect }[] }
+  | { kind: 'auto'; id: string; side: Side; sx: number; sy: number }
   | { kind: 'rotate'; id: string }
   | { kind: 'lasso'; pts: number[]; base: Set<string> }
   | { kind: 'create'; sx: number; sy: number; frame: boolean }
   | { kind: 'draw'; pts: number[] }
   | { kind: 'erase'; ids: Set<string> }
   | { kind: 'marquee'; sx: number; sy: number; base: Set<string> }
-  | { kind: 'connect'; from: End; sx: number; sy: number }
+  | { kind: 'connect'; from: End; sx: number; sy: number; auto?: boolean }
   | { kind: 'end'; id: string; which: 'from' | 'to' }
 
 /**
@@ -86,17 +93,23 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const edges = useMemo(() => elements.filter((e) => e.type === 'connector'), [elements])
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
   const byIdAll = useMemo(() => new Map(elements.map((c) => [c.id, c])), [elements])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const selCards = cards.filter((c) => selected.has(c.id))
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null)
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
-  const [link, setLink] = useState<{ from: End; to: Pt } | null>(null) // a connector being drawn
-  const [endDraft, setEndDraft] = useState<{ id: string; which: 'from' | 'to'; at: Pt } | null>(null) // an end moved
+  const [link, setLink] = useState<{ from: End; to: End; mode: string } | null>(null) // a connector being drawn
+  const [endDraft, setEndDraft] = useState<{ id: string; which: 'from' | 'to'; end: End } | null>(null) // an end moved
+  const [snap, setSnap] = useState<Snap | null>(null) // where a dragged end would attach
+  const [hover, setHover] = useState<string | null>(null)
+  const [autoHover, setAutoHover] = useState<Side | null>(null)
+  const [autoPanel, setAutoPanel] = useState<{ at: Pt; connector: string; from: string; side: Side } | null>(null)
   const [picking, setPicking] = useState(false)
   const [tool, setTool] = useState<Tool>('select')
   const fileInput = useRef<HTMLInputElement>(null)
 
   const [view, setView, viewRef] = useSavedViewport(pageId)
 
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [editShown, setEditShown] = useState<string | null>(null) // the note whose editor is up
   const [editing, setEditing] = useState<string | null>(null)
   // canvas undo: elements, and the blocks of notes (so a deleted note comes back whole); typing
   // inside a note has its own history in the note's editor (another origin)
@@ -110,7 +123,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null) // a move in progress
-  const [sizeDraft, setSizeDraft] = useState<({ id: string } & Rect) | null>(null)
+  const [sizeDrafts, setSizeDrafts] = useState<Map<string, Rect & { fs?: number }> | null>(null) // a resize in progress
   const [rotDraft, setRotDraft] = useState<{ id: string; deg: number } | null>(null)
   const [guides, setGuides] = useState<Guide[]>([])
   const [moveSet, setMoveSet] = useState<Set<string>>(new Set()) // what a move in progress shifts
@@ -155,8 +168,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const p = local(e)
-      if (e.ctrlKey || e.metaKey) setView((v) => zoomAt(v, Math.exp(-e.deltaY * 0.01), p.x, p.y))
-      else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+      const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
+      if (e.ctrlKey || e.metaKey) {
+        // a wheel notch zooms 10% at most; a trackpad pinch (small steps) follows the fingers
+        const d = Math.max(-10, Math.min(10, e.deltaY * px))
+        setView((v) => zoomAt(v, 1 - d / 100, p.x, p.y))
+      } else if (e.shiftKey && !e.deltaX)
+        setView((v) => ({ ...v, x: v.x - e.deltaY * px })) // Shift+wheel: sideways
+      else setView((v) => ({ ...v, x: v.x - e.deltaX * px, y: v.y - e.deltaY * px }))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -197,9 +216,27 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       return
     }
     const p = local(e)
-    const resize = (e.target as HTMLElement).closest<HTMLElement>('[data-resize]')
+    const t = e.target as HTMLElement
     const card = cardAt(e.target)
-    const edge = (e.target as HTMLElement).closest<HTMLElement | SVGElement>('[data-edge-id]')
+    // the selection's box (CV-10): arrows, resize handles, rotate zones
+    const autoSide = t.closest<HTMLElement>('[data-auto]')?.dataset.auto as Side | undefined
+    if (autoSide && !readOnly && selCards.length === 1) {
+      drag.current = { kind: 'auto', id: selCards[0]!.id, side: autoSide, sx: p.x, sy: p.y }
+      return
+    }
+    const resizeDir = t.closest<HTMLElement>('[data-selrect] [data-resize]')?.dataset.resize as Handle | undefined
+    const movable = selCards.filter((c) => !c.locked)
+    if (resizeDir && !readOnly && movable.length) {
+      const items = movable.map((c) => ({ e: c, r: rectNow(c) }))
+      const box = bounds(items.map((i) => ({ ...i.e, ...i.r })))!
+      drag.current = { kind: 'resize', sx: p.x, sy: p.y, dir: resizeDir, box, items }
+      return
+    }
+    if (t.closest('[data-selrect] [data-rotate]') && !readOnly && movable.length === 1) {
+      drag.current = { kind: 'rotate', id: movable[0]!.id }
+      return
+    }
+    const edge = t.closest<HTMLElement | SVGElement>('[data-edge-id]')
     const endHandle = edge?.dataset.end as 'from' | 'to' | undefined
     if (edge && endHandle && !readOnly) {
       drag.current = { kind: 'end', id: edge.dataset.edgeId!, which: endHandle }
@@ -210,31 +247,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       setSelected(new Set())
       return
     }
-    const side = (e.target as HTMLElement).closest<HTMLElement>('[data-connect]')?.dataset.connect as Side | undefined
-    if (!readOnly && ((card && side) || (tool === 'connector' && e.button === 0))) {
-      // from a side's "+" (CV-08), or the connector tool from an element or the empty board
+    if (!readOnly && tool === 'connector' && e.button === 0) {
+      // the connector tool: from the element (or the anchor) under the pointer, or the empty board
       const w = toWorld(viewRef.current, p.x, p.y)
-      const from: End = card ? { id: card.dataset.cardId!, ...(side ? { side } : {}) } : { x: w.x, y: w.y }
+      const from = snapEnd(w, snapBoxes(), 8 / viewRef.current.z).end
       drag.current = { kind: 'connect', from, sx: p.x, sy: p.y }
-      setLink({ from, to: w })
-      return
-    }
-    if (resize && card && !readOnly && !byId.get(card.dataset.cardId!)?.locked) {
-      const id = card.dataset.cardId!
-      const c = byId.get(id)!
-      drag.current = {
-        kind: 'resize',
-        sx: p.x,
-        sy: p.y,
-        id,
-        box: { x: c.x, y: c.y, w: c.w, h: fixedHeight(c) ? c.h : (heights[id] ?? c.h) },
-        dir: resize.dataset.resize as Handle,
-        fixed: fixedHeight(c),
-      }
-      return
-    }
-    if (card && !readOnly && (e.target as HTMLElement).closest('[data-rotate]')) {
-      drag.current = { kind: 'rotate', id: card.dataset.cardId! }
+      setLink({ from, to: { x: w.x, y: w.y }, mode: 'curve' })
       return
     }
     if (tool !== 'select' && tool !== 'hand' && e.button === 0 && !readOnly && !spaceDown.current) {
@@ -303,7 +321,18 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }
 
   const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(e.pointerId)) return
+    if (!pointers.current.has(e.pointerId)) {
+      // the element under a mouse is outlined (CV-10)
+      if (
+        e.pointerType === 'mouse' &&
+        tool === 'select' &&
+        !(e.target as HTMLElement).closest('.cv-ui, [data-selrect]')
+      ) {
+        const id = cardAt(e.target)?.dataset.cardId ?? null
+        if (id !== hover) setHover(id)
+      }
+      return
+    }
     pointers.current.set(e.pointerId, local(e))
     if (pinch.current && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }]
@@ -320,9 +349,22 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const p = local(e)
     const z = viewRef.current.z
     if (d.kind === 'connect') {
-      setLink({ from: d.from, to: toWorld(viewRef.current, p.x, p.y) })
+      const s = snapEnd(toWorld(viewRef.current, p.x, p.y), snapBoxes(), 8 / z, d.from.id)
+      setSnap(s)
+      setLink({ from: d.from, to: s.end, mode: 'curve' })
     } else if (d.kind === 'end') {
-      setEndDraft({ id: d.id, which: d.which, at: toWorld(viewRef.current, p.x, p.y) })
+      const other = (byIdAll.get(d.id)?.props[d.which === 'from' ? 'to' : 'from'] as End | undefined)?.id
+      const s = snapEnd(toWorld(viewRef.current, p.x, p.y), snapBoxes(), 8 / z, other)
+      setSnap(s)
+      setEndDraft({ id: d.id, which: d.which, end: s.end })
+    } else if (d.kind === 'auto') {
+      // dragged off an arrow (more than 8px): a connector from that side (CV-08)
+      if (Math.hypot(p.x - d.sx, p.y - d.sy) > 8) {
+        const from: End = { id: d.id, side: d.side }
+        drag.current = { kind: 'connect', from, sx: d.sx, sy: d.sy, auto: true }
+        setAutoHover(null)
+        setLink({ from, to: toWorld(viewRef.current, p.x, p.y), mode: 'curve' })
+      }
     } else if (d.kind === 'pan') {
       if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > (e.pointerType === 'touch' ? 8 : 3)) {
         d.moved = true
@@ -352,8 +394,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         }
       }
     } else if (d.kind === 'resize') {
-      const b = resizeBox(d.box, d.dir, (p.x - d.sx) / z, (p.y - d.sy) / z, e.shiftKey, d.fixed ? 16 : 120)
-      setSizeDraft({ id: d.id, ...b, h: d.fixed ? b.h : d.box.h }) // notes and text keep fitting their content
+      setSizeDrafts(resizeDrafts(d, (p.x - d.sx) / z, (p.y - d.sy) / z, e.shiftKey))
     } else if (d.kind === 'rotate') {
       const c = byId.get(d.id)
       if (c) setRotDraft({ id: d.id, deg: angleTo(c, toWorld(viewRef.current, p.x, p.y), e.shiftKey) })
@@ -413,8 +454,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     setPanning(false)
     if (!d) return
     if (d.kind === 'connect') {
-      const to = endAt(e, d.from.id)
       const p = local(e)
+      const to = snapEnd(toWorld(viewRef.current, p.x, p.y), snapBoxes(), 8 / viewRef.current.z, d.from.id).end
       if (to.id || Math.hypot(p.x - d.sx, p.y - d.sy) >= 12) {
         const id = addElement(doc, {
           type: 'connector',
@@ -424,20 +465,24 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           h: 1,
           from: d.from,
           to,
-          mode: 'straight',
+          mode: 'curve',
           endCap: 'arrow',
         })
         setSelected(new Set())
         setSelectedEdge(id)
+        // from an arrow onto the empty board: pick what goes at the end (CV-08)
+        if (d.auto && !to.id && d.from.id && d.from.side)
+          setAutoPanel({ at: p, connector: id, from: d.from.id, side: d.from.side })
       }
       setLink(null)
+      setSnap(null)
       if (tool === 'connector') setTool('select')
     } else if (d.kind === 'end') {
       setEndDraft(null)
-      if (endDraft) {
-        const other = (byIdAll.get(d.id)?.props[d.which === 'from' ? 'to' : 'from'] as End | undefined)?.id
-        updateElement(doc, d.id, { [d.which]: endAt(e, other) })
-      }
+      setSnap(null)
+      if (endDraft) updateElement(doc, d.id, { [d.which]: endDraft.end })
+    } else if (d.kind === 'auto') {
+      addNext(d.id, d.side) // a click on an arrow
     } else if (d.kind === 'move' && d.moved && offset && d.ids.length) {
       // Alt+drag leaves the originals and drops copies (CV-10)
       if (d.alt) setSelected(new Set(duplicateElements(doc, d.ids, Math.round(offset.dx), Math.round(offset.dy))))
@@ -446,15 +491,20 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       openCard(d.reopen)
     } else if (d.kind === 'move' && !d.moved && d.pick && e.type === 'pointerup') {
       setSelected(withGroups(elements, [d.pick])) // a click (no drag) in a larger selection picks just that
-    } else if (d.kind === 'resize' && sizeDraft) {
-      const c = byId.get(sizeDraft.id)
-      const patch: Record<string, number> = {
-        x: Math.round(sizeDraft.x),
-        y: Math.round(sizeDraft.y),
-        w: Math.round(sizeDraft.w),
+    } else if (d.kind === 'resize' && sizeDrafts) {
+      const patches: Record<string, Record<string, unknown>> = {}
+      for (const { e: c } of d.items) {
+        const r = sizeDrafts.get(c.id)
+        if (!r) continue
+        patches[c.id] = {
+          x: Math.round(r.x),
+          y: Math.round(r.y),
+          w: Math.round(r.w),
+          ...(fixedHeight(c) ? { h: Math.round(r.h) } : {}),
+          ...(r.fs ? { fontSize: Math.round(r.fs) } : {}),
+        }
       }
-      if (c && fixedHeight(c)) patch.h = Math.round(sizeDraft.h)
-      updateElement(doc, sizeDraft.id, patch)
+      updateElements(doc, patches)
     } else if (d.kind === 'rotate' && rotDraft) {
       updateElement(doc, rotDraft.id, { rotate: rotDraft.deg || null })
     } else if (d.kind === 'lasso') {
@@ -471,7 +521,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       setSelected(new Set()) // a click on the empty board
     }
     setOffset(null)
-    setSizeDraft(null)
+    setSizeDrafts(null)
     setRotDraft(null)
     setGuides([])
     setMarquee(null)
@@ -499,14 +549,91 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     [doc, readOnly, viewRef],
   )
 
-  /** A connector end where the pointer is: on the element under it (not `not`), else free there. */
-  const endAt = (e: { clientX: number; clientY: number }, not?: string): End => {
-    const id = cardUnder(e.clientX, e.clientY)?.dataset.cardId
-    if (id && id !== not && byId.has(id)) return { id }
-    const p = local(e)
-    const w = toWorld(viewRef.current, p.x, p.y)
-    return { x: Math.round(w.x), y: Math.round(w.y) }
+  /** What a connector end can attach to (CV-08), back to front: everything but strokes and frames' insides. */
+  const snapBoxes = () => cards.filter((c) => c.type !== 'brush').map((c) => ({ id: c.id, r: rectNow(c) }))
+
+  /**
+   * The boxes of a resize in progress (CV-10): one element follows the handle (Shift keeps its
+   * proportions, a text box's corner scales its letters too); several scale together inside
+   * their box. Notes and text keep fitting their height to their content.
+   */
+  const resizeDrafts = (d: Extract<Drag, { kind: 'resize' }>, dx: number, dy: number, shift: boolean) => {
+    const single = d.items.length === 1 ? d.items[0]! : null
+    const corner = d.dir.length === 2
+    const ratio = shift || (!single && corner) || (single?.e.type === 'text' && corner) || single?.e.type === 'image'
+    const min = single && !fixedHeight(single.e) ? 80 : 16
+    const b = resizeBox(d.box, d.dir, dx, dy, !!ratio, min)
+    const sx = b.w / d.box.w
+    const sy = b.h / d.box.h
+    const out = new Map<string, Rect & { fs?: number }>()
+    for (const { e: c, r } of d.items) {
+      const x = b.x + (r.x - d.box.x) * sx
+      const y = b.y + (r.y - d.box.y) * sy
+      const fs = c.type === 'text' && corner ? Number(c.props.fontSize ?? 20) * sx : undefined
+      out.set(c.id, { x, y, w: Math.max(16, r.w * sx), h: fixedHeight(c) ? Math.max(16, r.h * sy) : r.h, fs })
+    }
+    return out
   }
+
+  /**
+   * An arrow clicked (CV-08): a shape gets a copy of itself on that side, joined by a connector,
+   * its text open; a note gets a new note beside it, open to write in.
+   */
+  const addNext = (id: string, side: Side) => {
+    const src = byId.get(id)
+    if (!src || readOnly) return
+    const r = rectNow(src)
+    const at = nextBox(
+      r,
+      side,
+      cards.filter((c) => c.id !== id && c.type !== 'frame').map((c) => rectNow(c)),
+    )
+    if (src.type === 'note') {
+      const nid = addElement(doc, { type: 'note', x: at.x, y: at.y, w: r.w, h: 120, color: src.props.color ?? 'white' })
+      setSelected(new Set([nid]))
+      if (phone) setSheetCard(nid)
+      else setEditing(nid)
+      return
+    }
+    const keep = ['shape', 'fill', 'stroke', 'strokeWidth', 'strokeStyle', 'fontSize', 'textColor', 'textAlign']
+    const props = Object.fromEntries(keep.filter((k) => src.props[k] !== undefined).map((k) => [k, src.props[k]]))
+    const nid = addElement(doc, { type: 'shape', ...props, x: at.x, y: at.y, w: r.w, h: r.h, text: '' })
+    addElement(doc, {
+      type: 'connector',
+      x: 0,
+      y: 0,
+      w: 1,
+      h: 1,
+      from: { id, side },
+      to: { id: nid, side: opposite(side) },
+      mode: 'elbow',
+      endCap: 'arrow',
+    })
+    setAutoHover(null)
+    setSelected(new Set([nid]))
+    setTextEdit(nid)
+  }
+
+  /** The dashed preview while an arrow is hovered: where a click puts the next shape, and the line to it. */
+  const autoPreview = (() => {
+    const src = autoHover && selCards.length === 1 ? selCards[0]! : null
+    if (!src || src.type !== 'shape') return null
+    const r = rectNow(src)
+    const at = nextBox(
+      r,
+      autoHover!,
+      cards.filter((c) => c.id !== src.id && c.type !== 'frame').map((c) => rectNow(c)),
+    )
+    const N = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } }
+    const line = routePath(
+      { p: sidePoint(r, autoHover!), n: N[autoHover!] },
+      { p: sidePoint(at, opposite(autoHover!)), n: N[opposite(autoHover!)] },
+      'elbow',
+    )
+    const shape = shapePath((src.props.shape as ShapeKind) ?? 'rect', at.w, at.h, 2)
+    // the shape's outline, moved to its place
+    return { d: line.d, shape, at }
+  })()
 
   /** A tool pressed on the board (CV-04): makes its element, or starts a drag; false = not handled. */
   const startTool = (p: Pt): boolean => {
@@ -701,17 +828,18 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const c = byId.get(id)
       if (!c) return null
       const moving = offset && moveSet.has(id)
-      if (sizeDraft?.id === id) return { ...sizeDraft, h: fixedHeight(c) ? sizeDraft.h : (heights[id] ?? c.h) }
+      const sd = sizeDrafts?.get(id)
+      if (sd) return { x: sd.x, y: sd.y, w: sd.w, h: fixedHeight(c) ? sd.h : (heights[id] ?? c.h) }
       const r = rectNow(c)
       return moving ? { ...r, x: r.x + offset.dx, y: r.y + offset.dy } : r
     },
-    [byId, offset, moveSet, sizeDraft, heights, rectNow],
+    [byId, offset, moveSet, sizeDrafts, heights, rectNow],
   )
   // an end being moved shows where it goes
   const shownEdges = useMemo(
     () =>
       endDraft
-        ? edges.map((e) => (e.id === endDraft.id ? { ...e, props: { ...e.props, [endDraft.which]: endDraft.at } } : e))
+        ? edges.map((e) => (e.id === endDraft.id ? { ...e, props: { ...e.props, [endDraft.which]: endDraft.end } } : e))
         : edges,
     [edges, endDraft],
   )
@@ -720,7 +848,6 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     setLabelEdit(null)
     rootRef.current?.focus({ preventScroll: true })
   }, [])
-  const selCards = cards.filter((c) => selected.has(c.id))
   const mindNodesAll = useMemo(() => elements.filter((e) => mindOf(e)?.parent), [elements])
 
   // the presentation (CV-11): each frame in reading order, filling the screen
@@ -777,7 +904,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           ])
         : null)
     if (!box) return undefined
-    const x = Math.min(Math.max((box.x + box.w / 2) * view.z + view.x, 160), size.w - 160)
+    const x = (box.x + box.w / 2) * view.z + view.x
     const top = box.y * view.z + view.y - (selCards.some((c) => fixedHeight(c)) ? 40 : 0)
     return top < 80 ? { x, y: (box.y + box.h) * view.z + view.y + 24, below: true } : { x, y: top, below: false }
   }
@@ -798,6 +925,83 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
   }
 
+  /** The selection's box on screen (CV-10) and what its handles may do. */
+  const selBox = (() => {
+    if (readOnly || !selCards.length || offset || editing || textEdit || tool !== 'select' || present !== null)
+      return null
+    const rects = selCards.map((c) => ({ ...c, ...(rectOf(c.id) ?? rectNow(c)) }))
+    const b = bounds(rects)
+    if (!b) return null
+    const one = selCards.length === 1 ? selCards[0]! : null
+    const locked = selCards.every((c) => c.locked)
+    const mode: ResizeMode = locked
+      ? 'none'
+      : one
+        ? fixedHeight(one)
+          ? 'all'
+          : one.type === 'page'
+            ? 'cornersAndSides'
+            : 'cornersAndSides'
+        : 'corners'
+    const rotate = one ? (rotDraft?.id === one.id ? rotDraft.deg : one.rotate) : 0
+    const auto =
+      one && !one.locked && !sizeDrafts && !mindOf(one)
+        ? one.type === 'shape'
+          ? { sides: ['top', 'right', 'bottom', 'left'] as Side[], kind: 'shape' as const }
+          : one.type === 'note'
+            ? { sides: ['left', 'right'] as Side[], kind: 'note' as const }
+            : null
+        : null
+    return {
+      box: { x: b.x * view.z + view.x, y: b.y * view.z + view.y, w: b.w * view.z, h: b.h * view.z },
+      rotate,
+      mode,
+      rotatable: !!one && !one.locked && ['shape', 'text', 'brush', 'image'].includes(one.type),
+      auto,
+    }
+  })()
+
+  /** What was picked for the end of a connector drawn from an arrow (CV-08): made there, joined to it. */
+  const finishAuto = (kind: AutoKind) => {
+    if (!autoPanel) return
+    const w = toWorld(viewRef.current, autoPanel.at.x, autoPanel.at.y)
+    const src = byId.get(autoPanel.from)
+    const into = opposite(autoPanel.side)
+    const size =
+      kind === 'note'
+        ? { w: 360, h: 120 }
+        : kind === 'text'
+          ? { w: 240, h: 32 }
+          : { w: src?.type === 'shape' ? src.w : 160, h: src?.type === 'shape' ? src.h : 100 }
+    // the new element's side that faces back sits where the connector ended
+    const x = into === 'left' ? w.x : into === 'right' ? w.x - size.w : w.x - size.w / 2
+    const y = into === 'top' ? w.y : into === 'bottom' ? w.y - size.h : w.y - size.h / 2
+    const nid =
+      kind === 'note'
+        ? addElement(doc, { type: 'note', x, y, ...size, color: 'white' })
+        : kind === 'text'
+          ? addTextAt(doc, { x, y: y + 14 })
+          : addElement(doc, {
+              type: 'shape',
+              x,
+              y,
+              ...size,
+              shape: kind,
+              fill: src?.props.fill ?? 'blue',
+              stroke: src?.props.stroke ?? 'blue',
+              strokeWidth: 2,
+              strokeStyle: 'solid',
+              text: '',
+            })
+    updateElement(doc, autoPanel.connector, { to: kind === 'text' ? { id: nid } : { id: nid, side: into } })
+    setSelectedEdge(null)
+    setSelected(new Set([nid]))
+    if (kind === 'note') {
+      if (phone) setSheetCard(nid)
+      else setEditing(nid)
+    } else setTextEdit(nid)
+  }
+
   const onMeasure = useCallback((id: string, h: number) => setHeights((m) => (m[id] === h ? m : { ...m, [id]: h })), [])
 
   return (
@@ -812,6 +1016,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       onPointerMove={onPointerMove}
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
+      onPointerLeave={() => setHover(null)}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => {
         if (!readOnly && e.dataTransfer.types.includes('Files')) e.preventDefault()
@@ -839,25 +1044,35 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     >
       <div className="cv-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
         {mindNodesAll.length > 0 && <MindLines nodes={mindNodesAll} rectOf={rectOf} />}
-        <EdgeLines edges={shownEdges} rectOf={rectOf} selected={selectedEdge} link={link} />
+        <EdgeLines
+          edges={shownEdges}
+          rectOf={rectOf}
+          selected={selectedEdge}
+          link={link}
+          snap={snap}
+          preview={autoPreview}
+          zoom={view.z}
+        />
         {visible.map((c) => {
           const moving = offset && moveSet.has(c.id)
+          const sd = sizeDrafts?.get(c.id)
           return (
             <CardBox
               key={c.id}
               doc={doc}
               card={c}
-              x={sizeDraft?.id === c.id ? sizeDraft.x : moving ? c.x + offset.dx : c.x}
-              y={sizeDraft?.id === c.id ? sizeDraft.y : moving ? c.y + offset.dy : c.y}
-              w={sizeDraft?.id === c.id ? sizeDraft.w : c.w}
-              h={sizeDraft?.id === c.id ? sizeDraft.h : c.h}
+              x={sd ? sd.x : moving ? c.x + offset.dx : c.x}
+              y={sd ? sd.y : moving ? c.y + offset.dy : c.y}
+              w={sd ? sd.w : c.w}
+              h={sd ? sd.h : c.h}
+              fontScale={sd?.fs ? sd.fs / Number(c.props.fontSize ?? 20) : undefined}
+              hover={hover === c.id}
               rotate={rotDraft?.id === c.id ? rotDraft.deg : c.rotate}
               textEditing={textEdit === c.id}
               onText={onText}
               erasing={erasing.has(c.id)}
               selected={selected.has(c.id)}
-              connectable={selected.size === 1 && selected.has(c.id) && !offset}
-              editing={editing === c.id}
+              editing={editing === c.id && editShown === c.id}
               minH={editing === c.id ? heights[c.id] : undefined}
               readOnly={readOnly}
               onMeasure={onMeasure}
@@ -909,6 +1124,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           pageId={pageId}
           onDone={stopEditing}
           onMeasure={onMeasure}
+          onShown={() => setEditShown(editing)}
         />
       )}
       {present !== null && (
@@ -965,7 +1181,27 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           }}
         />
       )}
-      {!readOnly && (selCards.length > 0 || selectedEdge) && !editing && !offset && !textEdit && (
+      {selBox && (
+        <SelectionRect
+          box={selBox.box}
+          rotate={selBox.rotate}
+          mode={selBox.mode}
+          rotatable={selBox.rotatable}
+          auto={selBox.auto}
+          onAutoHover={setAutoHover}
+        />
+      )}
+      {autoPanel && (
+        <AutoPanel
+          at={autoPanel.at}
+          onPick={(kind) => {
+            finishAuto(kind)
+            setAutoPanel(null)
+          }}
+          onClose={() => setAutoPanel(null)}
+        />
+      )}
+      {!readOnly && (selCards.length > 0 || selectedEdge) && !editing && !offset && !textEdit && !sizeDrafts && (
         <SelectionBar
           doc={doc}
           cards={selCards}

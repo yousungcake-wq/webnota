@@ -8,7 +8,6 @@ import { useImageSrc } from '@/features/files'
 import { Sheet } from '@/ui'
 import { displayTitle, ViewIcon } from '@/features/page'
 import { BrushBody, FrameBody, ShapeBody, TextBody } from './bodies'
-import { HANDLES } from './geometry'
 import { ct } from './i18n'
 import type { Viewport } from './viewport'
 
@@ -32,10 +31,10 @@ export const CardBox = memo(function CardBox({
   w,
   h,
   selected,
-  connectable,
+  hover = false,
+  fontScale,
   editing,
   minH,
-  readOnly,
   onMeasure,
   textEditing = false,
   onText,
@@ -50,8 +49,10 @@ export const CardBox = memo(function CardBox({
   /** Shapes and strokes: the height as drawn now. */
   h: number
   selected: boolean
-  /** The one selected card: show the arrow handle. */
-  connectable: boolean
+  /** Under the pointer (CV-10): outlined. */
+  hover?: boolean
+  /** A text box's letters scaled while its corner is dragged. */
+  fontScale?: number
   editing: boolean
   minH: number | undefined
   readOnly: boolean
@@ -73,16 +74,17 @@ export const CardBox = memo(function CardBox({
   return (
     <div
       ref={ref}
-      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}`}
+      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}${hover ? ' is-hover' : ''}`}
       data-card-id={card.id}
       data-color={colorOf(card)}
       style={{
         left: x,
         top: y,
-        width: w,
+        width: fontScale ? w / fontScale : w,
         minHeight: minH,
         height: fixedHeight(card) ? h : undefined,
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
+        zoom: fontScale, // a text box's corner scales its letters (its width is divided back below)
       }}
       role="group"
     >
@@ -100,28 +102,6 @@ export const CardBox = memo(function CardBox({
         <FrameBody e={card} editing={textEditing} onText={onText} />
       ) : (
         <BlocksBody doc={doc} field={fragmentOf(card)} />
-      )}
-      {!readOnly && connectable && !card.locked && (
-        <>
-          {(fixedHeight(card) ? HANDLES : (['e', 'w'] as const)).map((dir) => (
-            <div
-              key={dir}
-              className={dir.length === 1 && !fixedHeight(card) ? `cv-resize is-${dir}` : `cv-handle is-${dir}`}
-              data-resize={dir}
-              aria-label={ct('cv.resize')}
-            />
-          ))}
-          {fixedHeight(card) && card.type !== 'frame' && (
-            <div className="cv-rotate" data-rotate title={ct('cv.rotate')} />
-          )}
-        </>
-      )}
-      {!readOnly && connectable && card.type !== 'brush' && (
-        <>
-          {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
-            <div key={side} className={`cv-connect is-${side}`} data-connect={side} title={ct('cv.connect')} />
-          ))}
-        </>
       )}
     </div>
   )
@@ -208,6 +188,7 @@ export function EditingCard({
   pageId,
   onDone,
   onMeasure,
+  onShown,
 }: {
   doc: Y.Doc
   card: Element | undefined
@@ -215,8 +196,11 @@ export function EditingCard({
   pageId: string
   onDone: () => void
   onMeasure: (id: string, h: number) => void
+  /** The editor is up: the note's drawn copy under it can hide (no blank flash while it loads). */
+  onShown: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
   const id = card?.id
   useEffect(() => {
     const el = ref.current
@@ -229,7 +213,7 @@ export function EditingCard({
   return (
     <div
       ref={ref}
-      className={`cv-editing cv-card is-${card.type}`}
+      className={`cv-editing cv-card is-${card.type}${ready ? ' is-ready' : ''}`}
       data-color={colorOf(card)}
       data-editing-card={card.id}
       style={{ left: card.x + view.x / view.z, top: card.y + view.y / view.z, width: card.w, zoom: view.z }}
@@ -252,7 +236,10 @@ export function EditingCard({
           // focus once the editor view is mounted (onReady comes before)
           onReady={(ed) =>
             requestAnimationFrame(() => {
-              if (!ed.isDestroyed) ed.commands.focus('end')
+              if (ed.isDestroyed) return
+              ed.commands.focus('end')
+              setReady(true)
+              onShown()
             })
           }
         />

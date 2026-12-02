@@ -20,6 +20,8 @@ export type Side = 'top' | 'right' | 'bottom' | 'left'
 export interface End {
   id?: string
   side?: Side
+  /** A fixed point on the element, relative to its box (0..1), e.g. where it was dropped on the border. */
+  pos?: [number, number]
   x?: number
   y?: number
 }

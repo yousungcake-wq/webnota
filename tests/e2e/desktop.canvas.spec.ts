@@ -213,20 +213,21 @@ test('connectors: from a side "+", the connector tool, free ends; elbow and curv
 
   // the first note's right "+", dragged onto the second note
   await notes.first().click()
-  const plus = (await notes.first().locator('[data-connect="right"]').boundingBox())!
+  const plus = (await board.locator('[data-auto="right"]').boundingBox())!
   const second = (await notes.nth(1).boundingBox())!
-  await page.mouse.move(plus.x + 7, plus.y + 7)
+  await page.mouse.move(plus.x + 12, plus.y + 12)
   await page.mouse.down()
   await page.mouse.move(second.x + 60, second.y + 30, { steps: 6 })
   await page.mouse.up()
   await expect(edges).toHaveCount(1)
-  await expect(board.locator('[data-connector-mode="straight"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(board.locator('[data-connector-mode="curve"]')).toHaveAttribute('aria-pressed', 'true') // a curve by default
+  await expect(edges.first()).toHaveAttribute('d', / C/)
 
   // elbow, curve, end shapes, a dashed line
   await board.locator('[data-connector-mode="elbow"]').click()
   await expect(edges.first()).toHaveAttribute('d', / H/)
-  await board.locator('[data-connector-mode="curve"]').click()
-  await expect(edges.first()).toHaveAttribute('d', / C/)
+  await board.locator('[data-connector-mode="straight"]').click()
+  await expect(edges.first()).toHaveAttribute('d', / L/)
   await board.locator('[data-end-cap]').click()
   await expect(board.locator('[data-end-cap]')).toHaveAttribute('data-end-cap', 'triangle')
   await expect(edges.first()).toHaveAttribute('marker-end', /triangle/)
@@ -360,7 +361,7 @@ test('selection: align, distribute, group, lock, Alt+drag copy, snap guides, 8 h
   // 8 handles: the south-east corner, with Shift, keeps the proportions
   await shapes.first().click()
   const w0 = (await shapes.first().boundingBox())!
-  const se = (await shapes.first().locator('[data-resize="se"]').boundingBox())!
+  const se = (await board.locator('[data-selrect] [data-resize="se"]').boundingBox())!
   await page.keyboard.down('Shift')
   await page.mouse.move(se.x + 5, se.y + 5)
   await page.mouse.down()
@@ -370,8 +371,8 @@ test('selection: align, distribute, group, lock, Alt+drag copy, snap guides, 8 h
   const w1 = (await shapes.first().boundingBox())!
   expect(Math.round((w1.width / w1.height) * 10)).toBe(Math.round((w0.width / w0.height) * 10))
   // rotate
-  const rot = (await shapes.first().locator('[data-rotate]').boundingBox())!
-  await page.mouse.move(rot.x + 7, rot.y + 7)
+  const rot = (await board.locator('[data-selrect] [data-rotate="ne"]').boundingBox())!
+  await page.mouse.move(rot.x + 9, rot.y + 9)
   await page.mouse.down()
   await page.mouse.move(rot.x + 200, rot.y + 120, { steps: 4 })
   await page.mouse.up()
@@ -455,6 +456,75 @@ test('frames: drawn, named, carry what is inside, presented one by one; mind map
   await reload(page)
   await expect(board.locator('.cv-card.is-frame')).toHaveCount(2)
   await expect(board.locator('.cv-mind-lines path')).toHaveCount(4)
+  check()
+})
+
+test('arrows add the next shape or draw a connector; anchors snap; one selection box resizes several; hover outline (CV-08, CV-10, R5-15)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const y0 = box.y + box.height - 230
+  await board.locator('[data-tool="shape"]').click()
+  await page.mouse.click(box.x + 160, y0)
+  const shapes = board.locator('.cv-card.is-shape')
+  await expect(shapes).toHaveCount(1)
+  const s0 = (await shapes.first().boundingBox())!
+
+  // hovering the right arrow previews the next shape; a click adds it, joined, its text open
+  await board.locator('[data-auto="right"]').hover()
+  await expect(board.locator('.cv-preview').first()).toBeAttached()
+  await board.locator('[data-auto="right"]').click()
+  await expect(shapes).toHaveCount(2)
+  const s1 = (await shapes.nth(1).boundingBox())!
+  expect(Math.round(s1.x - (s0.x + s0.width))).toBe(100)
+  expect(Math.round(s1.y)).toBe(Math.round(s0.y))
+  await page.keyboard.type('Next')
+  await page.keyboard.press('Escape')
+  await expect(shapes.nth(1).locator('.cv-shape-text')).toHaveText('Next')
+  const edges = board.locator('path.cv-edge:not(.is-drawing)')
+  await expect(edges).toHaveCount(1)
+
+  // the mouse over an element outlines it
+  await page.mouse.move(s0.x + 20, s0.y + 20)
+  await expect(shapes.first()).toHaveClass(/is-hover/)
+
+  // drag from the second shape's bottom arrow to the empty board: pick what goes there
+  await shapes.nth(1).click()
+  const down = (await board.locator('[data-auto="bottom"]').boundingBox())!
+  await page.mouse.move(down.x + 12, down.y + 12)
+  await page.mouse.down()
+  await page.mouse.move(down.x + 12, down.y + 80, { steps: 4 })
+  await page.mouse.move(down.x + 12, down.y + 160, { steps: 4 })
+  await page.mouse.up()
+  await board.locator('[data-auto-kind="ellipse"]').click()
+  await expect(shapes).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await expect(edges).toHaveCount(2)
+
+  // a connector end dragged near the first shape shows its anchors and snaps to one
+  await page.keyboard.press('c')
+  const s2 = (await shapes.nth(2).boundingBox())!
+  await page.mouse.move(s2.x + s2.width / 2, s2.y + s2.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(s0.x + s0.width / 2, s0.y + s0.height + 30, { steps: 4 })
+  await page.mouse.move(s0.x + s0.width / 2 + 3, s0.y + s0.height + 2, { steps: 2 })
+  await expect(board.locator('.cv-anchor')).toHaveCount(5) // four anchors and the one snapped to
+  await page.mouse.up()
+  await expect(edges).toHaveCount(3)
+
+  // one box around two shapes: its corner scales both
+  await page.keyboard.press('Escape')
+  await shapes.first().click()
+  await shapes.nth(1).click({ modifiers: ['Shift'] })
+  const w0 = (await shapes.first().boundingBox())!.width
+  const corner = (await board.locator('[data-selrect] [data-resize="se"]').boundingBox())!
+  await page.mouse.move(corner.x + 6, corner.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(corner.x + 106, corner.y + 56, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => (await shapes.first().boundingBox())!.width).toBeGreaterThan(w0 + 10)
   check()
 })
 
