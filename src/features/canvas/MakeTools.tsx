@@ -13,6 +13,7 @@ import {
   Plus,
   RectangleHorizontal,
   Shapes,
+  Spline,
   Square,
   StickyNote,
   Triangle,
@@ -35,13 +36,14 @@ const MAKE: { kind: MakeKind; label: CanvasKey; icon: typeof Type }[] = [
 ]
 
 /** Board tools (CV-04): a tool stays until used once (hand stays). */
-export type Tool = 'select' | 'hand' | 'note' | 'text' | 'shape' | 'pen' | 'eraser'
+export type Tool = 'select' | 'hand' | 'note' | 'text' | 'shape' | 'connector' | 'pen' | 'eraser'
 export const TOOL_KEYS: Record<string, Tool> = {
   v: 'select',
   h: 'hand',
   n: 'note',
   t: 'text',
   s: 'shape',
+  c: 'connector',
   p: 'pen',
   e: 'eraser',
 }
@@ -64,6 +66,7 @@ const TOOLS: { tool: Tool; label: CanvasKey; key: string; icon: typeof Type }[] 
   { tool: 'note', label: 'cv.addCard', key: 'N', icon: StickyNote },
   { tool: 'text', label: 'cv.toolText', key: 'T', icon: Type },
   { tool: 'shape', label: 'cv.toolShape', key: 'S', icon: Shapes },
+  { tool: 'connector', label: 'cv.edge', key: 'C', icon: Spline },
   { tool: 'pen', label: 'cv.toolPen', key: 'P', icon: PenLine },
   { tool: 'eraser', label: 'cv.toolEraser', key: 'E', icon: Eraser },
 ]

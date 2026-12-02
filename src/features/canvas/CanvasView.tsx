@@ -12,7 +12,9 @@ import {
   surfaceOf,
   updateElement,
   updateElements,
+  type End,
   type NewElement,
+  type Side,
   type ShapeKind,
 } from '@/core/model/surface'
 import { navigate } from '@/core/store/router'
@@ -20,7 +22,7 @@ import { useLayout } from '@/platform/layout'
 import { brushPath, lineVar } from './bodies'
 import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
-import { EdgeLabels, EdgeLines } from './EdgeLayer'
+import { EdgeHandles, EdgeLabels, EdgeLines } from './EdgeLayer'
 import { ct, loadCanvasMessages } from './i18n'
 import { boardKey } from './boardKeys'
 import { addShape, addStroke, addTextAt } from './makers'
@@ -43,7 +45,8 @@ type Drag =
   | { kind: 'draw'; pts: number[] }
   | { kind: 'erase'; ids: Set<string> }
   | { kind: 'marquee'; sx: number; sy: number; base: Set<string> }
-  | { kind: 'connect'; from: string }
+  | { kind: 'connect'; from: End; sx: number; sy: number }
+  | { kind: 'end'; id: string; which: 'from' | 'to' }
 
 /**
  * A page in canvas mode (R5, spec/13): its body note and other elements on an endless board.
@@ -65,9 +68,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const cards = useMemo(() => elements.filter(isBox), [elements])
   const edges = useMemo(() => elements.filter((e) => e.type === 'connector'), [elements])
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
+  const byIdAll = useMemo(() => new Map(elements.map((c) => [c.id, c])), [elements])
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null)
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
-  const [link, setLink] = useState<{ from: string; to: Pt } | null>(null) // an arrow being drawn
+  const [link, setLink] = useState<{ from: End; to: Pt } | null>(null) // a connector being drawn
+  const [endDraft, setEndDraft] = useState<{ id: string; which: 'from' | 'to'; at: Pt } | null>(null) // an end moved
   const [picking, setPicking] = useState(false)
   const [tool, setTool] = useState<Tool>('select')
   const fileInput = useRef<HTMLInputElement>(null)
@@ -169,14 +174,23 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const resize = (e.target as HTMLElement).closest<HTMLElement>('[data-resize]')
     const card = cardAt(e.target)
     const edge = (e.target as HTMLElement).closest<HTMLElement | SVGElement>('[data-edge-id]')
-    setSelectedEdge(edge ? edge.dataset.edgeId! : null)
-    if (edge) {
+    const endHandle = edge?.dataset.end as 'from' | 'to' | undefined
+    if (edge && endHandle && !readOnly) {
+      drag.current = { kind: 'end', id: edge.dataset.edgeId!, which: endHandle }
+      return
+    }
+    setSelectedEdge(edge && tool !== 'connector' ? edge.dataset.edgeId! : null)
+    if (edge && tool !== 'connector') {
       setSelected(new Set())
       return
     }
-    if (card && !readOnly && (e.target as HTMLElement).closest('[data-connect]')) {
-      drag.current = { kind: 'connect', from: card.dataset.cardId! }
-      setLink({ from: card.dataset.cardId!, to: toWorld(viewRef.current, p.x, p.y) })
+    const side = (e.target as HTMLElement).closest<HTMLElement>('[data-connect]')?.dataset.connect as Side | undefined
+    if (!readOnly && ((card && side) || (tool === 'connector' && e.button === 0))) {
+      // from a side's "+" (CV-08), or the connector tool from an element or the empty board
+      const w = toWorld(viewRef.current, p.x, p.y)
+      const from: End = card ? { id: card.dataset.cardId!, ...(side ? { side } : {}) } : { x: w.x, y: w.y }
+      drag.current = { kind: 'connect', from, sx: p.x, sy: p.y }
+      setLink({ from, to: w })
       return
     }
     if (resize && card && !readOnly && !byId.get(card.dataset.cardId!)?.locked) {
@@ -255,6 +269,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const z = viewRef.current.z
     if (d.kind === 'connect') {
       setLink({ from: d.from, to: toWorld(viewRef.current, p.x, p.y) })
+    } else if (d.kind === 'end') {
+      setEndDraft({ id: d.id, which: d.which, at: toWorld(viewRef.current, p.x, p.y) })
     } else if (d.kind === 'pan') {
       if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > (e.pointerType === 'touch' ? 8 : 3)) {
         d.moved = true
@@ -315,20 +331,31 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     setPanning(false)
     if (!d) return
     if (d.kind === 'connect') {
-      const to = cardUnder(e.clientX, e.clientY)?.dataset.cardId
-      if (to && to !== d.from)
-        addElement(doc, {
+      const to = endAt(e, d.from.id)
+      const p = local(e)
+      if (to.id || Math.hypot(p.x - d.sx, p.y - d.sy) >= 12) {
+        const id = addElement(doc, {
           type: 'connector',
           x: 0,
           y: 0,
           w: 1,
           h: 1,
-          from: { id: d.from },
-          to: { id: to },
+          from: d.from,
+          to,
           mode: 'straight',
           endCap: 'arrow',
         })
+        setSelected(new Set())
+        setSelectedEdge(id)
+      }
       setLink(null)
+      if (tool === 'connector') setTool('select')
+    } else if (d.kind === 'end') {
+      setEndDraft(null)
+      if (endDraft) {
+        const other = (byIdAll.get(d.id)?.props[d.which === 'from' ? 'to' : 'from'] as End | undefined)?.id
+        updateElement(doc, d.id, { [d.which]: endAt(e, other) })
+      }
     } else if (d.kind === 'move' && d.moved && offset && d.ids.length) {
       moveElements(doc, d.ids, offset.dx, offset.dy)
     } else if (d.kind === 'move' && !d.moved && d.reopen && e.type === 'pointerup') {
@@ -375,6 +402,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     },
     [doc, readOnly, viewRef],
   )
+
+  /** A connector end where the pointer is: on the element under it (not `not`), else free there. */
+  const endAt = (e: { clientX: number; clientY: number }, not?: string): End => {
+    const id = cardUnder(e.clientX, e.clientY)?.dataset.cardId
+    if (id && id !== not && byId.has(id)) return { id }
+    const p = local(e)
+    const w = toWorld(viewRef.current, p.x, p.y)
+    return { x: Math.round(w.x), y: Math.round(w.y) }
+  }
 
   /** A tool pressed on the board (CV-04): makes its element, or starts a drag; false = not handled. */
   const startTool = (p: Pt): boolean => {
@@ -530,6 +566,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     },
     [byId, offset, selected, sizeDraft, heights],
   )
+  // an end being moved shows where it goes
+  const shownEdges = useMemo(
+    () =>
+      endDraft
+        ? edges.map((e) => (e.id === endDraft.id ? { ...e, props: { ...e.props, [endDraft.which]: endDraft.at } } : e))
+        : edges,
+    [edges, endDraft],
+  )
   const renameEdge = useCallback((id: string, label: string) => updateElement(doc, id, { label: label.trim() }), [doc])
   const labelDone = useCallback(() => {
     setLabelEdit(null)
@@ -593,7 +637,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${24 * view.z}px ${24 * view.z}px` }}
     >
       <div className="cv-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-        <EdgeLines edges={edges} rectOf={rectOf} selected={selectedEdge} link={link} />
+        <EdgeLines edges={shownEdges} rectOf={rectOf} selected={selectedEdge} link={link} />
         {visible.map((c) => {
           const moving = offset && selected.has(c.id)
           return (
@@ -629,6 +673,9 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               strokeLinejoin="round"
             />
           </svg>
+        )}
+        {!readOnly && !labelEdit && (
+          <EdgeHandles edge={shownEdges.find((x) => x.id === selectedEdge)} rectOf={rectOf} />
         )}
         <EdgeLabels
           edges={edges}
@@ -717,6 +764,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               : undefined
           }
           onRename={() => selectedEdge && setLabelEdit(selectedEdge)}
+          edgeEl={selectedEdge ? byIdAll.get(selectedEdge) : undefined}
+          onEdge={(patch) => selectedEdge && updateElement(doc, selectedEdge, patch)}
           onEdit={
             phone && selCards.length === 1 && hasBlocks(selCards[0]!) ? () => openCard(selCards[0]!.id) : undefined
           }

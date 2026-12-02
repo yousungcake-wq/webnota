@@ -566,3 +566,39 @@ textarea.cv-shape-text.is-input {
   position: fixed;
   bottom: 64px;
 }
+
+/* connectors (R5-11) */
+.cv-arrowhead.is-open {
+  fill: none;
+  stroke: var(--text-3);
+}
+.cv-arrowhead.is-open.is-selected {
+  stroke: var(--accent);
+}
+.cv-end-handle {
+  fill: var(--bg-elev);
+  stroke: var(--accent);
+  stroke-width: 2;
+  pointer-events: all;
+  cursor: move;
+}
+.cv-connect.is-top {
+  top: -9px;
+  bottom: auto;
+}
+.cv-connect.is-left,
+.cv-connect.is-right {
+  top: 50%;
+  bottom: auto;
+  margin: -7px 0 0;
+}
+.cv-connect.is-left {
+  left: -9px;
+}
+.cv-connect.is-right {
+  left: auto;
+  right: -9px;
+}
+.cv.is-making .cv-card {
+  cursor: crosshair;
+}

@@ -91,7 +91,11 @@ export const CardBox = memo(function CardBox({
       )}
       {!readOnly && selected && <div className="cv-resize" data-resize aria-label={ct('cv.resize')} />}
       {!readOnly && connectable && card.type !== 'brush' && (
-        <div className="cv-connect" data-connect title={ct('cv.connect')} />
+        <>
+          {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
+            <div key={side} className={`cv-connect is-${side}`} data-connect={side} title={ct('cv.connect')} />
+          ))}
+        </>
       )}
     </div>
   )

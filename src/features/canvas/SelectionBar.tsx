@@ -1,10 +1,21 @@
-import { ArrowUpToLine, BookOpen, Copy, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowUpToLine,
+  BookOpen,
+  Copy,
+  CornerDownRight,
+  GripHorizontal,
+  Pencil,
+  Slash,
+  Spline,
+  Trash2,
+} from 'lucide-react'
 import { t } from '@/core/i18n'
 import { NOTE_COLORS, type NoteColor } from '@/core/model/canvas'
 import type { Element } from '@/core/model/surface'
 import { IconButton } from '@/ui'
 import { lineVar, PALETTE, type PaletteColor } from './bodies'
 import { ct } from './i18n'
+import type { CanvasKey } from './i18n/ko'
 
 const NOTE_BG: Record<NoteColor, string> = {
   yellow: 'var(--c-yellow-bg)',
@@ -26,6 +37,8 @@ export function SelectionBar({
   onFront,
   onDuplicate,
   onRename,
+  edgeEl,
+  onEdge,
   onEdit,
   inPage,
   onInPage,
@@ -39,6 +52,9 @@ export function SelectionBar({
   onFront: () => void
   onDuplicate: () => void
   onRename: () => void
+  /** The selected connector and a change to it (CV-08). */
+  edgeEl?: Element
+  onEdge?: (patch: Record<string, unknown>) => void
   /** Phones: open the one selected card in a sheet. */
   onEdit?: () => void
   /** One note (not the body): shown in page mode? (CV-03) */
@@ -80,9 +96,12 @@ export function SelectionBar({
           />
         ))}
       {edge ? (
-        <button type="button" className="cv-tool" onClick={onRename}>
-          {ct('cv.rename')}
-        </button>
+        <>
+          {edgeEl && onEdge && <ConnectorTools e={edgeEl} onEdge={onEdge} />}
+          <button type="button" className="cv-tool" onClick={onRename}>
+            {ct('cv.rename')}
+          </button>
+        </>
       ) : (
         <>
           {onInPage && (
@@ -103,5 +122,61 @@ export function SelectionBar({
       )}
       <IconButton size="sm" icon={Trash2} label={ct('cv.delete')} onClick={onDelete} data-selection-delete />
     </div>
+  )
+}
+
+const MODES = [
+  { mode: 'straight', label: 'cv.straight', icon: Slash },
+  { mode: 'elbow', label: 'cv.elbow', icon: CornerDownRight },
+  { mode: 'curve', label: 'cv.curve', icon: Spline },
+] as const
+const CAPS = ['none', 'arrow', 'triangle', 'circle', 'diamond'] as const
+const next = (cap: unknown) => CAPS[(CAPS.indexOf(cap as (typeof CAPS)[number]) + 1) % CAPS.length]!
+
+/** A connector's line (straight, elbow, curve), its two end shapes (each press: the next shape) and dashes. */
+function ConnectorTools({ e, onEdge }: { e: Element; onEdge: (patch: Record<string, unknown>) => void }) {
+  const mode = e.props.mode ?? 'straight'
+  const start = e.props.startCap ?? 'none'
+  const end = e.props.endCap ?? 'arrow'
+  return (
+    <>
+      {MODES.map((m) => (
+        <IconButton
+          key={m.mode}
+          size="sm"
+          icon={m.icon}
+          label={ct(m.label)}
+          active={mode === m.mode}
+          aria-pressed={mode === m.mode}
+          onClick={() => onEdge({ mode: m.mode })}
+          data-connector-mode={m.mode}
+        />
+      ))}
+      <button
+        type="button"
+        className="cv-tool"
+        onClick={() => onEdge({ startCap: next(start) })}
+        data-start-cap={String(start)}
+      >
+        {ct('cv.startCap')}: {ct(`cv.cap.${String(start)}` as CanvasKey)}
+      </button>
+      <button
+        type="button"
+        className="cv-tool"
+        onClick={() => onEdge({ endCap: next(end) })}
+        data-end-cap={String(end)}
+      >
+        {ct('cv.endCap')}: {ct(`cv.cap.${String(end)}` as CanvasKey)}
+      </button>
+      <IconButton
+        size="sm"
+        icon={GripHorizontal}
+        label={ct('cv.dashed')}
+        active={e.props.strokeStyle === 'dash'}
+        aria-pressed={e.props.strokeStyle === 'dash'}
+        onClick={() => onEdge({ strokeStyle: e.props.strokeStyle === 'dash' ? 'solid' : 'dash' })}
+        data-dashed
+      />
+    </>
   )
 }

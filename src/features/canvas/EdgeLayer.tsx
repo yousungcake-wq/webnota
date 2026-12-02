@@ -1,29 +1,89 @@
 import { memo, useRef, useState } from 'react'
-import type { Element, End } from '@/core/model/surface'
+import type { Element, End, Side } from '@/core/model/surface'
 import { borderPoint, type Pt, type Rect } from './edgeGeom'
 import { ct } from './i18n'
 
 const centerOf = (r: Rect): Pt => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+/** The middle of a side of a box. */
+export const sidePoint = (r: Rect, side: Side): Pt =>
+  side === 'top'
+    ? { x: r.x + r.w / 2, y: r.y }
+    : side === 'bottom'
+      ? { x: r.x + r.w / 2, y: r.y + r.h }
+      : side === 'left'
+        ? { x: r.x, y: r.y + r.h / 2 }
+        : { x: r.x + r.w, y: r.y + r.h / 2 }
 
-/** Where a connector is drawn: each end on its element's border (toward the other end) or at its free point. */
-export function connectorLine(e: Element, rectOf: (id: string) => Rect | null): { a: Pt; b: Pt; mid: Pt } | null {
-  const ends = [e.props.from as End | undefined, e.props.to as End | undefined]
-  const rects = ends.map((end) => (end?.id ? rectOf(end.id) : null))
-  const free = ends.map((end) => (end && !end.id && typeof end.x === 'number' ? { x: end.x, y: end.y ?? 0 } : null))
-  if (ends.some((end, i) => (end?.id ? !rects[i] : !free[i]))) return null // an end on a missing element
-  const [ra, rb] = rects
-  const [fa, fb] = free
-  if (ra && rb && ra.x < rb.x + rb.w && rb.x < ra.x + ra.w && ra.y < rb.y + rb.h && rb.y < ra.y + ra.h) return null
-  const ca = ra ? centerOf(ra) : fa!
-  const cb = rb ? centerOf(rb) : fb!
-  const a = ra ? borderPoint(ra, cb) : fa!
-  const b = rb ? borderPoint(rb, ca) : fb!
-  return { a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+export interface Line {
+  a: Pt
+  b: Pt
+  mid: Pt
+  d: string
 }
+
+/** The path between two points in a connector mode (CV-08): straight, elbow (right angles) or curve. */
+export function linePath(a: Pt, b: Pt, mode: unknown): { d: string; mid: Pt } {
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  const across = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
+  if (mode === 'elbow')
+    return across
+      ? { d: `M${a.x} ${a.y} H${mid.x} V${b.y} H${b.x}`, mid }
+      : { d: `M${a.x} ${a.y} V${mid.y} H${b.x} V${b.y}`, mid }
+  if (mode === 'curve') {
+    const c = across ? `C${mid.x} ${a.y} ${mid.x} ${b.y}` : `C${a.x} ${mid.y} ${b.x} ${mid.y}`
+    return { d: `M${a.x} ${a.y} ${c} ${b.x} ${b.y}`, mid }
+  }
+  return { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, mid }
+}
+
+/** Where an end is: a side of its element, its border toward `toward`, or its free point. */
+export function endPoint(end: End | undefined, toward: Pt | null, rectOf: (id: string) => Rect | null): Pt | null {
+  if (!end) return null
+  if (end.id) {
+    const r = rectOf(end.id)
+    if (!r) return null
+    if (end.side) return sidePoint(r, end.side)
+    return toward ? borderPoint(r, toward) : centerOf(r)
+  }
+  return typeof end.x === 'number' ? { x: end.x, y: end.y ?? 0 } : null
+}
+const endCenter = (end: End | undefined, rectOf: (id: string) => Rect | null): Pt | null => {
+  if (end?.id) {
+    const r = rectOf(end.id)
+    return r ? (end.side ? sidePoint(r, end.side) : centerOf(r)) : null
+  }
+  return endPoint(end, null, rectOf)
+}
+
+/** Where a connector is drawn: each end on its element (a side, or the border toward the other end) or free. */
+export function connectorLine(e: Element, rectOf: (id: string) => Rect | null): Line | null {
+  const from = e.props.from as End | undefined
+  const to = e.props.to as End | undefined
+  if (from?.id && from.id === to?.id) return null
+  const ca = endCenter(from, rectOf)
+  const cb = endCenter(to, rectOf)
+  if (!ca || !cb) return null // an end on a missing element
+  const a = endPoint(from, cb, rectOf)!
+  const b = endPoint(to, ca, rectOf)!
+  return { a, b, ...linePath(a, b, e.props.mode) }
+}
+
+const CAPS = ['arrow', 'triangle', 'circle', 'diamond'] as const
+const CAP_SHAPES: Record<(typeof CAPS)[number], React.ReactNode> = {
+  arrow: <path d="M1 1 L9 5 L1 9" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />,
+  triangle: <path d="M0 0 L10 5 L0 10 z" />,
+  circle: <circle cx="5" cy="5" r="4" />,
+  diamond: <path d="M0 5 L5 0 L10 5 L5 10 z" />,
+}
+const capId = (cap: unknown, on: boolean) =>
+  typeof cap === 'string' && (CAPS as readonly string[]).includes(cap)
+    ? `url(#cv-cap-${cap}${on ? '-on' : ''})`
+    : undefined
 
 /**
  * Connectors (CV-08, spec/13 §4), in board coordinates inside the scaled board: one SVG for
- * the lines, labels as boxes at their middles. A wide invisible stroke makes a thin line easy to hit.
+ * the lines, labels as boxes at their middles. A wide invisible stroke makes a thin line easy to
+ * hit.
  */
 export const EdgeLines = memo(function EdgeLines({
   edges,
@@ -34,51 +94,45 @@ export const EdgeLines = memo(function EdgeLines({
   edges: Element[]
   rectOf: (id: string) => Rect | null
   selected: string | null
-  /** A connector being drawn: from an element to the pointer. */
-  link: { from: string; to: Pt } | null
+  /** A connector being drawn: from an end to the pointer. */
+  link: { from: End; to: Pt } | null
 }) {
-  const from = link ? rectOf(link.from) : null
-  const start = from && link ? borderPoint(from, link.to) : null
+  const start = link ? endPoint(link.from, link.to, rectOf) : null
   return (
     <svg className="cv-edges" aria-hidden>
       <defs>
-        <marker
-          id="cv-arrow"
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto-start-reverse"
-        >
-          <path d="M0 0 L10 5 L0 10 z" className="cv-arrowhead" />
-        </marker>
-        <marker
-          id="cv-arrow-on"
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto-start-reverse"
-        >
-          <path d="M0 0 L10 5 L0 10 z" className="cv-arrowhead is-selected" />
-        </marker>
+        {CAPS.flatMap((cap) =>
+          [false, true].map((on) => (
+            <marker
+              key={cap + on}
+              id={`cv-cap-${cap}${on ? '-on' : ''}`}
+              viewBox="0 0 10 10"
+              refX={cap === 'arrow' ? 8 : 5}
+              refY="5"
+              markerWidth="8"
+              markerHeight="8"
+              orient="auto-start-reverse"
+              className={`cv-arrowhead${on ? ' is-selected' : ''}${cap === 'arrow' ? ' is-open' : ''}`}
+            >
+              {CAP_SHAPES[cap]}
+            </marker>
+          )),
+        )}
       </defs>
       {edges.map((e) => {
         const l = connectorLine(e, rectOf)
         if (!l) return null
-        const d = `M${l.a.x} ${l.a.y} L${l.b.x} ${l.b.y}`
         const on = selected === e.id
-        const head = `url(#${on ? 'cv-arrow-on' : 'cv-arrow'})`
         return (
           <g key={e.id}>
-            <path d={d} className="cv-edge-hit" data-edge-id={e.id} />
+            <path d={l.d} className="cv-edge-hit" data-edge-id={e.id} />
             <path
-              d={d}
+              d={l.d}
               className={`cv-edge${on ? ' is-selected' : ''}`}
-              markerEnd={(e.props.endCap ?? 'arrow') !== 'none' ? head : undefined}
-              markerStart={e.props.startCap && e.props.startCap !== 'none' ? head : undefined}
+              data-mode={String(e.props.mode ?? 'straight')}
+              markerEnd={capId(e.props.endCap ?? 'arrow', on)}
+              markerStart={capId(e.props.startCap, on)}
+              strokeDasharray={e.props.strokeStyle === 'dash' ? '8 6' : undefined}
             />
           </g>
         )
@@ -87,12 +141,24 @@ export const EdgeLines = memo(function EdgeLines({
         <path
           d={`M${start.x} ${start.y} L${link.to.x} ${link.to.y}`}
           className="cv-edge is-drawing"
-          markerEnd="url(#cv-arrow-on)"
+          markerEnd="url(#cv-cap-arrow-on)"
         />
       )}
     </svg>
   )
 })
+
+/** The selected connector's end handles (above the elements, so an end on an element can be grabbed). */
+export function EdgeHandles({ edge, rectOf }: { edge: Element | undefined; rectOf: (id: string) => Rect | null }) {
+  const l = edge ? connectorLine(edge, rectOf) : null
+  if (!edge || !l) return null
+  return (
+    <svg className="cv-edges" aria-hidden>
+      <circle className="cv-end-handle" cx={l.a.x} cy={l.a.y} r={6} data-end="from" data-edge-id={edge.id} />
+      <circle className="cv-end-handle" cx={l.b.x} cy={l.b.y} r={6} data-end="to" data-edge-id={edge.id} />
+    </svg>
+  )
+}
 
 /** Arrow labels (and the one being renamed). */
 export const EdgeLabels = memo(function EdgeLabels({

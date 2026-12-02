@@ -196,6 +196,80 @@ test('shapes with text, text boxes, pen and highlighter, eraser (CV-05~07, R5-10
   check()
 })
 
+test('connectors: from a side "+", the connector tool, free ends; elbow and curve, end shapes, label; follows moves (CV-08, R5-11)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const y = box.y + box.height - 150
+  const notes = board.locator('.cv-world .cv-card:not(.is-body)')
+  for (const x of [120, 620]) {
+    await board.locator('[data-tool="note"]').click()
+    await page.mouse.click(box.x + x, y)
+  }
+  await expect(notes).toHaveCount(2)
+  const edges = board.locator('path.cv-edge:not(.is-drawing)')
+
+  // the first note's right "+", dragged onto the second note
+  await notes.first().click()
+  const plus = (await notes.first().locator('[data-connect="right"]').boundingBox())!
+  const second = (await notes.nth(1).boundingBox())!
+  await page.mouse.move(plus.x + 7, plus.y + 7)
+  await page.mouse.down()
+  await page.mouse.move(second.x + 60, second.y + 30, { steps: 6 })
+  await page.mouse.up()
+  await expect(edges).toHaveCount(1)
+  await expect(board.locator('[data-connector-mode="straight"]')).toHaveAttribute('aria-pressed', 'true')
+
+  // elbow, curve, end shapes, a dashed line
+  await board.locator('[data-connector-mode="elbow"]').click()
+  await expect(edges.first()).toHaveAttribute('d', / H/)
+  await board.locator('[data-connector-mode="curve"]').click()
+  await expect(edges.first()).toHaveAttribute('d', / C/)
+  await board.locator('[data-end-cap]').click()
+  await expect(board.locator('[data-end-cap]')).toHaveAttribute('data-end-cap', 'triangle')
+  await expect(edges.first()).toHaveAttribute('marker-end', /triangle/)
+  await board.locator('[data-dashed]').click()
+  await expect(edges.first()).toHaveAttribute('stroke-dasharray', '8 6')
+
+  // a label
+  await board.getByRole('button', { name: '이름' }).click()
+  await page.keyboard.type('next')
+  await page.keyboard.press('Enter')
+  await expect(board.locator('.cv-edge-label')).toHaveText('next')
+
+  // the line follows a moved note
+  const d0 = await edges.first().getAttribute('d')
+  await page.mouse.move(second.x + 20, second.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(second.x + 20, second.y - 40, { steps: 4 })
+  await page.mouse.up()
+  await expect(edges.first()).not.toHaveAttribute('d', d0!)
+
+  // C: a connector between two empty spots — both ends free
+  await page.keyboard.press('c')
+  await page.mouse.move(box.x + 100, box.y + 120)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + 160, { steps: 5 })
+  await page.mouse.up()
+  await expect(edges).toHaveCount(2)
+  await expect(board.locator('[data-tool="select"]')).toHaveAttribute('aria-pressed', 'true')
+  // its end handle dragged onto the first note: now attached
+  const end = board.locator('.cv-end-handle[data-end="to"]')
+  const eb = (await end.boundingBox())!
+  const first = (await notes.first().boundingBox())!
+  await page.mouse.move(eb.x + 6, eb.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(first.x + 40, first.y + 30, { steps: 5 })
+  await page.mouse.up()
+
+  await reload(page)
+  await expect(board.locator('path.cv-edge')).toHaveCount(2)
+  await expect(board.locator('.cv-edge-label')).toHaveText('next')
+  check()
+})
+
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)

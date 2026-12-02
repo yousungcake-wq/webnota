@@ -52,5 +52,16 @@ export const ko = {
   'cv.text': '글',
   'cv.textEmpty': '글 입력',
   'cv.paint': '색',
+  'cv.straight': '직선',
+  'cv.elbow': '꺾은선',
+  'cv.curve': '곡선',
+  'cv.startCap': '시작',
+  'cv.endCap': '끝',
+  'cv.dashed': '점선',
+  'cv.cap.none': '없음',
+  'cv.cap.arrow': '화살표',
+  'cv.cap.triangle': '삼각형',
+  'cv.cap.circle': '원',
+  'cv.cap.diamond': '마름모',
 }
 export type CanvasKey = keyof typeof ko
