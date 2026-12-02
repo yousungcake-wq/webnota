@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { failOnConsoleErrors, openApp, reload } from './helpers'
+import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPage } from './helpers'
+import { makeImage } from './media'
 
 async function newCanvas(page: Page) {
   await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
@@ -62,7 +63,6 @@ test('canvas: make cards, move them, select a range, delete; the board pans and 
   await page.keyboard.press('Control+a')
   await page.keyboard.press('Delete')
   await expect(cards).toHaveCount(0)
-  await page.keyboard.press('Control+z').catch(() => {}) // (undo arrives in R5-02)
   await page.mouse.dblclick(box.x + 300, box.y + 300)
   await page.mouse.dblclick(box.x + 700, box.y + 300)
   await expect(cards).toHaveCount(2)
@@ -119,5 +119,84 @@ test('card editor: double-click to write blocks, Esc to leave; undo brings a del
 
   await reload(page)
   await expect(page.locator('[data-canvas] .cv-card')).toContainText('book tickets today')
+  check()
+})
+
+test('canvas: sticky notes and colors, arrows with labels, image and page cards (CV-06, CV-07, R5-03)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
+  await openApp(page)
+  // a page to put on the canvas
+  await newPageFromSidebar(page)
+  await waitForNewPage(page)
+  await page.fill('.page-title', '회의록')
+  await page.click('.sidebar [data-new-page] >> nth=0')
+  await page.getByRole('menuitem', { name: '캔버스' }).click()
+  const board = page.locator('[data-canvas]')
+  await expect(board).toBeVisible()
+  const box = (await board.boundingBox())!
+
+  // a sticky note, recolored
+  await board.locator('[data-add-note]').click()
+  const note = board.locator('.cv-card.is-note')
+  await expect(note).toHaveCount(1)
+  await board.locator('[data-note-color="pink"]').click()
+  await expect(note).toHaveAttribute('data-color', 'pink')
+
+  // a text card below-left, then an arrow from the note to it
+  await page.mouse.dblclick(box.x + 200, box.y + box.height - 160)
+  const text = board.locator('.cv-card.is-text')
+  await expect(text).toHaveCount(1)
+  const nb = (await note.boundingBox())!
+  await page.mouse.click(nb.x + 20, nb.y + 20)
+  const dot = board.locator('.cv-connect')
+  const db = (await dot.boundingBox())!
+  const tb = (await text.boundingBox())!
+  await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(tb.x + 40, tb.y + 20, { steps: 8 })
+  await expect(board.locator('.cv-edge.is-drawing')).toHaveCount(1)
+  await page.mouse.up()
+  const edge = board.locator('.cv-edge:not(.is-drawing)')
+  await expect(edge).toHaveCount(1)
+
+  // name it (double-click the arrow), select it, delete, undo
+  const hb = (await board.locator('.cv-edge-hit').boundingBox())!
+  await page.mouse.dblclick(hb.x + hb.width / 2, hb.y + hb.height / 2)
+  await page.keyboard.type('다음 단계')
+  await page.keyboard.press('Enter')
+  const label = board.locator('.cv-edge-label')
+  await expect(label).toHaveText('다음 단계')
+  await label.click()
+  await expect(label).toHaveClass(/is-selected/)
+  await page.keyboard.press('Delete')
+  await expect(edge).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(edge).toHaveCount(1)
+  await expect(label).toHaveText('다음 단계')
+
+  // an image card from the toolbar
+  const chooser = page.waitForEvent('filechooser')
+  await board.locator('[data-add-image]').click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await makeImage(page, 600, 400) })
+  await expect(board.locator('.cv-card.is-image img.cv-image')).toHaveAttribute('src', /.+/)
+
+  // a page card: shows the page, double-click opens it
+  await board.locator('[data-add-page]').click()
+  await page.getByRole('option', { name: '회의록' }).click()
+  const pageCard = board.locator('.cv-card.is-page')
+  await expect(pageCard).toContainText('회의록')
+
+  // everything is still there after a reload
+  await reload(page)
+  await expect(board.locator('.cv-card')).toHaveCount(4)
+  await expect(board.locator('.cv-card.is-note')).toHaveAttribute('data-color', 'pink')
+  await expect(board.locator('.cv-edge-label')).toHaveText('다음 단계')
+  await expect(board.locator('.cv-card.is-image img.cv-image')).toHaveAttribute('src', /.+/)
+
+  await board.locator('.cv-card.is-page').dblclick()
+  await expect(page.locator('.page-title')).toHaveValue('회의록')
   check()
 })

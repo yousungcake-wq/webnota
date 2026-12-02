@@ -180,3 +180,187 @@
 .cv-editing .editor-wrap {
   position: relative;
 }
+
+/* R5-03: sticky notes, images, page cards */
+.cv-card.is-note {
+  border-color: transparent;
+  border-radius: var(--r);
+  background: var(--c-yellow-bg);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.cv-card.is-note[data-color='pink'] {
+  background: var(--c-pink-bg);
+}
+.cv-card.is-note[data-color='green'] {
+  background: var(--c-green-bg);
+}
+.cv-card.is-note[data-color='blue'] {
+  background: var(--c-blue-bg);
+}
+.cv-card.is-note[data-color='purple'] {
+  background: var(--c-purple-bg);
+}
+.cv-card.is-note[data-color='orange'] {
+  background: var(--c-orange-bg);
+}
+.cv-card.is-note[data-color='gray'] {
+  background: var(--c-gray-bg);
+}
+.cv-card.is-note[data-color='white'] {
+  border-color: var(--border);
+  background: var(--bg-elev);
+}
+.cv-card.is-note.is-selected,
+.cv-editing.is-note {
+  border-color: var(--accent);
+}
+.cv-card.is-image {
+  padding: 0;
+  overflow: visible;
+}
+.cv-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--r-lg) - 1px);
+  pointer-events: none;
+}
+.cv-image.is-loading {
+  aspect-ratio: 4 / 3;
+  background: var(--bg-hover);
+}
+.cv-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font-weight: 600;
+}
+.cv-page-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-2);
+}
+.cv-page-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-page-title.is-missing {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.cv-picker-empty {
+  margin: 16px 8px;
+  color: var(--text-3);
+}
+
+/* arrows (CV-06) */
+.cv-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.cv-edge {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2;
+}
+.cv-edge.is-selected,
+.cv-edge.is-drawing {
+  stroke: var(--accent);
+}
+.cv-edge.is-drawing {
+  stroke-dasharray: 6 4;
+}
+.cv-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.cv-arrowhead {
+  fill: var(--text-3);
+}
+.cv-arrowhead.is-selected {
+  fill: var(--accent);
+}
+.cv-edge-label {
+  position: absolute;
+  max-width: 240px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.cv-edge-label.is-selected,
+.cv-edge-label.is-input {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.cv-edge-label.is-input {
+  outline: none;
+  cursor: text;
+  user-select: text;
+}
+.cv-connect {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  cursor: crosshair;
+}
+.cv-connect:hover {
+  background: var(--accent);
+}
+.phone .cv-connect {
+  bottom: -16px;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+}
+
+/* the selection's tools */
+.cv-selbar {
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+}
+.cv-swatch {
+  width: 24px;
+  height: 24px;
+  margin: 0 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.cv-swatch:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.phone .cv-selbar .icon-btn,
+.phone .cv-swatch {
+  min-width: 44px;
+  min-height: 44px;
+}
+.phone .cv-tools {
+  flex-wrap: wrap;
+  right: 16px;
+}

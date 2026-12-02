@@ -5,7 +5,7 @@ import { FILE_ID } from '../sync/engine'
  * Which workspace files are still used (SY-04 "storage cleanup", M3-10). Raw Y reads so
  * the scan does not depend on the editor: block attributes that hold a file id
  * (`image.src`, `file.fileId`, `video.src`), the page cover, view/space icons, and in
- * databases (M4-07) media cells and row icons/covers.
+ * databases (M4-07) media cells and row icons/covers; on canvas pages, image cards and card blocks.
  * Anything that looks like a file id counts — when in doubt, a file is kept.
  */
 const FILE_ATTRS = ['src', 'fileId']
@@ -36,6 +36,16 @@ export function fileRefsByName(name: string, doc: Y.Doc, out = new Set<string>()
 /** File ids referenced by a page document (`doc/<id>`). */
 export function fileRefsInDoc(doc: Y.Doc, out = new Set<string>()): Set<string> {
   walk(doc.getXmlFragment('default'), out)
+  // canvas pages (R5, spec/13): image cards' files and every card's blocks
+  const cards = new Set<string>()
+  for (const name of doc.share.keys()) if (name.startsWith('card:')) cards.add(name)
+  if (doc.share.has('canvas'))
+    doc.getMap<Y.Map<unknown>>('canvas').forEach((m, id) => {
+      cards.add(`card:${id}`)
+      const f = m instanceof Y.Map ? m.get('fileId') : null
+      if (typeof f === 'string' && FILE_ID.test(f)) out.add(f)
+    })
+  for (const name of cards) walk(doc.getXmlFragment(name), out)
   const cover = doc.share.has('page') ? (doc.getMap('page').get('cover') as { type?: string; value?: unknown }) : null
   if (cover?.type === 'file' && typeof cover.value === 'string' && FILE_ID.test(cover.value)) out.add(cover.value)
   return out

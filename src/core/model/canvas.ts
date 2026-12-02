@@ -210,3 +210,56 @@ export function cardText(doc: Y.Doc, id: string): string {
     .replace(/\n{2,}/g, '\n')
     .trim()
 }
+
+// ---- arrows (CV-06, spec/13 §5) ----
+
+export interface EdgeMeta {
+  id: string
+  from: string
+  to: string
+  label: string
+}
+
+/** Arrows whose two cards both exist (a card deleted on another device leaves its arrow hidden). */
+export function readEdges(doc: Y.Doc): EdgeMeta[] {
+  const cards = cardsOf(doc)
+  const out: EdgeMeta[] = []
+  edgesOf(doc).forEach((m, id) => {
+    if (!(m instanceof Y.Map)) return
+    const from = m.get('from')
+    const to = m.get('to')
+    if (typeof from !== 'string' || typeof to !== 'string' || !cards.has(from) || !cards.has(to)) return
+    const label = m.get('label')
+    out.push({ id, from, to, label: typeof label === 'string' ? label : '' })
+  })
+  return out.sort((a, b) => (a.id < b.id ? -1 : 1))
+}
+
+/** Adds an arrow from one card to another; null for a card to itself or an arrow that already exists. */
+export function addEdge(doc: Y.Doc, from: string, to: string): string | null {
+  assertWritable()
+  if (from === to || !cardsOf(doc).has(from) || !cardsOf(doc).has(to)) return null
+  if (readEdges(doc).some((e) => e.from === from && e.to === to)) return null
+  const id = newId()
+  doc.transact(() => {
+    const m = new Y.Map<unknown>()
+    m.set('from', from)
+    m.set('to', to)
+    m.set('label', '')
+    m.set('createdAt', Date.now())
+    edgesOf(doc).set(id, m)
+  })
+  return id
+}
+
+export function deleteEdges(doc: Y.Doc, ids: string[]) {
+  assertWritable()
+  doc.transact(() => {
+    for (const id of ids) edgesOf(doc).delete(id)
+  })
+}
+
+export function setEdgeLabel(doc: Y.Doc, id: string, label: string) {
+  assertWritable()
+  edgesOf(doc).get(id)?.set('label', label.trim().slice(0, 200))
+}

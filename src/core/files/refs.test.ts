@@ -25,6 +25,18 @@ describe('file references (SY-04 cleanup, M3-10)', () => {
     doc.getMap('page').set('cover', { type: 'file', value: id('d'), offsetY: 50 })
     expect([...fileRefsInDoc(doc)].sort()).toEqual([id('a'), id('b', 'pdf'), id('c', 'mp4'), id('d')])
   })
+  it('finds canvas image cards and files inside card blocks, even from a synced copy (R5-03)', () => {
+    const src = new Y.Doc()
+    const card = new Y.Map()
+    card.set('type', 'image')
+    card.set('fileId', id('1'))
+    src.getMap('canvas').set('c1', card)
+    src.getMap('canvas').set('c2', new Y.Map())
+    src.getXmlFragment('card:c2').insert(0, [el('image', { src: id('2') })])
+    const doc = new Y.Doc() // loaded from bytes: only names in the update exist
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(src))
+    expect([...fileRefsInDoc(doc)].sort()).toEqual([id('1'), id('2')])
+  })
   it('finds view and space icons', () => {
     const ws = new Y.Doc()
     const v = new Y.Map()

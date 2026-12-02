@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   addCard,
+  addEdge,
+  deleteEdges,
+  readEdges,
+  setEdgeLabel,
   bringToFront,
   cardFragment,
   cardText,
@@ -78,5 +82,22 @@ describe('canvas model (R5-01, spec/13 §2)', () => {
     const a = addCard(doc, { x: 0, y: 0 })
     const d = addCard(doc, { x: 0, y: 400 })
     expect(readingOrder(readCards(doc)).map((x) => x.id)).toEqual([a, c, d])
+  })
+  it('connects cards with arrows: no self or duplicate arrows, labels, gone with a card (R5-03)', () => {
+    const doc = new Y.Doc()
+    const a = addCard(doc, { x: 0, y: 0 })
+    const b = addCard(doc, { x: 400, y: 0 })
+    const c = addCard(doc, { x: 0, y: 400 })
+    expect(addEdge(doc, a, a)).toBeNull()
+    const ab = addEdge(doc, a, b)!
+    expect(addEdge(doc, a, b)).toBeNull()
+    const bc = addEdge(doc, b, c)!
+    expect(addEdge(doc, b, a)).not.toBeNull() // the other way is another arrow
+    setEdgeLabel(doc, ab, '  다음 단계  ')
+    expect(readEdges(doc).find((e) => e.id === ab)?.label).toBe('다음 단계')
+    deleteEdges(doc, [bc])
+    expect(readEdges(doc).some((e) => e.id === bc)).toBe(false)
+    deleteCards(doc, [b])
+    expect(readEdges(doc)).toEqual([])
   })
 })
