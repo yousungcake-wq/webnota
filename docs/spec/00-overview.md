@@ -50,6 +50,7 @@
 | 공유, 게시, 실시간 협업, 멤버 | `SH` | [07-sharing-collab.md](07-sharing-collab.md) |
 | 모바일 UX | `MB` | [08-mobile.md](08-mobile.md) |
 | 설정, 알림, 가져오기·내보내기, 템플릿 | `ST` `NT` `IO` | [09-settings-io.md](09-settings-io.md) |
+| 무한 캔버스 (R5) | `CV` | [13-canvas.md](13-canvas.md) |
 
 **만들지 않는 것**: AI 기능, 요금제·결제, 별도 클라우드 서버.
 

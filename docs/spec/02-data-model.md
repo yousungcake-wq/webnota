@@ -7,7 +7,7 @@
 | 문서 이름 (doc name) | 내용 | GitHub 경로 | 로드 시점 |
 |---|---|---|---|
 | `workspace` | 워크스페이스 메타, 스페이스, 뷰 트리, 사용자별 상태 | `data/workspace.yjs` | 부팅 시 (항상) |
-| `doc/<viewId>` | 문서 본문 + 페이지 스타일 | `data/docs/<viewId>.yjs` | 페이지 열 때 |
+| `doc/<viewId>` | 문서 본문 + 페이지 스타일 (캔버스 페이지는 카드·화살표·카드별 본문, [13-canvas.md](13-canvas.md) §2) | `data/docs/<viewId>.yjs` | 페이지 열 때 |
 | `db/<dbId>` | DB 스키마(필드) + 뷰 설정 | `data/dbs/<dbId>/schema.yjs` | DB 뷰 열 때 |
 | `dbr/<dbId>/<shard>` | 행 데이터 (샤드) | `data/dbs/<dbId>/rows-<shard>.yjs` | DB 뷰 열 때 (전체 샤드) |
 | `row/<dbId>/<rowId>` | 행 페이지 본문 | `data/dbs/<dbId>/rows/<rowId>.yjs` | 행 페이지 열 때 |
