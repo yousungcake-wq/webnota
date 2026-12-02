@@ -6,6 +6,7 @@ import {
   Hand,
   Highlighter,
   Image as ImageIcon,
+  Lasso,
   Maximize2,
   Minus,
   MousePointer2,
@@ -36,10 +37,11 @@ const MAKE: { kind: MakeKind; label: CanvasKey; icon: typeof Type }[] = [
 ]
 
 /** Board tools (CV-04): a tool stays until used once (hand stays). */
-export type Tool = 'select' | 'hand' | 'note' | 'text' | 'shape' | 'connector' | 'pen' | 'eraser'
+export type Tool = 'select' | 'hand' | 'lasso' | 'note' | 'text' | 'shape' | 'connector' | 'pen' | 'eraser'
 export const TOOL_KEYS: Record<string, Tool> = {
   v: 'select',
   h: 'hand',
+  l: 'lasso',
   n: 'note',
   t: 'text',
   s: 'shape',
@@ -48,7 +50,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
   e: 'eraser',
 }
 /** Tools that stay after use (the others go back to select). */
-export const STAYS = new Set<Tool>(['select', 'hand', 'pen', 'eraser'])
+export const STAYS = new Set<Tool>(['select', 'hand', 'lasso', 'pen', 'eraser'])
 export interface PenStyle {
   color: PaletteColor
   highlighter: boolean
@@ -63,6 +65,7 @@ const SHAPES: { kind: ShapeKind; label: CanvasKey; icon: typeof Type }[] = [
 const TOOLS: { tool: Tool; label: CanvasKey; key: string; icon: typeof Type }[] = [
   { tool: 'select', label: 'cv.toolSelect', key: 'V', icon: MousePointer2 },
   { tool: 'hand', label: 'cv.toolHand', key: 'H', icon: Hand },
+  { tool: 'lasso', label: 'cv.toolLasso', key: 'L', icon: Lasso },
   { tool: 'note', label: 'cv.addCard', key: 'N', icon: StickyNote },
   { tool: 'text', label: 'cv.toolText', key: 'T', icon: Type },
   { tool: 'shape', label: 'cv.toolShape', key: 'S', icon: Shapes },

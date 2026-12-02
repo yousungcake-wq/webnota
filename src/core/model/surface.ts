@@ -277,13 +277,39 @@ export function bounds(els: Element[]): { x: number; y: number; w: number; h: nu
   }
 }
 
+/** Blocks of notes, cloned (insertable once, into any document): note id → top-level nodes. */
+export type NoteBlocks = Record<string, (Y.XmlElement | Y.XmlText)[]>
+
+/** Clones of the note blocks of elements (for copy and duplicate). */
+export function cloneNoteBlocks(doc: Y.Doc, els: Element[]): NoteBlocks {
+  const out: NoteBlocks = {}
+  for (const e of els)
+    if (e.type === 'note' && typeof e.props.fragment === 'string')
+      out[e.id] = doc
+        .getXmlFragment(e.props.fragment)
+        .toArray()
+        .map((n) => (n as Y.XmlElement | Y.XmlText).clone())
+  return out
+}
+
 /**
- * Copies elements offset by (dx, dy), in front, with notes' blocks; connectors between copied
- * elements join the copies. Returns the new ids in order.
+ * Adds copies of elements (from this or another page) offset by (dx, dy), in front, with notes'
+ * blocks; connectors between copied elements join the copies (one to an element that is not
+ * copied comes along only on the same page).
+ * Returns the new ids in order.
  */
-export function duplicateElements(doc: Y.Doc, ids: string[], dx = 24, dy = 24): string[] {
+export function insertCopies(doc: Y.Doc, src: Element[], blocks: NoteBlocks, dx = 24, dy = 24): string[] {
   assertWritable()
-  const src = readElements(doc).filter((e) => ids.includes(e.id) && e.type !== 'group')
+  const ids = new Set(src.map((e) => e.id))
+  // a connector comes along only if each of its elements does, or is on this page already
+  const joined = (end: unknown) =>
+    !(end as End | undefined)?.id || ids.has((end as End).id!) || !!mapOf(doc, (end as End).id!)
+  src = src.filter(
+    (e) =>
+      e.type !== 'group' &&
+      !(e.type === 'note' && e.props.fragment === BODY_FRAGMENT) &&
+      (e.type !== 'connector' || (joined(e.props.from) && joined(e.props.to))),
+  )
   const map = new Map<string, string>()
   const out: string[] = []
   doc.transact(() => {
@@ -296,14 +322,9 @@ export function duplicateElements(doc: Y.Doc, ids: string[], dx = 24, dy = 24): 
       if (e.type === 'note') props.fragment = noteFragmentName(nid)
       if (e.type === 'note' && props.inPage) props.inPage = false
       addElement(doc, { ...props, type: e.type, x: e.x + dx, y: e.y + dy, w: e.w, h: e.h, id: nid })
-      if (e.type === 'note' && typeof e.props.fragment === 'string') {
-        const from = doc.getXmlFragment(e.props.fragment)
-        if (from.length)
-          doc.getXmlFragment(noteFragmentName(nid)).insert(
-            0,
-            from.toArray().map((n) => (n as Y.XmlElement | Y.XmlText).clone()),
-          )
-      }
+      if (e.rotate) mapOf(doc, nid)?.set('rotate', e.rotate)
+      const nodes = blocks[e.id]
+      if (nodes?.length) doc.getXmlFragment(noteFragmentName(nid)).insert(0, nodes)
       out.push(nid)
     }
     for (const e of src) {
@@ -317,6 +338,83 @@ export function duplicateElements(doc: Y.Doc, ids: string[], dx = 24, dy = 24): 
     }
   })
   return out
+}
+
+/** Copies of elements of this page, offset by (dx, dy) (CV-09 duplicate, Alt+drag). */
+export function duplicateElements(doc: Y.Doc, ids: string[], dx = 24, dy = 24): string[] {
+  const src = readElements(doc).filter((e) => ids.includes(e.id))
+  return insertCopies(doc, src, cloneNoteBlocks(doc, src), dx, dy)
+}
+
+export type Align = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+export interface Box {
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Lines boxes up (CV-09) along the selection's edge or middle; boxes are as drawn (measured heights). */
+export function alignElements(doc: Y.Doc, boxes: Box[], how: Align) {
+  if (boxes.length < 2) return
+  const x1 = Math.min(...boxes.map((b) => b.x))
+  const x2 = Math.max(...boxes.map((b) => b.x + b.w))
+  const y1 = Math.min(...boxes.map((b) => b.y))
+  const y2 = Math.max(...boxes.map((b) => b.y + b.h))
+  const at = (b: Box) =>
+    how === 'left'
+      ? { x: x1 }
+      : how === 'center'
+        ? { x: (x1 + x2) / 2 - b.w / 2 }
+        : how === 'right'
+          ? { x: x2 - b.w }
+          : how === 'top'
+            ? { y: y1 }
+            : how === 'middle'
+              ? { y: (y1 + y2) / 2 - b.h / 2 }
+              : { y: y2 - b.h }
+  moveTo(
+    doc,
+    boxes.map((b) => ({ b, ...at(b) })),
+  )
+}
+
+/** Spreads three or more boxes evenly (equal gaps) across or down (CV-09). */
+export function distributeElements(doc: Y.Doc, boxes: Box[], axis: 'x' | 'y') {
+  if (boxes.length < 3) return
+  const size = (b: Box) => (axis === 'x' ? b.w : b.h)
+  const sorted = [...boxes].sort((a, b) => a[axis] - b[axis])
+  const start = sorted[0]![axis]
+  const end = Math.max(...sorted.map((b) => b[axis] + size(b)))
+  const gap = (end - start - sorted.reduce((t, b) => t + size(b), 0)) / (sorted.length - 1)
+  let pos = start
+  const moves = sorted.map((b) => {
+    const m = { b, [axis]: pos }
+    pos += size(b) + gap
+    return m
+  })
+  moveTo(doc, moves)
+}
+
+function moveTo(doc: Y.Doc, moves: { b: Box; x?: number; y?: number }[]) {
+  assertWritable()
+  doc.transact(() => {
+    for (const { b, x, y } of moves) {
+      const m = mapOf(doc, b.id)
+      if (!m || m.get('locked') === true) continue
+      if (x !== undefined) m.set('x', Math.round(x))
+      if (y !== undefined) m.set('y', Math.round(y))
+    }
+  })
+}
+
+/** The ids with every member of their groups (a click on one picks the group, CV-09). */
+export function withGroups(els: Element[], ids: Iterable<string>): Set<string> {
+  const set = new Set(ids)
+  const groups = new Set(els.filter((e) => set.has(e.id) && e.group).map((e) => e.group))
+  if (groups.size) for (const e of els) if (e.group && groups.has(e.group)) set.add(e.id)
+  return set
 }
 
 /** Notes shown in page mode after the body (CV-03), in their page order. */

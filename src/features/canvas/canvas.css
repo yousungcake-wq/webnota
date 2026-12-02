@@ -602,3 +602,120 @@ textarea.cv-shape-text.is-input {
 .cv.is-making .cv-card {
   cursor: crosshair;
 }
+
+/* selection (R5-12) */
+.cv-resize.is-w {
+  right: auto;
+  left: -7px;
+}
+.cv-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  background: var(--bg-elev);
+}
+.cv-handle.is-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.cv-handle.is-n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.cv-handle.is-ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.cv-handle.is-e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.cv-handle.is-se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.cv-handle.is-s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.cv-handle.is-sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.cv-handle.is-w {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+.phone .cv-handle {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+}
+.cv-rotate {
+  position: absolute;
+  left: 50%;
+  top: -36px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  cursor: grab;
+}
+.cv-card.is-shape .cv-connect.is-top,
+.cv-card.is-brush .cv-connect.is-top {
+  top: -22px;
+}
+.cv-guide {
+  position: absolute;
+  background: var(--c-pink-text);
+  pointer-events: none;
+}
+.cv-lasso {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cv-lasso polyline {
+  fill: var(--accent-soft);
+  fill-opacity: 0.4;
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+.cv-selbar.is-floating {
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.cv-selbar.is-floating.is-below {
+  transform: translate(-50%, 12px);
+}
+.cv-pop-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.cv-pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(-50%);
+}

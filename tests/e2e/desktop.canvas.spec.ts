@@ -270,6 +270,116 @@ test('connectors: from a side "+", the connector tool, free ends; elbow and curv
   check()
 })
 
+test('selection: align, distribute, group, lock, Alt+drag copy, snap guides, 8 handles, rotate, copy/paste, lasso (CV-09, CV-10, R5-12)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const shapes = board.locator('.cv-card.is-shape')
+  const y0 = box.y + box.height - 200
+  for (const [x, dy] of [
+    [80, 0],
+    [260, 30],
+    [600, 60],
+  ]) {
+    await board.locator('[data-tool="shape"]').click()
+    await page.mouse.click(box.x + x! + 80, y0 + dy! + 50)
+  }
+  await expect(shapes).toHaveCount(3)
+  const top = async (i: number) => Math.round((await shapes.nth(i).boundingBox())!.y)
+  const left = async (i: number) => Math.round((await shapes.nth(i).boundingBox())!.x)
+
+  // lasso around the first shape only
+  await page.keyboard.press('l')
+  const last = (await shapes.nth(0).boundingBox())!
+  await page.mouse.move(last.x - 10, last.y - 10)
+  await page.mouse.down()
+  for (const [x, y] of [
+    [last.x + last.width + 10, last.y - 10],
+    [last.x + last.width + 10, last.y + last.height + 10],
+    [last.x - 10, last.y + last.height + 10],
+    [last.x - 10, last.y - 5],
+  ])
+    await page.mouse.move(x!, y!, { steps: 3 })
+  await page.mouse.up()
+  await expect(board.locator('.cv-card.is-selected')).toHaveCount(1)
+  await page.keyboard.press('v')
+
+  // a range drag around the three
+  await page.mouse.move(box.x + 40, y0 - 30)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 900, y0 + 190, { steps: 6 })
+  await page.mouse.up()
+  await expect(board.locator('.cv-card.is-selected')).toHaveCount(3)
+  await board.locator('[data-pop="align"]').click()
+  await board.locator('[data-align="top"]').click()
+  await expect.poll(() => top(2)).toBe(await top(0))
+  await board.locator('[data-distribute="x"]').click()
+  await expect.poll(async () => (await left(1)) - (await left(0))).toBe((await left(2)) - (await left(1)))
+
+  // group: a click on one picks all; Ctrl+Shift+G ungroups
+  await page.keyboard.press('Control+g')
+  await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40)
+  await shapes.nth(1).click()
+  await expect(board.locator('.cv-card.is-selected')).toHaveCount(3)
+  await page.keyboard.press('Control+Shift+g')
+  await shapes.nth(1).click()
+  await expect(board.locator('.cv-card.is-selected')).toHaveCount(1)
+
+  // lock: Delete leaves it; unlock
+  await board.locator('[data-lock]').click()
+  await page.keyboard.press('Delete')
+  await expect(shapes).toHaveCount(3)
+  await board.locator('[data-lock]').click()
+
+  // copy / paste
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Control+v')
+  await expect(shapes).toHaveCount(4)
+  await page.keyboard.press('Delete')
+  await expect(shapes).toHaveCount(3)
+
+  // Alt+drag leaves a copy; while dragging near another shape's edge a guide shows
+  const b0 = (await shapes.first().boundingBox())!
+  await page.keyboard.down('Alt')
+  await page.mouse.move(b0.x + 20, b0.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(b0.x + 20, b0.y - 120, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.up('Alt')
+  await expect(shapes).toHaveCount(4)
+  const b1 = (await shapes.nth(1).boundingBox())!
+  const b2 = (await shapes.nth(2).boundingBox())!
+  await page.mouse.move(b2.x + 20, b2.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(b2.x + 20 - (b2.x - b1.x) + 2, b2.y - 100, { steps: 8 })
+  await expect(board.locator('.cv-guide').first()).toBeVisible()
+  await page.mouse.up()
+
+  // 8 handles: the south-east corner, with Shift, keeps the proportions
+  await shapes.first().click()
+  const w0 = (await shapes.first().boundingBox())!
+  const se = (await shapes.first().locator('[data-resize="se"]').boundingBox())!
+  await page.keyboard.down('Shift')
+  await page.mouse.move(se.x + 5, se.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(se.x + 85, se.y + 10, { steps: 4 })
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  const w1 = (await shapes.first().boundingBox())!
+  expect(Math.round((w1.width / w1.height) * 10)).toBe(Math.round((w0.width / w0.height) * 10))
+  // rotate
+  const rot = (await shapes.first().locator('[data-rotate]').boundingBox())!
+  await page.mouse.move(rot.x + 7, rot.y + 7)
+  await page.mouse.down()
+  await page.mouse.move(rot.x + 200, rot.y + 120, { steps: 4 })
+  await page.mouse.up()
+  await expect(shapes.first()).toHaveAttribute('style', /rotate\(/)
+
+  check()
+})
+
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)

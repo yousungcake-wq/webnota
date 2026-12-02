@@ -8,6 +8,7 @@ import { useImageSrc } from '@/features/files'
 import { Sheet } from '@/ui'
 import { displayTitle, ViewIcon } from '@/features/page'
 import { BrushBody, ShapeBody, TextBody } from './bodies'
+import { HANDLES } from './geometry'
 import { ct } from './i18n'
 import type { Viewport } from './viewport'
 
@@ -39,6 +40,7 @@ export const CardBox = memo(function CardBox({
   textEditing = false,
   onText,
   erasing = false,
+  rotate = 0,
 }: {
   doc: Y.Doc
   card: Element
@@ -58,6 +60,7 @@ export const CardBox = memo(function CardBox({
   textEditing?: boolean
   onText: (id: string, text: string | null) => void
   erasing?: boolean
+  rotate?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -73,7 +76,14 @@ export const CardBox = memo(function CardBox({
       className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}`}
       data-card-id={card.id}
       data-color={colorOf(card)}
-      style={{ left: x, top: y, width: w, minHeight: minH, height: fixedHeight(card) ? h : undefined }}
+      style={{
+        left: x,
+        top: y,
+        width: w,
+        minHeight: minH,
+        height: fixedHeight(card) ? h : undefined,
+        transform: rotate ? `rotate(${rotate}deg)` : undefined,
+      }}
       role="group"
     >
       {card.type === 'image' ? (
@@ -89,7 +99,19 @@ export const CardBox = memo(function CardBox({
       ) : (
         <BlocksBody doc={doc} field={fragmentOf(card)} />
       )}
-      {!readOnly && selected && <div className="cv-resize" data-resize aria-label={ct('cv.resize')} />}
+      {!readOnly && connectable && !card.locked && (
+        <>
+          {(fixedHeight(card) ? HANDLES : (['e', 'w'] as const)).map((dir) => (
+            <div
+              key={dir}
+              className={dir.length === 1 && !fixedHeight(card) ? `cv-resize is-${dir}` : `cv-handle is-${dir}`}
+              data-resize={dir}
+              aria-label={ct('cv.resize')}
+            />
+          ))}
+          {fixedHeight(card) && <div className="cv-rotate" data-rotate title={ct('cv.rotate')} />}
+        </>
+      )}
       {!readOnly && connectable && card.type !== 'brush' && (
         <>
           {(['top', 'right', 'bottom', 'left'] as const).map((side) => (

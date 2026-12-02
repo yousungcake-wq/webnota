@@ -3,7 +3,12 @@ import * as Y from 'yjs'
 import { addCard, addEdge, cardFragment } from './canvas'
 import {
   addElement,
+  alignElements,
   BODY_FRAGMENT,
+  cloneNoteBlocks,
+  distributeElements,
+  insertCopies,
+  withGroups,
   deleteElements,
   duplicateElements,
   ensureBodyNote,
@@ -121,5 +126,34 @@ describe('canvas mode surface (R5-07, spec/13 §2)', () => {
     Y.applyUpdate(a, Y.encodeStateAsUpdate(b))
     Y.applyUpdate(b, Y.encodeStateAsUpdate(a))
     expect(getElement(b, id)).toMatchObject({ x: 50, props: expect.objectContaining({ fill: 'red' }) })
+  })
+
+  it('aligns, distributes, expands groups, pastes copies into another page', () => {
+    const doc = new Y.Doc()
+    const a = addElement(doc, { type: 'shape', x: 0, y: 0, w: 50, h: 50 })
+    const b = addElement(doc, { type: 'shape', x: 100, y: 30, w: 50, h: 10 })
+    const c = addElement(doc, { type: 'shape', x: 400, y: 60, w: 50, h: 50 })
+    const box = (id: string) => ({ ...getElement(doc, id)!, id })
+    alignElements(doc, [box(a), box(b)], 'bottom')
+    expect(getElement(doc, b)!.y).toBe(40)
+    distributeElements(doc, [box(a), box(b), box(c)], 'x')
+    expect(getElement(doc, b)!.x).toBe(200)
+    const g = groupElements(doc, [a, b])!
+    expect([...withGroups(readElements(doc), [a])].sort()).toEqual([a, b].sort())
+    expect(g).toBeTruthy()
+
+    const n = addElement(doc, { type: 'note', x: 0, y: 0, w: 100, h: 50 })
+    const p = new Y.XmlElement('paragraph')
+    p.insert(0, [new Y.XmlText('hi')])
+    doc.getXmlFragment(`note:${n}`).insert(0, [p])
+    const k = addElement(doc, { type: 'connector', x: 0, y: 0, w: 1, h: 1, from: { id: n }, to: { id: c } })
+    const src = readElements(doc).filter((e) => e.id === n || e.id === k)
+    const other = new Y.Doc()
+    const copied = insertCopies(other, src, cloneNoteBlocks(doc, src), 10, 10)
+    expect(copied).toHaveLength(1) // the connector's other end is not on that page
+    expect(getElement(other, copied[0]!)!.x).toBe(10)
+    expect(other.getXmlFragment(`note:${copied[0]}`).toString()).toContain('hi')
+    const [n3, k3] = insertCopies(doc, src, cloneNoteBlocks(doc, src))
+    expect(getElement(doc, k3!)!.props).toMatchObject({ from: { id: n3 }, to: { id: c } })
   })
 })

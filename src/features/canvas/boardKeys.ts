@@ -1,6 +1,15 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react'
 import type * as Y from 'yjs'
-import { deleteElements, duplicateElements, moveElements, reorder, type Element } from '@/core/model/surface'
+import {
+  deleteElements,
+  duplicateElements,
+  groupElements,
+  moveElements,
+  reorder,
+  ungroup,
+  type Element,
+} from '@/core/model/surface'
+import { copyElements, pasteElements } from './clipboard'
 import { TOOL_KEYS, type Tool } from './MakeTools'
 
 export interface BoardKeyContext {
@@ -9,6 +18,10 @@ export interface BoardKeyContext {
   selected: Set<string>
   selectedEdge: string | null
   all: Element[]
+  /** Every element (connectors included), for copying. */
+  everything: Element[]
+  /** Where a paste goes (board point). */
+  pasteAt: () => { x: number; y: number }
   undo: Y.UndoManager
   setSelected: Dispatch<SetStateAction<Set<string>>>
   setSelectedEdge: (id: string | null) => void
@@ -65,12 +78,50 @@ export function boardKey(e: KeyboardEvent, c: BoardKeyContext): void {
     e.preventDefault()
     return c.setSelected(new Set(c.all.map((x) => x.id)))
   }
-  if (readOnly || !selected.size) return
+  if (!readOnly && mod && key === 'v') {
+    e.preventDefault()
+    const ids = pasteElements(doc, c.pasteAt())
+    if (ids.length) c.setSelected(new Set(ids))
+    return
+  }
+  if (!selected.size) return
   const ids = [...selected]
+  if (mod && (key === 'c' || key === 'x')) {
+    // the selection and the connectors between its elements (CV-10)
+    e.preventDefault()
+    const sel = c.everything.filter(
+      (x) =>
+        selected.has(x.id) ||
+        (x.type === 'connector' &&
+          selected.has((x.props.from as { id?: string })?.id ?? '') &&
+          selected.has((x.props.to as { id?: string })?.id ?? '')),
+    )
+    copyElements(doc, sel)
+    if (key === 'c' || readOnly) return
+  }
+  if (readOnly) return
+  if (mod && key === 'x') {
+    deleteElements(
+      doc,
+      c.all.filter((x) => selected.has(x.id) && !x.locked).map((x) => x.id),
+    )
+    return c.setSelected(new Set())
+  }
+  if (mod && key === 'g') {
+    e.preventDefault()
+    if (e.shiftKey) {
+      const groups = new Set(c.all.filter((x) => selected.has(x.id) && x.group).map((x) => x.group!))
+      for (const g of groups) ungroup(doc, g)
+    } else groupElements(doc, ids)
+    return
+  }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     e.preventDefault()
-    deleteElements(doc, ids)
-    c.setSelected(new Set())
+    deleteElements(
+      doc,
+      c.all.filter((x) => selected.has(x.id) && !x.locked).map((x) => x.id),
+    )
+    c.setSelected(new Set(c.all.filter((x) => selected.has(x.id) && x.locked).map((x) => x.id))) // locked ones stay
   } else if (mod && key === 'd') {
     e.preventDefault()
     c.setSelected(new Set(duplicateElements(doc, ids)))

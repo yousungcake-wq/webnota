@@ -7,11 +7,11 @@ import {
   duplicateElements,
   moveElements,
   readElements,
-  reorder,
-  setInPage,
   surfaceOf,
   updateElement,
-  updateElements,
+  bounds,
+  withGroups,
+  type Element,
   type End,
   type NewElement,
   type Side,
@@ -22,7 +22,8 @@ import { useLayout } from '@/platform/layout'
 import { brushPath, lineVar } from './bodies'
 import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
-import { EdgeHandles, EdgeLabels, EdgeLines } from './EdgeLayer'
+import { connectorLine, EdgeHandles, EdgeLabels, EdgeLines } from './EdgeLayer'
+import { angleTo, inPolygon, resizeBox, snapBox, type Guide, type Handle } from './geometry'
 import { ct, loadCanvasMessages } from './i18n'
 import { boardKey } from './boardKeys'
 import { addShape, addStroke, addTextAt } from './makers'
@@ -39,8 +40,19 @@ const MARGIN = 400
 
 type Drag =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
-  | { kind: 'move'; sx: number; sy: number; ids: string[]; moved: boolean; reopen: string | null }
-  | { kind: 'resize'; sx: number; sy: number; id: string; w0: number; h0: number; fixed: boolean }
+  | {
+      kind: 'move'
+      sx: number
+      sy: number
+      ids: string[]
+      moved: boolean
+      reopen: string | null
+      alt: boolean
+      pick?: string
+    }
+  | { kind: 'resize'; sx: number; sy: number; id: string; box: Rect; dir: Handle; fixed: boolean }
+  | { kind: 'rotate'; id: string }
+  | { kind: 'lasso'; pts: number[]; base: Set<string> }
   | { kind: 'create'; sx: number; sy: number }
   | { kind: 'draw'; pts: number[] }
   | { kind: 'erase'; ids: Set<string> }
@@ -93,7 +105,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null) // a move in progress
-  const [sizeDraft, setSizeDraft] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [sizeDraft, setSizeDraft] = useState<({ id: string } & Rect) | null>(null)
+  const [rotDraft, setRotDraft] = useState<{ id: string; deg: number } | null>(null)
+  const [guides, setGuides] = useState<Guide[]>([])
+  const [lasso, setLasso] = useState<number[] | null>(null)
   const [textEdit, setTextEdit] = useState<string | null>(null) // a shape's or text box's text (CV-05, CV-06)
   const [stroke, setStroke] = useState<number[] | null>(null) // a pen stroke being drawn (world points)
   const [erasing, setErasing] = useState<Set<string>>(new Set())
@@ -106,6 +121,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const spaceDown = useRef(false)
   // measured card heights (culling, range select, fit)
   const [heights, setHeights] = useState<Record<string, number>>({})
+  /** An element's box as stored (notes and text: as measured). */
+  const rectNow = useCallback(
+    (c: Element): Rect => ({ x: c.x, y: c.y, w: c.w, h: fixedHeight(c) ? c.h : (heights[c.id] ?? c.h) }),
+    [heights],
+  )
   const [panning, setPanning] = useState(false)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
@@ -201,10 +221,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         sx: p.x,
         sy: p.y,
         id,
-        w0: c.w,
-        h0: fixedHeight(c) ? c.h : (heights[id] ?? c.h),
+        box: { x: c.x, y: c.y, w: c.w, h: fixedHeight(c) ? c.h : (heights[id] ?? c.h) },
+        dir: resize.dataset.resize as Handle,
         fixed: fixedHeight(c),
       }
+      return
+    }
+    if (card && !readOnly && (e.target as HTMLElement).closest('[data-rotate]')) {
+      drag.current = { kind: 'rotate', id: card.dataset.cardId! }
       return
     }
     if (tool !== 'select' && tool !== 'hand' && e.button === 0 && !readOnly && !spaceDown.current) {
@@ -214,17 +238,30 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (card && !spaceDown.current && e.button === 0 && tool === 'select') {
       const id = card.dataset.cardId!
       let next = selected
+      // a group's member picks the whole group (CV-09)
+      const picked = withGroups(elements, [id])
       if (e.shiftKey) {
         next = new Set(selected)
-        if (next.has(id)) next.delete(id)
-        else next.add(id)
-      } else if (!selected.has(id)) next = new Set([id])
+        for (const x of picked)
+          if (selected.has(id)) next.delete(x)
+          else next.add(x)
+      } else if (!selected.has(id)) next = picked
       // a touch on the one selected card, released without moving, opens it (CV-08)
       const reopen = isTouch && !e.shiftKey && selected.size === 1 && selected.has(id) ? id : null
       setSelected(next)
       if (readOnly) {
-        if (reopen) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [], moved: false, reopen }
-      } else if (next.has(id)) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [...next], moved: false, reopen }
+        if (reopen) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [], moved: false, reopen, alt: false }
+      } else if (next.has(id))
+        drag.current = {
+          kind: 'move',
+          sx: p.x,
+          sy: p.y,
+          ids: [...next],
+          moved: false,
+          reopen,
+          alt: e.altKey,
+          pick: e.shiftKey ? undefined : id,
+        }
       return
     }
     // the select tool's drag on the empty board picks a range (CV-10); hand, space, middle button
@@ -281,16 +318,36 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const dx = (p.x - d.sx) / z
       const dy = (p.y - d.sy) / z
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 8 : 2) / z) d.moved = true
-      if (d.moved && d.ids.length) setOffset({ dx, dy })
-    } else if (d.kind === 'resize') {
-      let w = Math.max(d.fixed ? 16 : 120, d.w0 + (p.x - d.sx) / z)
-      let h = Math.max(16, d.h0 + (p.y - d.sy) / z)
-      if (d.fixed && e.shiftKey) {
-        const k = Math.max(w / d.w0, h / d.h0) // Shift: keep the proportions
-        w = d.w0 * k
-        h = d.h0 * k
+      if (d.moved && d.ids.length) {
+        // snap to other elements' edges and middles (Alt turns it off) (CV-10)
+        const moving = cards.filter((c) => d.ids.includes(c.id)).map((c) => rectNow(c))
+        const box = moving.length ? bounds(moving.map((m) => ({ ...m, type: 'shape' }) as never)) : null
+        if (box && !e.altKey && moving.length < 40) {
+          const others = cards.filter((c) => !d.ids.includes(c.id)).map((c) => rectNow(c))
+          const s = snapBox({ ...box, x: box.x + dx, y: box.y + dy }, others, 5 / z)
+          setGuides(s.guides)
+          setOffset({ dx: dx + s.dx, dy: dy + s.dy })
+        } else {
+          setGuides([])
+          setOffset({ dx, dy })
+        }
       }
-      setSizeDraft({ id: d.id, w, h: d.fixed ? h : d.h0 })
+    } else if (d.kind === 'resize') {
+      const b = resizeBox(d.box, d.dir, (p.x - d.sx) / z, (p.y - d.sy) / z, e.shiftKey, d.fixed ? 16 : 120)
+      setSizeDraft({ id: d.id, ...b, h: d.fixed ? b.h : d.box.h }) // notes and text keep fitting their content
+    } else if (d.kind === 'rotate') {
+      const c = byId.get(d.id)
+      if (c) setRotDraft({ id: d.id, deg: angleTo(c, toWorld(viewRef.current, p.x, p.y), e.shiftKey) })
+    } else if (d.kind === 'lasso') {
+      d.pts.push(p.x, p.y)
+      setLasso([...d.pts])
+      const v = viewRef.current
+      const hit = new Set(d.base)
+      for (const c of cards) {
+        const h = heights[c.id] ?? c.h
+        if (inPolygon({ x: (c.x + c.w / 2) * v.z + v.x, y: (c.y + h / 2) * v.z + v.y }, d.pts)) hit.add(c.id)
+      }
+      setSelected(withGroups(elements, hit))
     } else if (d.kind === 'create') {
       setMarquee({ x: Math.min(d.sx, p.x), y: Math.min(d.sy, p.y), w: Math.abs(p.x - d.sx), h: Math.abs(p.y - d.sy) })
     } else if (d.kind === 'draw') {
@@ -315,7 +372,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         const h = heights[c.id] ?? c.h
         if (c.x < b.x && c.x + c.w > a.x && c.y < b.y && c.y + h > a.y) hit.add(c.id)
       }
-      setSelected(hit)
+      setSelected(withGroups(elements, hit))
     }
   }
 
@@ -357,14 +414,26 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         updateElement(doc, d.id, { [d.which]: endAt(e, other) })
       }
     } else if (d.kind === 'move' && d.moved && offset && d.ids.length) {
-      moveElements(doc, d.ids, offset.dx, offset.dy)
+      // Alt+drag leaves the originals and drops copies (CV-10)
+      if (d.alt) setSelected(new Set(duplicateElements(doc, d.ids, Math.round(offset.dx), Math.round(offset.dy))))
+      else moveElements(doc, d.ids, offset.dx, offset.dy)
     } else if (d.kind === 'move' && !d.moved && d.reopen && e.type === 'pointerup') {
       openCard(d.reopen)
+    } else if (d.kind === 'move' && !d.moved && d.pick && e.type === 'pointerup') {
+      setSelected(withGroups(elements, [d.pick])) // a click (no drag) in a larger selection picks just that
     } else if (d.kind === 'resize' && sizeDraft) {
       const c = byId.get(sizeDraft.id)
-      const patch: Record<string, number> = { w: Math.round(sizeDraft.w) }
+      const patch: Record<string, number> = {
+        x: Math.round(sizeDraft.x),
+        y: Math.round(sizeDraft.y),
+        w: Math.round(sizeDraft.w),
+      }
       if (c && fixedHeight(c)) patch.h = Math.round(sizeDraft.h)
       updateElement(doc, sizeDraft.id, patch)
+    } else if (d.kind === 'rotate' && rotDraft) {
+      updateElement(doc, rotDraft.id, { rotate: rotDraft.deg || null })
+    } else if (d.kind === 'lasso') {
+      setLasso(null)
     } else if (d.kind === 'create') {
       endCreate(d, local(e))
     } else if (d.kind === 'draw') {
@@ -378,6 +447,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
     setOffset(null)
     setSizeDraft(null)
+    setRotDraft(null)
+    setGuides([])
     setMarquee(null)
   }
 
@@ -424,6 +495,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     } else if (tool === 'pen') {
       drag.current = { kind: 'draw', pts: [w.x, w.y] }
       setStroke([w.x, w.y])
+      return true
+    } else if (tool === 'lasso') {
+      drag.current = { kind: 'lasso', pts: [p.x, p.y], base: new Set() }
+      setSelected(new Set())
       return true
     } else if (tool === 'eraser') {
       drag.current = { kind: 'erase', ids: new Set() }
@@ -511,6 +586,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         selected,
         selectedEdge,
         all: cards,
+        everything: elements,
+        pasteAt: () => {
+          const w = toWorld(viewRef.current, size.w / 2, size.h / 2)
+          return { x: Math.round(w.x - 100), y: Math.round(w.y - 60) }
+        },
         undo,
         setSelected,
         setSelectedEdge,
@@ -557,14 +637,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const c = byId.get(id)
       if (!c) return null
       const moving = offset && selected.has(id)
-      return {
-        x: moving ? c.x + offset.dx : c.x,
-        y: moving ? c.y + offset.dy : c.y,
-        w: sizeDraft?.id === id ? sizeDraft.w : c.w,
-        h: sizeDraft?.id === id && fixedHeight(c) ? sizeDraft.h : fixedHeight(c) ? c.h : (heights[id] ?? c.h),
-      }
+      if (sizeDraft?.id === id) return { ...sizeDraft, h: fixedHeight(c) ? sizeDraft.h : (heights[id] ?? c.h) }
+      const r = rectNow(c)
+      return moving ? { ...r, x: r.x + offset.dx, y: r.y + offset.dy } : r
     },
-    [byId, offset, selected, sizeDraft, heights],
+    [byId, offset, selected, sizeDraft, heights, rectNow],
   )
   // an end being moved shows where it goes
   const shownEdges = useMemo(
@@ -580,6 +657,31 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const selCards = cards.filter((c) => selected.has(c.id))
+  /** Where the selection bar floats: above the selection, or below it near the top of the screen. */
+  const barAt = () => {
+    const sel = selectedEdge ? null : bounds(selCards.map((c) => ({ ...c, ...rectNow(c) })))
+    const edgeEl = selectedEdge ? byIdAll.get(selectedEdge) : undefined
+    const line = edgeEl ? connectorLine(edgeEl, rectOf) : null
+    // a connector: above it and the elements it joins
+    const ends = edgeEl
+      ? [edgeEl.props.from, edgeEl.props.to]
+          .map((x) => (x as End | undefined)?.id)
+          .flatMap((id) => (id && byId.get(id) ? [byId.get(id)!] : []))
+      : []
+    const box =
+      sel ??
+      (line
+        ? bounds([
+            ...ends.map((c) => ({ ...c, ...rectNow(c) })),
+            { ...line.a, w: 1, h: 1, type: 'shape' } as Element,
+            { ...line.b, w: 1, h: 1, type: 'shape' } as Element,
+          ])
+        : null)
+    if (!box) return undefined
+    const x = Math.min(Math.max((box.x + box.w / 2) * view.z + view.x, 160), size.w - 160)
+    const top = box.y * view.z + view.y - (selCards.some((c) => fixedHeight(c)) ? 40 : 0)
+    return top < 80 ? { x, y: (box.y + box.h) * view.z + view.y + 24, below: true } : { x, y: top, below: false }
+  }
   const center = () => ({ x: size.w / 2, y: size.h / 2 })
   /** Where the next picked image or page goes: the long-press spot, else the middle of the screen. */
   const takePlace = () => {
@@ -645,10 +747,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               key={c.id}
               doc={doc}
               card={c}
-              x={moving ? c.x + offset.dx : c.x}
-              y={moving ? c.y + offset.dy : c.y}
+              x={sizeDraft?.id === c.id ? sizeDraft.x : moving ? c.x + offset.dx : c.x}
+              y={sizeDraft?.id === c.id ? sizeDraft.y : moving ? c.y + offset.dy : c.y}
               w={sizeDraft?.id === c.id ? sizeDraft.w : c.w}
               h={sizeDraft?.id === c.id ? sizeDraft.h : c.h}
+              rotate={rotDraft?.id === c.id ? rotDraft.deg : c.rotate}
               textEditing={textEdit === c.id}
               onText={onText}
               erasing={erasing.has(c.id)}
@@ -677,6 +780,18 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         {!readOnly && !labelEdit && (
           <EdgeHandles edge={shownEdges.find((x) => x.id === selectedEdge)} rectOf={rectOf} />
         )}
+        {guides.map((g, i) => (
+          <div
+            key={i}
+            className="cv-guide"
+            style={
+              g.axis === 'x'
+                ? { left: g.at, top: g.from, width: 1 / view.z, height: g.to - g.from }
+                : { top: g.at, left: g.from, height: 1 / view.z, width: g.to - g.from }
+            }
+            aria-hidden
+          />
+        ))}
         <EdgeLabels
           edges={edges}
           rectOf={rectOf}
@@ -695,6 +810,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           onDone={stopEditing}
           onMeasure={onMeasure}
         />
+      )}
+      {lasso && (
+        <svg className="cv-lasso" aria-hidden>
+          <polyline points={lasso.join(' ')} />
+        </svg>
       )}
       {marquee && (
         <div
@@ -734,50 +854,21 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           }}
         />
       )}
-      {!readOnly && (selCards.length > 0 || selectedEdge) && !editing && (
+      {!readOnly && (selCards.length > 0 || selectedEdge) && !editing && !offset && !textEdit && (
         <SelectionBar
+          doc={doc}
           cards={selCards}
-          edge={!!selectedEdge}
-          onColor={(color) =>
-            updateElements(
-              doc,
-              Object.fromEntries(selCards.filter((c) => c.type === 'note').map((c) => [c.id, { color }])),
-            )
-          }
-          onPaint={(color) =>
-            updateElements(
-              doc,
-              Object.fromEntries(
-                selCards.map((c) => [
-                  c.id,
-                  c.type === 'shape' ? { fill: color, stroke: color, textColor: color } : { color },
-                ]),
-              ),
-            )
-          }
-          onFront={() => reorder(doc, [...selected], 'front')}
-          onDuplicate={() => setSelected(new Set(duplicateElements(doc, [...selected])))}
-          inPage={selCards[0]?.props.inPage === true}
-          onInPage={
-            selCards.length === 1 && selCards[0]!.type === 'note' && !isBody(selCards[0]!)
-              ? () => setInPage(doc, selCards[0]!.id, selCards[0]!.props.inPage !== true)
-              : undefined
-          }
+          edge={selectedEdge ? byIdAll.get(selectedEdge) : undefined}
+          boxes={selCards.map((c) => ({ id: c.id, ...rectNow(c) }))}
+          at={phone ? undefined : barAt()}
+          onSelect={(ids) => {
+            setSelectedEdge(null)
+            setSelected(new Set(ids))
+          }}
           onRename={() => selectedEdge && setLabelEdit(selectedEdge)}
-          edgeEl={selectedEdge ? byIdAll.get(selectedEdge) : undefined}
-          onEdge={(patch) => selectedEdge && updateElement(doc, selectedEdge, patch)}
           onEdit={
             phone && selCards.length === 1 && hasBlocks(selCards[0]!) ? () => openCard(selCards[0]!.id) : undefined
           }
-          onDelete={() => {
-            if (selectedEdge) {
-              deleteElements(doc, [selectedEdge])
-              setSelectedEdge(null)
-            } else {
-              deleteElements(doc, [...selected])
-              setSelected(new Set())
-            }
-          }}
         />
       )}
       {picking && (
