@@ -92,7 +92,7 @@ async function boot() {
   const action = query.get('action')
   const shared = ['share-title', 'share-text', 'share-url'].some((k) => query.has(k))
   if (action || shared) history.replaceState(history.state, '', location.pathname + location.hash)
-  if (action === 'new-page' && !isReadOnly()) addPage(null)
+  if (action === 'new-page' && !isReadOnly()) void addPage(null)
   if (shared && !isReadOnly()) void import('./share').then((m) => m.handleShare(query))
 
   root.render(

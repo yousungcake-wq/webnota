@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { createStore } from '@/core/store/createStore'
 import { useStore } from '@/core/store/useStore'
-import { addPage } from './actions'
 import { availableLayouts } from './newView'
 import { afterMenuClosed } from './rename'
 import type { Open as OpenOverlay } from './overlayViews'
@@ -20,7 +19,8 @@ export const openViewInfo = (viewId: string) => void afterMenuClosed().then(() =
 /** "+" (WS-11): creates a document directly while it is the only layout, else asks which. */
 export function newView(anchor: HTMLElement | null, parentId: string | null, spaceId?: string) {
   const layouts = availableLayouts()
-  if (layouts.length === 1) return addPage(parentId, spaceId, layouts[0]!.layout)
+  if (layouts.length === 1)
+    return void import('./actions').then((m) => m.addPage(parentId, spaceId, layouts[0]!.layout))
   store.set({ kind: 'newView', viewId: '', anchor, parentId, spaceId })
 }
 export const openHistory = (viewId: string) => void afterMenuClosed().then(() => store.set({ kind: 'history', viewId }))

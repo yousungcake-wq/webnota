@@ -25,7 +25,7 @@ export async function handleShare(params: URLSearchParams) {
   if (!sharedTitle && !text && !url) return
   const lines = text.split(/\r?\n/).map((l) => l.trim())
   const title = sharedTitle || lines.find(Boolean)?.slice(0, 80) || hostOf(url)
-  const id = addPage(null)
+  const id = await addPage(null)
   if (!id) return
   updateView(viewDoc(id), id, { title })
   const paragraphs = lines.filter(Boolean).map((l) => ({ type: 'paragraph', content: [{ type: 'text', text: l }] }))

@@ -16,7 +16,7 @@ export function useGlobalShortcuts(openHelp: () => void) {
     const onKey = (e: KeyboardEvent) => {
       let handled = true
       if (isShortcut('newPage', e)) {
-        addPage(null, spaceId)
+        void addPage(null, spaceId)
       } else if (isShortcut('theme', e)) {
         const dark =
           getTheme() === 'dark' || (getTheme() === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)

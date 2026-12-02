@@ -35,7 +35,7 @@ export default function Palette({ onClose }: { onClose: () => void }) {
     const dark =
       getTheme() === 'dark' || (getTheme() === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
     const all: Command[] = [
-      { id: 'new', label: t('common.newPage'), icon: FilePlus, run: () => addPage(null) },
+      { id: 'new', label: t('common.newPage'), icon: FilePlus, run: () => void addPage(null) },
       {
         id: 'theme',
         label: dark ? t('palette.lightMode') : t('palette.darkMode'),
