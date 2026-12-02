@@ -150,3 +150,33 @@
   height: 44px;
   margin-top: -22px;
 }
+
+/* R5-02: the card being edited sits on a layer above the board */
+.cv-card.is-editing {
+  visibility: hidden;
+}
+.cv-editing {
+  z-index: 1;
+  cursor: text;
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 8px 24px color-mix(in srgb, var(--text) 16%, transparent);
+  user-select: text;
+}
+.cv-card-body.wn-editor {
+  min-height: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  pointer-events: none;
+}
+.cv-card-body.wn-editor > :first-child,
+.cv-editing .wn-editor > :first-child {
+  margin-top: 0;
+}
+.cv-editing .wn-editor {
+  min-height: 24px;
+  font-size: calc(15px * var(--text-scale, 1));
+}
+.cv-editing .editor-wrap {
+  position: relative;
+}

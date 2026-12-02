@@ -12,8 +12,8 @@ let schema: ReturnType<typeof docSchema> | null = null
 const getSchema = () => (schema ??= docSchema())
 
 /** A page document's body as ProseMirror JSON. */
-export function docToJSON(doc: Y.Doc): Record<string, unknown> {
-  return yXmlFragmentToProsemirrorJSON(doc.getXmlFragment('default')) as Record<string, unknown>
+export function docToJSON(doc: Y.Doc, field = 'default'): Record<string, unknown> {
+  return yXmlFragmentToProsemirrorJSON(doc.getXmlFragment(field)) as Record<string, unknown>
 }
 
 /** Writes ProseMirror JSON into an empty page document. */
@@ -29,8 +29,8 @@ export function htmlIntoDoc(doc: Y.Doc, html: string) {
 }
 
 /** A page document's body as HTML, the schema's own markup (export, M8-06). */
-export function docToHtml(doc: Y.Doc): string {
-  const node = PMNode.fromJSON(getSchema(), docToJSON(doc))
+export function docToHtml(doc: Y.Doc, field = 'default'): string {
+  const node = PMNode.fromJSON(getSchema(), docToJSON(doc, field))
   const box = document.createElement('div')
   box.append(DOMSerializer.fromSchema(getSchema()).serializeFragment(node.content, { document }))
   return box.innerHTML

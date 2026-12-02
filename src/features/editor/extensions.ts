@@ -89,6 +89,8 @@ export interface EditorOptions {
   onInvalidContent?: (error: Error) => void
   /** The page being edited: parent of sub-pages created from the editor (ED-B19). */
   pageId?: string
+  /** The fragment holding the blocks: `default` for a page, `card:<id>` on a canvas (R5-02). */
+  field?: string
 }
 
 export function editorExtensions(doc: Y.Doc, opts: EditorOptions = {}): Extensions {
@@ -117,7 +119,7 @@ export function editorExtensions(doc: Y.Doc, opts: EditorOptions = {}): Extensio
     }),
     Collaboration.configure({
       document: doc,
-      field: 'default',
+      field: opts.field ?? 'default',
       ySyncOptions: { onInvalidContent: opts.onInvalidContent ?? (() => {}) },
     }),
     SlashCommand,

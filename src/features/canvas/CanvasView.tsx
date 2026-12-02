@@ -1,9 +1,22 @@
 import { Maximize2, Minus, Plus } from 'lucide-react'
-import { memo, use, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import type * as Y from 'yjs'
+import {
+  lazy,
+  memo,
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as RPointerEvent,
+} from 'react'
+import * as Y from 'yjs'
 import {
   addCard,
   bringToFront,
+  cardFragment,
+  cardFragmentName,
   cardText,
   deleteCards,
   duplicateCards,
@@ -12,11 +25,14 @@ import {
   setCardWidth,
   type CardMeta,
 } from '@/core/model/canvas'
+import { loadDocIO, loadEditor } from '@/features/editor'
 import { useLayout } from '@/platform/layout'
 import { IconButton } from '@/ui'
 import { ct, loadCanvasMessages } from './i18n'
 import { fitBox, loadViewport, saveViewport, toWorld, zoomAt, type Viewport } from './viewport'
 import './canvas.css'
+
+const CardEditor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 
 /** Rough card height for culling and "fit" before the card has been measured. */
 const EST_H = 160
@@ -58,6 +74,21 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }, [pageId, view])
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [editing, setEditing] = useState<string | null>(null)
+  // canvas undo (CV-05): cards and arrows, and the blocks of cards (so a deleted card comes back
+  // whole); typing inside a card has its own history in the card editor (another origin)
+  const undo = useMemo(
+    () => new Y.UndoManager([doc.getMap('canvas'), doc.getMap('edges')], { captureTimeout: 300 }),
+    [doc],
+  )
+  useEffect(() => () => undo.destroy(), [undo])
+  useEffect(() => {
+    for (const c of cards) undo.addToScope(cardFragment(doc, c.id))
+  }, [cards, doc, undo])
+  const stopEditing = useCallback(() => {
+    setEditing(null)
+    rootRef.current?.focus({ preventScroll: true })
+  }, [])
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null) // a move in progress
   const [widthDraft, setWidthDraft] = useState<{ id: string; w: number } | null>(null)
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
@@ -102,7 +133,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 1) return
     const root = rootRef.current!
-    if ((e.target as HTMLElement).closest('.cv-ui')) return // toolbar, zoom buttons
+    if ((e.target as HTMLElement).closest('.cv-ui, .cv-editing')) return // toolbar, zoom buttons, a card being edited
+    if (editing) setEditing(null) // a click anywhere else ends editing
     root.focus({ preventScroll: true })
     pointers.current.set(e.pointerId, local(e))
     root.setPointerCapture(e.pointerId)
@@ -230,7 +262,19 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   )
 
   const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (cardAt(e.target) || (e.target as HTMLElement).closest('.cv-ui')) return
+    if ((e.target as HTMLElement).closest('.cv-ui, .cv-editing')) return
+    // the board holds the pointer while pressed, so the target is the board: find the card by place
+    const card = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((el) => cardAt(el))
+      .find((el) => el && rootRef.current?.contains(el))
+    if (card) {
+      if (!readOnly) {
+        setSelected(new Set([card.dataset.cardId!]))
+        setEditing(card.dataset.cardId!)
+      }
+      return
+    }
     const p = local(e)
     newCardAt(p.x, p.y)
   }
@@ -244,6 +288,18 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       return
     }
     if (e.key === 'Escape') return setSelected(new Set())
+    if (!readOnly && mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      return e.shiftKey ? undo.redo() : undo.undo()
+    }
+    if (!readOnly && mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault()
+      return undo.redo()
+    }
+    if (!readOnly && e.key === 'Enter' && selected.size === 1) {
+      e.preventDefault()
+      return setEditing([...selected][0]!)
+    }
     if (mod && e.key.toLowerCase() === 'a') {
       e.preventDefault()
       return setSelected(new Set(cards.map((c) => c.id)))
@@ -331,12 +387,24 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               y={moving ? c.y + offset.dy : c.y}
               w={widthDraft?.id === c.id ? widthDraft.w : c.w}
               selected={selected.has(c.id)}
+              editing={editing === c.id}
+              minH={editing === c.id ? heights[c.id] : undefined}
               readOnly={readOnly}
               onMeasure={onMeasure}
             />
           )
         })}
       </div>
+      {editing && (
+        <EditingCard
+          doc={doc}
+          card={cards.find((c) => c.id === editing)}
+          view={view}
+          pageId={pageId}
+          onDone={stopEditing}
+          onMeasure={onMeasure}
+        />
+      )}
       {marquee && (
         <div
           className="cv-marquee"
@@ -374,7 +442,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   )
 }
 
-/** One card. Its text is a preview until the card editor arrives (R5-02). */
+/** One card on the board: its blocks drawn as plain HTML (the editor only for the card being edited). */
 const CardBox = memo(function CardBox({
   doc,
   card,
@@ -382,6 +450,8 @@ const CardBox = memo(function CardBox({
   y,
   w,
   selected,
+  editing,
+  minH,
   readOnly,
   onMeasure,
 }: {
@@ -391,11 +461,14 @@ const CardBox = memo(function CardBox({
   y: number
   w: number
   selected: boolean
+  editing: boolean
+  minH: number | undefined
   readOnly: boolean
   onMeasure: (id: string, h: number) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const text = cardText(doc, card.id)
+  const html = useCardHtml(doc, card.id)
+  const text = html === '' ? '' : cardText(doc, card.id)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -406,15 +479,115 @@ const CardBox = memo(function CardBox({
   return (
     <div
       ref={ref}
-      className={`cv-card is-${card.type}${selected ? ' is-selected' : ''}`}
+      className={`cv-card is-${card.type}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}`}
       data-card-id={card.id}
       data-color={card.color ?? undefined}
-      style={{ left: x, top: y, width: w }}
+      style={{ left: x, top: y, width: w, minHeight: minH }}
       role="group"
       aria-label={text.split('\n')[0] || ct('cv.cardEmpty')}
     >
-      <div className={`cv-card-body${text ? '' : ' is-empty'}`}>{text || ct('cv.cardEmpty')}</div>
+      {html ? (
+        // the schema's own markup (docToHtml), like an export: no editing, no script
+        <div className="cv-card-body wn-editor" dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <div className="cv-card-body is-empty">{html === null ? '' : ct('cv.cardEmpty')}</div>
+      )}
       {!readOnly && selected && <div className="cv-resize" data-resize aria-label={ct('cv.resize')} />}
     </div>
   )
 })
+
+/** A card's blocks as HTML, kept current while they change (null until the editor schema has loaded). */
+function useCardHtml(doc: Y.Doc, id: string): string | null {
+  const [html, setHtml] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const fragment = cardFragment(doc, id)
+    let io: Awaited<ReturnType<typeof loadDocIO>> | null = null
+    const render = () => {
+      if (!io || !alive) return
+      setHtml(fragment.length ? io.docToHtml(doc, cardFragmentName(id)) : '')
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(render, 120)
+    }
+    void loadDocIO().then((m) => {
+      io = m
+      render()
+    })
+    fragment.observeDeep(later)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+      fragment.unobserveDeep(later)
+    }
+  }, [doc, id])
+  return html
+}
+
+/**
+ * The card being edited (CV-04): the real editor, on a layer above the board at the card's
+ * place — not inside the scaled board, where the editor's floating menus would be mispositioned.
+ * CSS `zoom` gives it the board's scale.
+ */
+function EditingCard({
+  doc,
+  card,
+  view,
+  pageId,
+  onDone,
+  onMeasure,
+}: {
+  doc: Y.Doc
+  card: CardMeta | undefined
+  view: Viewport
+  pageId: string
+  onDone: () => void
+  onMeasure: (id: string, h: number) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const id = card?.id
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !id) return
+    const ro = new ResizeObserver(() => onMeasure(id, el.getBoundingClientRect().height / view.z))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [id, onMeasure, view.z])
+  if (!card) return null
+  return (
+    <div
+      ref={ref}
+      className={`cv-editing cv-card is-${card.type}`}
+      data-color={card.color ?? undefined}
+      data-editing-card={card.id}
+      style={{ left: card.x + view.x / view.z, top: card.y + view.y / view.z, width: card.w, zoom: view.z }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDownCapture={(e) => {
+        // Esc leaves the card — unless a menu is open (slash, mentions, emoji…): Esc closes that first
+        if (e.key !== 'Escape') return
+        if (document.querySelector('.slash-menu, .mention-menu, [role="menu"], [role="listbox"]')) return
+        e.preventDefault()
+        e.stopPropagation()
+        onDone()
+      }}
+    >
+      <Suspense fallback={null}>
+        <CardEditor
+          doc={doc}
+          field={cardFragmentName(card.id)}
+          pageId={pageId}
+          compact
+          // focus once the editor view is mounted (onReady comes before)
+          onReady={(ed) =>
+            requestAnimationFrame(() => {
+              if (!ed.isDestroyed) ed.commands.focus('end')
+            })
+          }
+        />
+      </Suspense>
+    </div>
+  )
+}

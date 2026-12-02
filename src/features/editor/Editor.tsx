@@ -59,6 +59,10 @@ interface Props {
   /** Locked page (WS-13): read-only until unlocked. */
   locked?: boolean
   onReady?: (editor: TEditor) => void
+  /** The fragment holding the blocks (R5-02: `card:<id>` on a canvas). */
+  field?: string
+  /** A canvas card (R5-02): no block handle beside the text. */
+  compact?: boolean
 }
 
 /**
@@ -83,7 +87,15 @@ const NESTED = {
   ],
 }
 
-export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Props) {
+export function Editor({
+  doc,
+  pageId,
+  focusBlock,
+  onReady,
+  locked = false,
+  field = 'default',
+  compact = false,
+}: Props) {
   debugCrash('editor')
   const { isTouch: coarse, layout } = useLayout()
   const schemaReadOnly = useStore(schemaStore, selectReadOnly)
@@ -94,8 +106,9 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
     {
       extensions: editorExtensions(doc, {
         pageId,
+        field,
         onInvalidContent: () => {
-          const found = findUnknownContent(doc.getXmlFragment('default'), docSchema())
+          const found = findUnknownContent(doc.getXmlFragment(field), docSchema())
           setUnknown([...found.nodes, ...found.marks])
         },
       }),
@@ -109,7 +122,7 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
         },
       },
     },
-    [doc, pageId],
+    [doc, pageId, field],
   )
 
   useEffect(() => {
@@ -382,7 +395,7 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
 
   return (
     <div className="editor-wrap" ref={wrapRef} onMouseMoveCapture={keepHandleOnTheWay}>
-      {!coarse && !readOnly && (
+      {!coarse && !readOnly && !compact && (
         <DragHandle
           editor={editor}
           // blocks inside columns get their own handle (feedback 3); the column itself is no target
@@ -413,7 +426,7 @@ export function Editor({ doc, pageId, focusBlock, onReady, locked = false }: Pro
           </div>
         </DragHandle>
       )}
-      {phoneHandle && (
+      {phoneHandle && !compact && (
         <button
           type="button"
           className="phone-grip"
