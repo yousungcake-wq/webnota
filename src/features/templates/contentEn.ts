@@ -111,4 +111,23 @@ export const templates: Template[] = [
       p('Keep page names short and clear; organize with sub-pages.'),
     ),
   },
+  {
+    id: 'brainstorm',
+    kind: 'canvas',
+    name: 'Brainstorm',
+    icon: '🧠',
+    cards: [
+      { x: 300, y: 0, w: 280, doc: doc(h(2, 'Topic')) },
+      { x: 0, y: 200, w: 220, note: 'yellow', doc: doc(p('Idea 1')) },
+      { x: 330, y: 200, w: 220, note: 'pink', doc: doc(p('Idea 2')) },
+      { x: 660, y: 200, w: 220, note: 'green', doc: doc(p('Idea 3')) },
+      { x: 300, y: 420, w: 280, doc: doc(h(3, 'Next steps'), tasks(['', ''])) },
+    ],
+    arrows: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [2, 4, 'pick'],
+    ],
+  },
 ]

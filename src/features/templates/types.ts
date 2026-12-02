@@ -35,7 +35,23 @@ export interface DbTemplate {
   by?: string
 }
 
-export type Template = DocTemplate | DbTemplate
+/** A canvas (R5-05): cards placed on the board, arrows between them by card index. */
+export interface CanvasTemplate {
+  id: string
+  kind: 'canvas'
+  name: string
+  icon: string
+  cards: {
+    x: number
+    y: number
+    w?: number
+    note?: 'yellow' | 'pink' | 'green' | 'blue' | 'purple' | 'orange' | 'gray' | 'white'
+    doc: PMJson
+  }[]
+  arrows?: [from: number, to: number, label?: string][]
+}
+
+export type Template = DocTemplate | DbTemplate | CanvasTemplate
 
 // small builders for the content files
 export const text = (t: string): PMJson => ({ type: 'text', text: t })

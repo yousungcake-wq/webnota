@@ -94,7 +94,9 @@ export async function pageToHtmlFile(viewId: string, opts: HtmlOptions = {}): Pr
   const release = retainDoc(name)
   let body: string
   try {
-    body = io.docToHtml(await openDoc(name))
+    const doc = await openDoc(name)
+    // a canvas (R5-05): cards where they sit on the board, in a box that scrolls sideways
+    body = view?.kind === 'canvas' ? `<div class="cv-scroll">${io.canvasToHtml(doc)}</div>` : io.docToHtml(doc)
   } finally {
     release()
   }
@@ -185,7 +187,7 @@ export async function pageToHtmlFile(viewId: string, opts: HtmlOptions = {}): Pr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<style>${STYLE}</style>
+<style>${STYLE}${view?.kind === 'canvas' ? io.CANVAS_CSS : ''}</style>
 ${opts.head ?? ''}
 </head>
 <body>

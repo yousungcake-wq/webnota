@@ -111,4 +111,23 @@ export const templates: Template[] = [
       p('문서 이름은 짧고 분명하게, 하위 페이지로 정리합니다.'),
     ),
   },
+  {
+    id: 'brainstorm',
+    kind: 'canvas',
+    name: '브레인스토밍',
+    icon: '🧠',
+    cards: [
+      { x: 300, y: 0, w: 280, doc: doc(h(2, '주제')) },
+      { x: 0, y: 200, w: 220, note: 'yellow', doc: doc(p('아이디어 1')) },
+      { x: 330, y: 200, w: 220, note: 'pink', doc: doc(p('아이디어 2')) },
+      { x: 660, y: 200, w: 220, note: 'green', doc: doc(p('아이디어 3')) },
+      { x: 300, y: 420, w: 280, doc: doc(h(3, '다음 할 일'), tasks(['', ''])) },
+    ],
+    arrows: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [2, 4, '골라서'],
+    ],
+  },
 ]

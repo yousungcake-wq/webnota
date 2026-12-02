@@ -15,7 +15,8 @@ import { getView, newId, updateView } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import { navigate } from '@/core/store/router'
 import { loadDocIO } from '@/features/editor'
-import type { DbTemplate, DocTemplate, Template, TemplateCell } from './types'
+import { addCard, addEdge, setEdgeLabel } from '@/core/model/canvas'
+import type { CanvasTemplate, DbTemplate, DocTemplate, Template, TemplateCell } from './types'
 
 const COLORS = ['gray', 'blue', 'green', 'orange', 'purple', 'pink', 'yellow']
 const DAY = 86_400_000
@@ -29,6 +30,25 @@ async function writeDoc(viewId: string, json: DocTemplate['doc']) {
     // an opened empty page holds one empty paragraph: replace it
     if (frag.length === 1 && frag.toJSON() === '<paragraph></paragraph>') doc.transact(() => frag.delete(0, 1))
     if (frag.length === 0) io.jsonIntoDoc(doc, json as Record<string, unknown>)
+  } finally {
+    release()
+  }
+}
+
+async function writeCanvas(viewId: string, t: CanvasTemplate) {
+  const name = pageDocName(viewId)
+  const release = retainDoc(name)
+  try {
+    const [doc, io] = await Promise.all([openDoc(name), loadDocIO()])
+    const ids = t.cards.map((c) => {
+      const id = addCard(doc, { x: c.x, y: c.y, w: c.w, ...(c.note ? { type: 'note', color: c.note } : {}) })
+      io.jsonIntoDoc(doc, c.doc as Record<string, unknown>, `card:${id}`)
+      return id
+    })
+    for (const [a, b, label] of t.arrows ?? []) {
+      const e = addEdge(doc, ids[a]!, ids[b]!)
+      if (e && label) setEdgeLabel(doc, e, label)
+    }
   } finally {
     release()
   }
@@ -89,7 +109,17 @@ async function createDb(t: DbTemplate, parentId: string | null, spaceId?: string
 export async function createFromTemplate(t: Template, parentId: string | null, spaceId?: string): Promise<string> {
   let viewId: string
   if (t.kind === 'database') viewId = await createDb(t, parentId, spaceId)
-  else {
+  else if (t.kind === 'canvas') {
+    viewId = createViewAt({
+      parentId,
+      spaceId,
+      title: t.name,
+      icon: { type: 'emoji', value: t.icon },
+      kind: 'canvas',
+      layout: 'canvas',
+    })
+    await writeCanvas(viewId, t)
+  } else {
     viewId = createViewAt({
       parentId,
       spaceId,

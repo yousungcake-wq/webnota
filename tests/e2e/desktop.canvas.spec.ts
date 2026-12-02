@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPage } from './helpers'
 import { makeImage } from './media'
 
@@ -198,5 +199,39 @@ test('canvas: sticky notes and colors, arrows with labels, image and page cards 
 
   await board.locator('.cv-card.is-page').dblclick()
   await expect(page.locator('.page-title')).toHaveValue('회의록')
+  check()
+})
+
+test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
+  const check = failOnConsoleErrors(page)
+  await page.addInitScript(() => localStorage.setItem('webnota:flags', JSON.stringify({ canvas: true })))
+  await openApp(page)
+  await page.click('.sidebar [data-new-page] >> nth=0')
+  await page.getByRole('menuitem', { name: '템플릿' }).click()
+  await page.getByRole('menuitem', { name: '🧠  브레인스토밍' }).click()
+  const board = page.locator('[data-canvas]')
+  await expect(board.locator('.cv-world .cv-card')).toHaveCount(5)
+  await expect(board.locator('.cv-edge:not(.is-drawing)')).toHaveCount(4)
+  await expect(board.locator('.cv-edge-label')).toHaveText('골라서')
+
+  const exportAs = async (kind: string) => {
+    await page.locator('.topbar').getByRole('button', { name: '더보기' }).click()
+    await page.getByRole('menuitem', { name: '내보내기' }).click()
+    const dl = page.waitForEvent('download')
+    await page.getByRole('menuitem', { name: kind, exact: true }).click()
+    return readFileSync((await (await dl).path())!, 'utf8')
+  }
+  const md = await exportAs('Markdown')
+  expect(md.indexOf('주제')).toBeLessThan(md.indexOf('아이디어 1'))
+  expect(md).toContain('---')
+  const html = await exportAs('HTML 파일')
+  expect(html).toContain('class="cv-board"')
+  expect((html.match(/class="cv-card/g) ?? []).length).toBe(5)
+  expect(html).toContain('골라서')
+
+  await page.waitForTimeout(2500) // live re-index is debounced 2 s
+  await page.goto('/#/search')
+  await page.getByPlaceholder('페이지 제목 검색').fill('아이디어')
+  await expect(page.locator('.list-item', { hasText: '브레인스토밍' })).toBeVisible()
   check()
 })
