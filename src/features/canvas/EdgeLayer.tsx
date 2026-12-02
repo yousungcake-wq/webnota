@@ -1,26 +1,29 @@
-import { memo, useEffect, useRef, useState } from 'react'
-import type * as Y from 'yjs'
-import { readEdges, type EdgeMeta } from '@/core/model/canvas'
-import { borderPoint, edgeLine, type Pt, type Rect } from './edgeGeom'
+import { memo, useRef, useState } from 'react'
+import type { Element, End } from '@/core/model/surface'
+import { borderPoint, type Pt, type Rect } from './edgeGeom'
 import { ct } from './i18n'
 
-/** The page's arrows, kept current. An arrow shows only while both its cards exist: card changes re-read too. */
-export function useEdges(doc: Y.Doc): EdgeMeta[] {
-  const [edges, setEdges] = useState<EdgeMeta[]>(() => readEdges(doc))
-  useEffect(() => {
-    const maps = [doc.getMap('edges'), doc.getMap('canvas')]
-    const update = () => setEdges(readEdges(doc))
-    for (const m of maps) m.observeDeep(update)
-    update()
-    return () => maps.forEach((m) => m.unobserveDeep(update))
-  }, [doc])
-  return edges
+const centerOf = (r: Rect): Pt => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+
+/** Where a connector is drawn: each end on its element's border (toward the other end) or at its free point. */
+export function connectorLine(e: Element, rectOf: (id: string) => Rect | null): { a: Pt; b: Pt; mid: Pt } | null {
+  const ends = [e.props.from as End | undefined, e.props.to as End | undefined]
+  const rects = ends.map((end) => (end?.id ? rectOf(end.id) : null))
+  const free = ends.map((end) => (end && !end.id && typeof end.x === 'number' ? { x: end.x, y: end.y ?? 0 } : null))
+  if (ends.some((end, i) => (end?.id ? !rects[i] : !free[i]))) return null // an end on a missing element
+  const [ra, rb] = rects
+  const [fa, fb] = free
+  if (ra && rb && ra.x < rb.x + rb.w && rb.x < ra.x + ra.w && ra.y < rb.y + rb.h && rb.y < ra.y + ra.h) return null
+  const ca = ra ? centerOf(ra) : fa!
+  const cb = rb ? centerOf(rb) : fb!
+  const a = ra ? borderPoint(ra, cb) : fa!
+  const b = rb ? borderPoint(rb, ca) : fb!
+  return { a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
 }
 
 /**
- * Arrows between cards (CV-06, spec/13 §5), in board coordinates inside the scaled board:
- * one SVG for the lines, labels as boxes at their middles. A wide invisible stroke makes a
- * thin arrow easy to hit.
+ * Connectors (CV-08, spec/13 §4), in board coordinates inside the scaled board: one SVG for
+ * the lines, labels as boxes at their middles. A wide invisible stroke makes a thin line easy to hit.
  */
 export const EdgeLines = memo(function EdgeLines({
   edges,
@@ -28,10 +31,10 @@ export const EdgeLines = memo(function EdgeLines({
   selected,
   link,
 }: {
-  edges: EdgeMeta[]
+  edges: Element[]
   rectOf: (id: string) => Rect | null
   selected: string | null
-  /** An arrow being drawn: from a card to the pointer. */
+  /** A connector being drawn: from an element to the pointer. */
   link: { from: string; to: Pt } | null
 }) {
   const from = link ? rectOf(link.from) : null
@@ -39,27 +42,43 @@ export const EdgeLines = memo(function EdgeLines({
   return (
     <svg className="cv-edges" aria-hidden>
       <defs>
-        <marker id="cv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <marker
+          id="cv-arrow"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
           <path d="M0 0 L10 5 L0 10 z" className="cv-arrowhead" />
         </marker>
-        <marker id="cv-arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <marker
+          id="cv-arrow-on"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
           <path d="M0 0 L10 5 L0 10 z" className="cv-arrowhead is-selected" />
         </marker>
       </defs>
       {edges.map((e) => {
-        const a = rectOf(e.from)
-        const b = rectOf(e.to)
-        const l = a && b ? edgeLine(a, b) : null
+        const l = connectorLine(e, rectOf)
         if (!l) return null
         const d = `M${l.a.x} ${l.a.y} L${l.b.x} ${l.b.y}`
         const on = selected === e.id
+        const head = `url(#${on ? 'cv-arrow-on' : 'cv-arrow'})`
         return (
           <g key={e.id}>
             <path d={d} className="cv-edge-hit" data-edge-id={e.id} />
             <path
               d={d}
               className={`cv-edge${on ? ' is-selected' : ''}`}
-              markerEnd={`url(#${on ? 'cv-arrow-on' : 'cv-arrow'})`}
+              markerEnd={(e.props.endCap ?? 'arrow') !== 'none' ? head : undefined}
+              markerStart={e.props.startCap && e.props.startCap !== 'none' ? head : undefined}
             />
           </g>
         )
@@ -84,7 +103,7 @@ export const EdgeLabels = memo(function EdgeLabels({
   onRename,
   onDone,
 }: {
-  edges: EdgeMeta[]
+  edges: Element[]
   rectOf: (id: string) => Rect | null
   selected: string | null
   editing: string | null
@@ -92,13 +111,13 @@ export const EdgeLabels = memo(function EdgeLabels({
   onDone: () => void
 }) {
   return edges.map((e) => {
-    if (!e.label && editing !== e.id) return null
-    const a = rectOf(e.from)
-    const b = rectOf(e.to)
-    const l = a && b ? edgeLine(a, b) : null
+    const label = typeof e.props.label === 'string' ? e.props.label : ''
+    if (!label && editing !== e.id) return null
+    const l = connectorLine(e, rectOf)
     if (!l) return null
     const style = { left: l.mid.x, top: l.mid.y }
-    if (editing === e.id) return <LabelInput key={e.id} edge={e} style={style} onRename={onRename} onDone={onDone} />
+    if (editing === e.id)
+      return <LabelInput key={e.id} id={e.id} label={label} style={style} onRename={onRename} onDone={onDone} />
     return (
       <div
         key={e.id}
@@ -106,29 +125,31 @@ export const EdgeLabels = memo(function EdgeLabels({
         data-edge-id={e.id}
         style={style}
       >
-        {e.label}
+        {label}
       </div>
     )
   })
 })
 
 function LabelInput({
-  edge,
+  id,
+  label,
   style,
   onRename,
   onDone,
 }: {
-  edge: EdgeMeta
+  id: string
+  label: string
   style: { left: number; top: number }
   onRename: (id: string, label: string) => void
   onDone: () => void
 }) {
-  const [value, setValue] = useState(edge.label)
+  const [value, setValue] = useState(label)
   const done = useRef(false)
   const commit = () => {
     if (done.current) return
     done.current = true
-    if (value.trim() !== edge.label) onRename(edge.id, value)
+    if (value.trim() !== label) onRename(id, value)
     onDone()
   }
   return (

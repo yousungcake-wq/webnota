@@ -27,7 +27,8 @@ import { createDatabaseView } from '@/features/database'
  */
 export function addPage(parentId: string | null = null, spaceId?: string, layout: ViewLayout = 'document') {
   if (layout !== 'document' && layout !== 'canvas') return void addDatabase(parentId, spaceId, layout)
-  const id = createViewAt({ parentId, spaceId, layout, kind: layout === 'canvas' ? 'canvas' : 'document' })
+  // "canvas" (CV-01): a document opened in canvas mode
+  const id = createViewAt({ parentId, spaceId, ...(layout === 'canvas' ? { mode: 'edgeless' as const } : {}) })
   if (parentId) toggleExpanded(parentId, true)
   navigate({ name: 'page', id })
   return id

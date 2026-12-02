@@ -607,3 +607,22 @@
   font-size: calc(24px * var(--text-scale, 1));
   margin: 0;
 }
+
+/* document / canvas mode (CV-01) */
+.cv-mode-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+.cv-mode-switch button[aria-pressed='true'] {
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+.page-notes {
+  margin-top: 24px;
+}
+.page-note {
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}

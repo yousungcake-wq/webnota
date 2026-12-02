@@ -15,7 +15,7 @@ import { getView, newId, updateView } from '@/core/model/views'
 import { toggleExpanded } from '@/core/store/prefs'
 import { navigate } from '@/core/store/router'
 import { loadDocIO } from '@/features/editor'
-import { addCard, addEdge, setEdgeLabel } from '@/core/model/canvas'
+import { addElement, BODY_FRAGMENT } from '@/core/model/surface'
 import type { CanvasTemplate, DbTemplate, DocTemplate, Template, TemplateCell } from './types'
 
 const COLORS = ['gray', 'blue', 'green', 'orange', 'purple', 'pink', 'yellow']
@@ -40,15 +40,29 @@ async function writeCanvas(viewId: string, t: CanvasTemplate) {
   const release = retainDoc(name)
   try {
     const [doc, io] = await Promise.all([openDoc(name), loadDocIO()])
+    // the page body's note above the cards
+    const top = Math.min(...t.cards.map((c) => c.y))
+    const left = Math.min(...t.cards.map((c) => c.x))
+    addElement(doc, { type: 'note', x: left, y: top - 240, w: 720, h: 160, fragment: BODY_FRAGMENT, color: 'white' })
     const ids = t.cards.map((c) => {
-      const id = addCard(doc, { x: c.x, y: c.y, w: c.w, ...(c.note ? { type: 'note', color: c.note } : {}) })
-      io.jsonIntoDoc(doc, c.doc as Record<string, unknown>, `card:${id}`)
+      const id = newId()
+      io.jsonIntoDoc(doc, c.doc as Record<string, unknown>, `note:${id}`)
+      addElement(doc, { id, type: 'note', x: c.x, y: c.y, w: c.w ?? 280, h: 120, color: c.note ?? 'white' })
       return id
     })
-    for (const [a, b, label] of t.arrows ?? []) {
-      const e = addEdge(doc, ids[a]!, ids[b]!)
-      if (e && label) setEdgeLabel(doc, e, label)
-    }
+    for (const [a, b, label] of t.arrows ?? [])
+      addElement(doc, {
+        type: 'connector',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        from: { id: ids[a] },
+        to: { id: ids[b] },
+        mode: 'straight',
+        endCap: 'arrow',
+        label: label ?? '',
+      })
   } finally {
     release()
   }
@@ -115,8 +129,7 @@ export async function createFromTemplate(t: Template, parentId: string | null, s
       spaceId,
       title: t.name,
       icon: { type: 'emoji', value: t.icon },
-      kind: 'canvas',
-      layout: 'canvas',
+      mode: 'edgeless',
     })
     await writeCanvas(viewId, t)
   } else {

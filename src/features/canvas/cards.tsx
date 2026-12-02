@@ -1,7 +1,7 @@
 import { FileQuestion } from 'lucide-react'
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
-import { cardFragment, cardFragmentName, cardText, type CardMeta } from '@/core/model/canvas'
+import type { Element } from '@/core/model/surface'
 import { useViews } from '@/core/store/views'
 import { loadDocIO, loadEditor } from '@/features/editor'
 import { useImageSrc } from '@/features/files'
@@ -12,8 +12,12 @@ import type { Viewport } from './viewport'
 
 const CardEditor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 
-/** Cards with blocks (the others are an image or a page link). */
-export const hasBlocks = (c: CardMeta) => c.type === 'text' || c.type === 'note'
+/** The block fragment of a note element ('' for other elements). */
+export const fragmentOf = (e: Element) =>
+  e.type === 'note' && typeof e.props.fragment === 'string' ? e.props.fragment : ''
+/** Elements with blocks (the others are an image or a page link). */
+export const hasBlocks = (e: Element) => !!fragmentOf(e)
+const colorOf = (e: Element) => (typeof e.props.color === 'string' ? e.props.color : undefined)
 
 /** One card on the board: its blocks drawn as plain HTML (the editor only for the card being edited). */
 export const CardBox = memo(function CardBox({
@@ -30,7 +34,7 @@ export const CardBox = memo(function CardBox({
   onMeasure,
 }: {
   doc: Y.Doc
-  card: CardMeta
+  card: Element
   x: number
   y: number
   w: number
@@ -53,18 +57,18 @@ export const CardBox = memo(function CardBox({
   return (
     <div
       ref={ref}
-      className={`cv-card is-${card.type}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}`}
+      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}`}
       data-card-id={card.id}
-      data-color={card.color ?? undefined}
+      data-color={colorOf(card)}
       style={{ left: x, top: y, width: w, minHeight: minH }}
       role="group"
     >
       {card.type === 'image' ? (
-        <ImageBody fileId={card.fileId} />
+        <ImageBody fileId={typeof card.props.fileId === 'string' ? card.props.fileId : null} />
       ) : card.type === 'page' ? (
-        <PageBody pageId={card.pageId} />
+        <PageBody pageId={typeof card.props.pageId === 'string' ? card.props.pageId : null} />
       ) : (
-        <BlocksBody doc={doc} id={card.id} />
+        <BlocksBody doc={doc} field={fragmentOf(card)} />
       )}
       {!readOnly && selected && <div className="cv-resize" data-resize aria-label={ct('cv.resize')} />}
       {!readOnly && connectable && <div className="cv-connect" data-connect title={ct('cv.connect')} />}
@@ -72,9 +76,9 @@ export const CardBox = memo(function CardBox({
   )
 })
 
-function BlocksBody({ doc, id }: { doc: Y.Doc; id: string }) {
-  const html = useCardHtml(doc, id)
-  const text = html ? cardText(doc, id) : ''
+function BlocksBody({ doc, field }: { doc: Y.Doc; field: string }) {
+  const html = useCardHtml(doc, field)
+  const text = html ? (doc.getXmlFragment(field).toDOM().textContent?.trim() ?? '') : ''
   return html ? (
     // the schema's own markup (docToHtml), like an export: no editing, no script
     <div
@@ -112,16 +116,16 @@ function PageBody({ pageId }: { pageId: string | null }) {
 }
 
 /** A card's blocks as HTML, kept current while they change (null until the editor schema has loaded). */
-function useCardHtml(doc: Y.Doc, id: string): string | null {
+function useCardHtml(doc: Y.Doc, field: string): string | null {
   const [html, setHtml] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
-    const fragment = cardFragment(doc, id)
+    const fragment = doc.getXmlFragment(field)
     let io: Awaited<ReturnType<typeof loadDocIO>> | null = null
     const render = () => {
       if (!io || !alive) return
-      setHtml(fragment.length ? io.docToHtml(doc, cardFragmentName(id)) : '')
+      setHtml(fragment.length ? io.docToHtml(doc, field) : '')
     }
     const later = () => {
       clearTimeout(timer)
@@ -137,7 +141,7 @@ function useCardHtml(doc: Y.Doc, id: string): string | null {
       clearTimeout(timer)
       fragment.unobserveDeep(later)
     }
-  }, [doc, id])
+  }, [doc, field])
   return html
 }
 
@@ -155,7 +159,7 @@ export function EditingCard({
   onMeasure,
 }: {
   doc: Y.Doc
-  card: CardMeta | undefined
+  card: Element | undefined
   view: Viewport
   pageId: string
   onDone: () => void
@@ -175,7 +179,7 @@ export function EditingCard({
     <div
       ref={ref}
       className={`cv-editing cv-card is-${card.type}`}
-      data-color={card.color ?? undefined}
+      data-color={colorOf(card)}
       data-editing-card={card.id}
       style={{ left: card.x + view.x / view.z, top: card.y + view.y / view.z, width: card.w, zoom: view.z }}
       onPointerDown={(e) => e.stopPropagation()}
@@ -191,7 +195,7 @@ export function EditingCard({
       <Suspense fallback={null}>
         <CardEditor
           doc={doc}
-          field={cardFragmentName(card.id)}
+          field={fragmentOf(card)}
           pageId={pageId}
           compact
           // focus once the editor view is mounted (onReady comes before)
@@ -214,16 +218,16 @@ export function CardSheet({
   onClose,
 }: {
   doc: Y.Doc
-  card: CardMeta | undefined
+  card: Element | undefined
   pageId: string
   onClose: () => void
 }) {
   if (!card) return null
   return (
     <Sheet title={ct('cv.editCard')} onClose={onClose} size="full">
-      <div className={`cv-sheet-card is-${card.type}`} data-color={card.color ?? undefined} data-sheet-card={card.id}>
+      <div className={`cv-sheet-card is-${card.type}`} data-color={colorOf(card)} data-sheet-card={card.id}>
         <Suspense fallback={null}>
-          <CardEditor doc={doc} field={cardFragmentName(card.id)} pageId={pageId} compact />
+          <CardEditor doc={doc} field={fragmentOf(card)} pageId={pageId} compact />
         </Suspense>
       </div>
     </Sheet>

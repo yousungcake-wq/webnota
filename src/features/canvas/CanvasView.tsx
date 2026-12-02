@@ -1,35 +1,32 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import * as Y from 'yjs'
 import {
-  addCard,
-  addEdge,
-  bringToFront,
-  cardFragment,
-  deleteCards,
-  deleteEdges,
-  duplicateCards,
-  moveCards,
-  readCards,
-  setCardColor,
-  setCardWidth,
-  setEdgeLabel,
-  type CardMeta,
-} from '@/core/model/canvas'
+  addElement,
+  deleteElements,
+  duplicateElements,
+  moveElements,
+  readElements,
+  reorder,
+  setInPage,
+  surfaceOf,
+  updateElement,
+  updateElements,
+  type NewElement,
+} from '@/core/model/surface'
 import { navigate } from '@/core/store/router'
 import { useLayout } from '@/platform/layout'
-import { CardBox, CardSheet, EditingCard, hasBlocks } from './cards'
+import { CardBox, CardSheet, EditingCard, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
-import { EdgeLabels, EdgeLines, useEdges } from './EdgeLayer'
+import { EdgeLabels, EdgeLines } from './EdgeLayer'
 import { ct, loadCanvasMessages } from './i18n'
 import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind } from './MakeTools'
 import { PagePicker } from './PagePicker'
 import { SelectionBar } from './SelectionBar'
+import { isBody, isBox, useElements } from './useElements'
 import { useSavedViewport } from './useSavedViewport'
 import { fitBox, toWorld, zoomAt, type Viewport } from './viewport'
 import './canvas.css'
 
-/** Rough card height for culling and "fit" before the card has been measured. */
-const EST_H = 160
 /** Cards this far (world px) outside the screen are still drawn: no pop-in while panning. */
 const MARGIN = 400
 
@@ -41,9 +38,9 @@ type Drag =
   | { kind: 'connect'; from: string }
 
 /**
- * A canvas page (R5, spec/13): cards on an endless board. Moving and zooming change only this
- * device's viewport; card changes go to the page document (core/model/canvas) — a drag is
- * shown locally and written once when it ends.
+ * A page in canvas mode (R5, spec/13): its body note and other elements on an endless board.
+ * Moving and zooming change only this device's viewport; element changes go to the page
+ * document (core/model/surface) — a drag is shown locally and written once when it ends.
  */
 export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; pageId: string; readOnly: boolean }) {
   use(loadCanvasMessages())
@@ -56,16 +53,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const placeAt = useRef<Pt | null>(null) // where a picked image or page goes (screen px)
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const rootRef = useRef<HTMLDivElement>(null)
-  const [cards, setCards] = useState<CardMeta[]>(() => readCards(doc))
-  useEffect(() => {
-    const map = doc.getMap('canvas')
-    const update = () => setCards(readCards(doc))
-    map.observeDeep(update)
-    update()
-    return () => map.unobserveDeep(update)
-  }, [doc])
-
-  const edges = useEdges(doc)
+  const elements = useElements(doc, readOnly)
+  const cards = useMemo(() => elements.filter(isBox), [elements])
+  const edges = useMemo(() => elements.filter((e) => e.type === 'connector'), [elements])
+  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null)
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
   const [link, setLink] = useState<{ from: string; to: Pt } | null>(null) // an arrow being drawn
@@ -76,15 +67,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<string | null>(null)
-  // canvas undo (CV-05): cards and arrows, and the blocks of cards (so a deleted card comes back
-  // whole); typing inside a card has its own history in the card editor (another origin)
-  const undo = useMemo(
-    () => new Y.UndoManager([doc.getMap('canvas'), doc.getMap('edges')], { captureTimeout: 0 }),
-    [doc],
-  )
+  // canvas undo: elements, and the blocks of notes (so a deleted note comes back whole); typing
+  // inside a note has its own history in the note's editor (another origin)
+  const undo = useMemo(() => new Y.UndoManager([surfaceOf(doc)], { captureTimeout: 0 }), [doc])
   useEffect(() => () => undo.destroy(), [undo])
   useEffect(() => {
-    for (const c of cards) undo.addToScope(cardFragment(doc, c.id))
+    for (const c of cards) if (hasBlocks(c) && !isBody(c)) undo.addToScope(doc.getXmlFragment(fragmentOf(c)))
   }, [cards, doc, undo])
   const stopEditing = useCallback(() => {
     setEditing(null)
@@ -166,7 +154,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const p = local(e)
     const resize = (e.target as HTMLElement).closest<HTMLElement>('[data-resize]')
     const card = cardAt(e.target)
-    const edge = (e.target as Element).closest<HTMLElement | SVGElement>('[data-edge-id]')
+    const edge = (e.target as HTMLElement).closest<HTMLElement | SVGElement>('[data-edge-id]')
     setSelectedEdge(edge ? edge.dataset.edgeId! : null)
     if (edge) {
       setSelected(new Set())
@@ -177,7 +165,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       setLink({ from: card.dataset.cardId!, to: toWorld(viewRef.current, p.x, p.y) })
       return
     }
-    if (resize && card && !readOnly) {
+    if (resize && card && !readOnly && !byId.get(card.dataset.cardId!)?.locked) {
       const id = card.dataset.cardId!
       drag.current = { kind: 'resize', sx: p.x, id, w0: cards.find((c) => c.id === id)!.w }
       return
@@ -257,7 +245,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const b = toWorld(v, box.x + box.w, box.y + box.h)
       const hit = new Set(d.base)
       for (const c of cards) {
-        const h = heights[c.id] ?? EST_H
+        const h = heights[c.id] ?? c.h
         if (c.x < b.x && c.x + c.w > a.x && c.y < b.y && c.y + h > a.y) hit.add(c.id)
       }
       setSelected(hit)
@@ -277,14 +265,25 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (!d) return
     if (d.kind === 'connect') {
       const to = cardUnder(e.clientX, e.clientY)?.dataset.cardId
-      if (to) addEdge(doc, d.from, to)
+      if (to && to !== d.from)
+        addElement(doc, {
+          type: 'connector',
+          x: 0,
+          y: 0,
+          w: 1,
+          h: 1,
+          from: { id: d.from },
+          to: { id: to },
+          mode: 'straight',
+          endCap: 'arrow',
+        })
       setLink(null)
     } else if (d.kind === 'move' && d.moved && offset && d.ids.length) {
-      moveCards(doc, d.ids, offset.dx, offset.dy)
+      moveElements(doc, d.ids, offset.dx, offset.dy)
     } else if (d.kind === 'move' && !d.moved && d.reopen && e.type === 'pointerup') {
       openCard(d.reopen)
     } else if (d.kind === 'resize' && widthDraft) {
-      setCardWidth(doc, widthDraft.id, widthDraft.w)
+      updateElement(doc, widthDraft.id, { w: Math.round(widthDraft.w) })
     } else if (d.kind === 'pan' && !d.moved && !e.shiftKey) {
       setSelected(new Set()) // a click on the empty board
     }
@@ -294,20 +293,20 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }
 
   const newCardAt = useCallback(
-    (sx: number, sy: number, extra: Omit<Parameters<typeof addCard>[1], 'x' | 'y'> = {}) => {
+    (sx: number, sy: number, extra: Partial<NewElement> = {}) => {
       if (readOnly) return
       const w = toWorld(viewRef.current, sx, sy)
-      // never exactly on top of another card (the "+" button pressed again and again)
-      const cw = extra.w ?? 280
+      // never exactly on top of another element (the "+" button pressed again and again)
+      const cw = extra.w ?? 360
       let x = w.x - cw / 2
       let y = w.y - 30
-      const taken = readCards(doc)
+      const taken = readElements(doc).filter(isBox)
       // centers this close count as the same place (cards of other widths too)
       while (taken.some((c) => Math.abs(c.x + c.w / 2 - (x + cw / 2)) < 16 && Math.abs(c.y - y) < 16)) {
         x += 24
         y += 24
       }
-      const id = addCard(doc, { ...extra, x, y })
+      const id = addElement(doc, { type: 'note', color: 'white', w: cw, h: 120, ...extra, x, y })
       setSelected(new Set([id]))
       rootRef.current?.focus({ preventScroll: true }) // from a toolbar button: keys go to the board (Enter edits)
       return id
@@ -320,7 +319,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const card = cards.find((c) => c.id === id)
     if (!card) return
     if (card.type === 'page') {
-      if (card.pageId) navigate({ name: 'page', id: card.pageId })
+      if (typeof card.props.pageId === 'string') navigate({ name: 'page', id: card.props.pageId })
       return
     }
     if (readOnly || !hasBlocks(card)) return
@@ -333,7 +332,9 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const addImages = async (files: File[], sx: number, sy: number) => {
     if (readOnly) return
     const added = await storeImages(files)
-    added.forEach((img, i) => newCardAt(sx + i * 24, sy + i * 24, { type: 'image', fileId: img.id, w: img.w }))
+    added.forEach((img, i) =>
+      newCardAt(sx + i * 24, sy + i * 24, { type: 'image', fileId: img.id, w: img.w, h: Math.round(img.w * 0.75) }),
+    )
   }
 
   const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -366,9 +367,13 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       setSelectedEdge(null)
       return setSelected(new Set())
     }
+    if (e.shiftKey && !mod && (e.code === 'Digit1' || e.code === 'Digit0')) {
+      e.preventDefault() // Shift+1: everything, Shift+0: 100% (CV-02)
+      return e.code === 'Digit1' ? fit() : setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2))
+    }
     if (!readOnly && selectedEdge && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault()
-      deleteEdges(doc, [selectedEdge])
+      deleteElements(doc, [selectedEdge])
       return setSelectedEdge(null)
     }
     if (!readOnly && selectedEdge && e.key === 'Enter') {
@@ -395,20 +400,20 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const ids = [...selected]
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
-      deleteCards(doc, ids)
+      deleteElements(doc, ids)
       setSelected(new Set())
     } else if (mod && e.key.toLowerCase() === 'd') {
       e.preventDefault()
-      setSelected(new Set(duplicateCards(doc, ids)))
-    } else if (mod && e.key === ']') {
+      setSelected(new Set(duplicateElements(doc, ids)))
+    } else if (mod && (e.key === ']' || e.key === '[')) {
       e.preventDefault()
-      bringToFront(doc, ids)
+      reorder(doc, ids, e.key === ']' ? (e.shiftKey ? 'front' : 'forward') : e.shiftKey ? 'back' : 'backward')
     } else if (e.key.startsWith('Arrow')) {
       e.preventDefault()
       const step = e.shiftKey ? 10 : 1
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-      moveCards(doc, ids, dx, dy)
+      moveElements(doc, ids, dx, dy)
     }
   }
 
@@ -417,7 +422,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const xs = cards.map((c) => c.x)
     const ys = cards.map((c) => c.y)
     const x2 = cards.map((c) => c.x + c.w)
-    const y2 = cards.map((c) => c.y + (heights[c.id] ?? EST_H))
+    const y2 = cards.map((c) => c.y + (heights[c.id] ?? c.h))
     const box = {
       x: Math.min(...xs),
       y: Math.min(...ys),
@@ -435,13 +440,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const b = toWorld(view, size.w, size.h)
     const m = MARGIN / Math.max(view.z, 0.25)
     return cards.filter((c) => {
-      const h = heights[c.id] ?? EST_H
+      const h = heights[c.id] ?? c.h
       return c.x < b.x + m && c.x + c.w > a.x - m && c.y < b.y + m && c.y + h > a.y - m
     })
   }, [cards, view, size, heights])
 
   /** A card's box as drawn now (a move or resize in progress included) — arrows follow it. */
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards])
   // stable while only the view changes: the arrow layers skip panning and zooming (500 cards, R5-06)
   const rectOf = useCallback(
     (id: string): Rect | null => {
@@ -452,12 +456,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         x: moving ? c.x + offset.dx : c.x,
         y: moving ? c.y + offset.dy : c.y,
         w: widthDraft?.id === id ? widthDraft.w : c.w,
-        h: heights[id] ?? EST_H,
+        h: heights[id] ?? c.h,
       }
     },
     [byId, offset, selected, widthDraft, heights],
   )
-  const renameEdge = useCallback((id: string, label: string) => setEdgeLabel(doc, id, label), [doc])
+  const renameEdge = useCallback((id: string, label: string) => updateElement(doc, id, { label: label.trim() }), [doc])
   const labelDone = useCallback(() => {
     setLabelEdit(null)
     rootRef.current?.focus({ preventScroll: true })
@@ -473,7 +477,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   /** The toolbar and the long-press menu (CV-07, CV-08). */
   const make = (kind: MakeKind, at: Pt = center()) => {
     if (kind === 'card') newCardAt(at.x, at.y)
-    else if (kind === 'note') newCardAt(at.x, at.y, { type: 'note', color: 'yellow', w: 220 })
+    else if (kind === 'note') newCardAt(at.x, at.y, { color: 'yellow', w: 220 })
     else {
       placeAt.current = at
       if (kind === 'image') fileInput.current?.click()
@@ -567,7 +571,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           aria-hidden
         />
       )}
-      {!cards.length && <p className="cv-empty">{isTouch ? ct('cv.emptyTouch') : ct('cv.empty')}</p>}
+      {cards.length < 2 && !readOnly && <p className="cv-empty">{isTouch ? ct('cv.emptyTouch') : ct('cv.empty')}</p>}
       {selected.size > 1 && (
         <p className="cv-ui cv-count" aria-live="polite">
           {ct('cv.selected', { n: selected.size })}
@@ -593,19 +597,30 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         <SelectionBar
           cards={selCards}
           edge={!!selectedEdge}
-          onColor={(color) => selCards.forEach((c) => c.type === 'note' && setCardColor(doc, c.id, color))}
-          onFront={() => bringToFront(doc, [...selected])}
-          onDuplicate={() => setSelected(new Set(duplicateCards(doc, [...selected])))}
+          onColor={(color) =>
+            updateElements(
+              doc,
+              Object.fromEntries(selCards.filter((c) => c.type === 'note').map((c) => [c.id, { color }])),
+            )
+          }
+          onFront={() => reorder(doc, [...selected], 'front')}
+          onDuplicate={() => setSelected(new Set(duplicateElements(doc, [...selected])))}
+          inPage={selCards[0]?.props.inPage === true}
+          onInPage={
+            selCards.length === 1 && selCards[0]!.type === 'note' && !isBody(selCards[0]!)
+              ? () => setInPage(doc, selCards[0]!.id, selCards[0]!.props.inPage !== true)
+              : undefined
+          }
           onRename={() => selectedEdge && setLabelEdit(selectedEdge)}
           onEdit={
             phone && selCards.length === 1 && hasBlocks(selCards[0]!) ? () => openCard(selCards[0]!.id) : undefined
           }
           onDelete={() => {
             if (selectedEdge) {
-              deleteEdges(doc, [selectedEdge])
+              deleteElements(doc, [selectedEdge])
               setSelectedEdge(null)
             } else {
-              deleteCards(doc, [...selected])
+              deleteElements(doc, [...selected])
               setSelected(new Set())
             }
           }}

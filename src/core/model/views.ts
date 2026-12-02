@@ -13,15 +13,19 @@ export { ReadOnlyError } from './guard'
 export type IconValue =
   { type: 'emoji'; value: string } | { type: 'icon'; value: string; color?: string } | { type: 'file'; value: string }
 
-export type ViewKind = 'document' | 'database' | 'canvas'
-/** Kinds this app shows; an older app skips kinds it does not know (a canvas, R5). */
+export type ViewKind = 'document' | 'database'
+/** Kinds this app shows ('canvas': a v29 canvas page, shown as a document in canvas mode). */
 const KINDS = new Set<string>(['document', 'database', 'canvas'])
+/** How a document is shown (R5, spec/13): as a page or on the canvas. */
+export type ViewMode = 'page' | 'edgeless'
 export type ViewLayout = 'document' | 'grid' | 'board' | 'calendar' | 'canvas'
 
 export interface ViewMeta {
   id: string
   kind: ViewKind
   layout: ViewLayout
+  /** Documents: the mode last opened (CV-01). */
+  mode: ViewMode
   /** kind=database: the database the view shows (M5-01: several views may share one). */
   databaseId: string | null
   /** An inline database view inside a document (M5-10): not in the sidebar. */
@@ -229,8 +233,9 @@ function toMeta(doc: Y.Doc, id: string, m: YMap, spaceIds: Map<string, string>, 
   const num = (k: string) => (typeof m.get(k) === 'number' ? (m.get(k) as number) : 0)
   return {
     id,
-    kind: m.get('kind') === 'database' ? 'database' : m.get('kind') === 'canvas' ? 'canvas' : 'document',
-    layout: (str('layout') || 'document') as ViewLayout,
+    kind: m.get('kind') === 'database' ? 'database' : 'document',
+    layout: (m.get('kind') === 'canvas' ? 'document' : str('layout') || 'document') as ViewLayout,
+    mode: m.get('mode') === 'edgeless' || m.get('kind') === 'canvas' ? 'edgeless' : 'page',
     databaseId: str('databaseId') || null,
     embedded: m.get('embedded') === true,
     title: str('title'),
@@ -417,6 +422,7 @@ export interface CreateViewOptions {
   icon?: IconValue | null
   kind?: ViewKind
   layout?: ViewLayout
+  mode?: ViewMode
   databaseId?: string | null
   /** Inline database view (M5-10): hidden from the sidebar. */
   embedded?: boolean
@@ -434,6 +440,7 @@ export function createView(doc: Y.Doc, opts: CreateViewOptions = {}): string {
     const m = new Y.Map<unknown>()
     m.set('kind', opts.kind ?? 'document')
     m.set('layout', opts.layout ?? 'document')
+    if (opts.mode === 'edgeless') m.set('mode', 'edgeless')
     m.set('databaseId', opts.databaseId ?? null)
     m.set('parentId', parent)
     m.set('order', keyAfter(doc, parent, opts.after))
@@ -452,7 +459,7 @@ export function createView(doc: Y.Doc, opts: CreateViewOptions = {}): string {
   return id
 }
 
-export type ViewPatch = Partial<Pick<ViewMeta, 'title' | 'icon' | 'locked' | 'favorite' | 'deletedAt'>>
+export type ViewPatch = Partial<Pick<ViewMeta, 'title' | 'icon' | 'locked' | 'favorite' | 'deletedAt' | 'mode'>>
 
 export function updateView(doc: Y.Doc, id: string, patch: ViewPatch) {
   assertWritable()
@@ -467,6 +474,10 @@ export function updateView(doc: Y.Doc, id: string, patch: ViewPatch) {
           if (!favs.has(id)) favs.set(id, generateKeyBetween(maxValue(favs), null))
         } else favoritesOf(doc, false)?.delete(id)
         continue // per-user state: not a change to the view
+      }
+      if (k === 'mode') {
+        if ((m.get('mode') ?? 'page') !== v) m.set('mode', v)
+        continue // which mode was last opened: not an edit of the page
       }
       if (k === 'icon' && JSON.stringify(m.get('icon') ?? null) === JSON.stringify(v ?? null)) continue
       if (m.get(k) === v) continue
@@ -605,7 +616,8 @@ export function duplicateViewMeta(doc: Y.Doc, id: string, title: string): string
     title,
     icon: readIcon(src.get('icon')),
     kind: src.get('kind') === 'database' ? 'database' : 'document',
-    layout: (src.get('layout') as ViewLayout) ?? 'document',
+    layout: src.get('kind') === 'canvas' ? 'document' : ((src.get('layout') as ViewLayout) ?? 'document'),
+    mode: src.get('mode') === 'edgeless' || src.get('kind') === 'canvas' ? 'edgeless' : 'page',
     databaseId: (src.get('databaseId') as string | null) ?? null,
     after: id,
   })

@@ -9,7 +9,7 @@ const DONE = 'webnota:qa-seed-canvas'
 
 export async function seedCanvas() {
   if (localStorage.getItem(DONE)) return
-  const id = createViewAt({ title: 'QA canvas 500', kind: 'canvas', layout: 'canvas' })
+  const id = createViewAt({ title: 'QA canvas 500', mode: 'edgeless' })
   const doc = await openDoc(pageDocName(id))
   const ids: string[] = []
   doc.transact(() => {

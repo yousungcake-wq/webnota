@@ -95,8 +95,9 @@ export async function pageToHtmlFile(viewId: string, opts: HtmlOptions = {}): Pr
   let body: string
   try {
     const doc = await openDoc(name)
-    // a canvas (R5-05): cards where they sit on the board, in a box that scrolls sideways
-    body = view?.kind === 'canvas' ? `<div class="cv-scroll">${io.canvasToHtml(doc)}</div>` : io.docToHtml(doc)
+    // last seen on the canvas (spec/13 §5): elements where they sit, in a box that scrolls sideways
+    const board = view?.mode === 'edgeless' ? io.canvasToHtml(doc) : ''
+    body = board ? `<div class="cv-scroll">${board}</div>` : io.docToHtml(doc)
   } finally {
     release()
   }
@@ -187,7 +188,7 @@ export async function pageToHtmlFile(viewId: string, opts: HtmlOptions = {}): Pr
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<style>${STYLE}${view?.kind === 'canvas' ? io.CANVAS_CSS : ''}</style>
+<style>${STYLE}${view?.mode === 'edgeless' ? io.CANVAS_CSS : ''}</style>
 ${opts.head ?? ''}
 </head>
 <body>

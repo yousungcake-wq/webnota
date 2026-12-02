@@ -1,6 +1,7 @@
-import { ArrowUpToLine, Copy, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpToLine, BookOpen, Copy, Pencil, Trash2 } from 'lucide-react'
 import { t } from '@/core/i18n'
-import { NOTE_COLORS, type CardMeta, type NoteColor } from '@/core/model/canvas'
+import { NOTE_COLORS, type NoteColor } from '@/core/model/canvas'
+import type { Element } from '@/core/model/surface'
 import { IconButton } from '@/ui'
 import { ct } from './i18n'
 
@@ -24,9 +25,11 @@ export function SelectionBar({
   onDuplicate,
   onRename,
   onEdit,
+  inPage,
+  onInPage,
   onDelete,
 }: {
-  cards: CardMeta[]
+  cards: Element[]
   edge: boolean
   onColor: (c: NoteColor) => void
   onFront: () => void
@@ -34,6 +37,9 @@ export function SelectionBar({
   onRename: () => void
   /** Phones: open the one selected card in a sheet. */
   onEdit?: () => void
+  /** One note (not the body): shown in page mode? (CV-03) */
+  inPage?: boolean
+  onInPage?: () => void
   onDelete: () => void
 }) {
   const notes = cards.some((c) => c.type === 'note')
@@ -62,6 +68,17 @@ export function SelectionBar({
         </button>
       ) : (
         <>
+          {onInPage && (
+            <button
+              type="button"
+              className={`cv-tool${inPage ? ' is-on' : ''}`}
+              aria-pressed={!!inPage}
+              onClick={onInPage}
+              data-in-page
+            >
+              <BookOpen size={16} aria-hidden /> <span className="cv-tool-label">{ct('cv.inPage')}</span>
+            </button>
+          )}
           {onEdit && <IconButton size="sm" icon={Pencil} label={ct('cv.edit')} onClick={onEdit} data-selection-edit />}
           <IconButton size="sm" icon={ArrowUpToLine} label={ct('cv.front')} onClick={onFront} />
           <IconButton size="sm" icon={Copy} label={ct('cv.duplicate')} onClick={onDuplicate} />

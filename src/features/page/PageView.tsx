@@ -1,9 +1,20 @@
 import type { Editor as TEditor } from '@tiptap/react'
-import { ChevronLeft, ImagePlus, Lock, MoreHorizontal, PanelLeft, Share2, SmilePlus, Star } from 'lucide-react'
+import {
+  ChevronLeft,
+  FileText,
+  ImagePlus,
+  Lock,
+  MoreHorizontal,
+  PanelLeft,
+  Shapes,
+  Share2,
+  SmilePlus,
+  Star,
+} from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
 import { viewDoc, ws } from '@/core/docs/workspace'
-import { ancestorsOf, getView, updateView, type ViewMeta } from '@/core/model/views'
+import { ancestorsOf, getView, updateView, type ViewMeta, type ViewMode } from '@/core/model/views'
 import { useY } from '@/core/store/useY'
 import { displayTitle } from './titles'
 import { openIconPicker } from './overlays'
@@ -14,7 +25,7 @@ import { schemaStore } from '@/core/schema'
 import { useStore } from '@/core/store/useStore'
 import { goBack, href, navigate, useRoute } from '@/core/store/router'
 import { loadEditor } from '@/features/editor'
-import { loadCanvasView } from '@/features/canvas'
+import { loadCanvasView, loadPageNotes } from '@/features/canvas'
 import { loadDatabase } from '@/features/database'
 import * as Y from 'yjs'
 import { setCover } from '@/core/model/page'
@@ -40,6 +51,7 @@ const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 // Database views (spec/05) are their own lazy chunk.
 const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.DatabaseView })))
 const CanvasView = lazy(loadCanvasView) // R5
+const PageNotes = lazy(loadPageNotes)
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
 const CollabPeople = lazy(loadCollabPeople)
@@ -87,7 +99,10 @@ export function PageView({
   }, [id])
 
   const isDb = page?.kind === 'database'
-  const isCanvas = page?.kind === 'canvas'
+  // document or canvas mode (CV-01): the last one opened, synced; a pick shows at once
+  const [modePick, setModePick] = useState<{ id: string; mode: ViewMode } | null>(null)
+  const mode = modePick?.id === id ? modePick.mode : (page?.mode ?? 'page')
+  const isCanvas = !isDb && mode === 'edgeless'
   useEffect(() => {
     if (isDb) return // a database keeps its data in db/<id> (spec/02 §4), not a page doc
     let alive = true
@@ -116,7 +131,26 @@ export function PageView({
   }, [])
   // a guest's shared space (M9-05): read only
   const guest = useStore(readOnlySpacesStore).includes(spaceOfView(id) ?? '')
-  const readOnly = useStore(schemaStore).readOnly || !!page?.locked || inTrash || guest
+  const schemaReadOnly = useStore(schemaStore).readOnly
+  const readOnly = schemaReadOnly || !!page?.locked || inTrash || guest
+  const switchMode = useCallback(
+    (next: ViewMode) => {
+      setModePick({ id, mode: next })
+      if (!schemaReadOnly && !guest) updateView(viewDoc(id), id, { mode: next })
+    },
+    [id, schemaReadOnly, guest],
+  )
+  // Alt(⌥)+S switches the mode, from anywhere on the page (CV-01)
+  useEffect(() => {
+    if (isDb || !page) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyS') return
+      e.preventDefault()
+      switchMode(mode === 'edgeless' ? 'page' : 'edgeless')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isDb, page, mode, switchMode])
 
   if (!page) {
     return (
@@ -154,6 +188,26 @@ export function PageView({
             <Suspense fallback={null}>
               <CollabPeople spaceId={spaceOfView(page.id)!} />
             </Suspense>
+          )}
+          {!isDb && !inTrash && (
+            <div className="cv-mode-switch" role="group" aria-label={t('page.mode')}>
+              <IconButton
+                size="sm"
+                icon={FileText}
+                label={t('page.modePage')}
+                aria-pressed={!isCanvas}
+                onClick={() => switchMode('page')}
+                data-mode="page"
+              />
+              <IconButton
+                size="sm"
+                icon={Shapes}
+                label={t('page.modeCanvas')}
+                aria-pressed={isCanvas}
+                onClick={() => switchMode('edgeless')}
+                data-mode="edgeless"
+              />
+            </div>
           )}
           <SyncBadge compact={phone} />
           {!inTrash &&
@@ -289,6 +343,7 @@ export function PageView({
                   locked={page.locked || inTrash || guest}
                 />
               </ErrorBoundary>
+              {doc.share.has('surface') && <PageNotes doc={doc} pageId={id} locked={page.locked || inTrash || guest} />}
               {!readOnly && <TemplateStrip doc={doc} viewId={id} />}
             </Suspense>
           ) : (

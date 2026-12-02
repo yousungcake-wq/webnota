@@ -200,7 +200,7 @@ export async function buildExport(rootIds?: string[]): Promise<{ zip: Uint8Array
     try {
       const doc = await openDoc(name)
       yjs(`page/${v.id}`, doc)
-      const json = v.kind === 'canvas' ? io.canvasToJSON(doc) : io.docToJSON(doc) // R5-05: cards in reading order
+      const json = io.pageToJSON(doc, v.mode === 'edgeless') // R5: the body and its notes (spec/13 §5)
       fileRefsInDoc(doc, refs)
       data.pages[v.id] = { doc: json, page: doc.getMap('page').toJSON() as Record<string, unknown> }
       const folder = dir ? `${dir}/${base}` : base

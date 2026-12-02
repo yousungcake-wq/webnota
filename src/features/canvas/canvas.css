@@ -434,3 +434,12 @@
 .cv-sheet-card .wn-editor {
   min-height: 30vh;
 }
+
+/* canvas mode (R5-08) */
+.cv-tool.is-on {
+  background: var(--accent-soft, var(--bg-hover));
+  color: var(--accent);
+}
+.cv-card.is-body {
+  box-shadow: 0 0 0 1px var(--border);
+}

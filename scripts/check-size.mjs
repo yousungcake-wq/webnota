@@ -15,7 +15,7 @@ const BUDGETS = {
   css: { kb: 35 },
   editor: { kb: 210, entry: 'src/features/editor/Editor.tsx', after: 'pageView' }, // opened only from the page screen
   // page screen (title, banners, cover hooks), fetched as soon as the app starts (feedback 7: initial budget)
-  pageView: { kb: 13, entry: 'src/features/page/PageView.tsx' }, // R5-04: + the database entry wrappers (page actions left the initial chunk)
+  pageView: { kb: 14, entry: 'src/features/page/PageView.tsx' }, // R5-08: + the page/canvas mode switch (R5-04: the database entry wrappers)
   i18n: { kb: 8, entry: 'src/core/i18n/ko.ts' }, // one language's dictionary, loaded at boot
   sync: { kb: 12, entry: 'src/core/sync/remote.ts' }, // GitHub client + engine, only once connected
   emoji: { kb: 20, entry: 'src/features/emoji/EmojiPicker.tsx' }, // picker UI + icon set, on first open

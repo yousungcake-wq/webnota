@@ -136,8 +136,7 @@ export async function publishPage(view: ViewMeta, opts: { slug: string; withChil
   const { manifest } = await readManifest()
   const slug = uniqueSlug(manifest, opts.slug, view.id)
   const views = allViews()
-  const live = (id: string) =>
-    views.find((v) => v.id === id && !v.deletedAt && (v.kind === 'document' || v.kind === 'canvas'))
+  const live = (id: string) => views.find((v) => v.id === id && !v.deletedAt && v.kind === 'document')
   const children = opts.withChildren ? descendantsOf(views, view.id).filter((id) => live(id)) : []
   // where each published page lives: root at p/<slug>/, sub-pages at p/<slug>/<child>/
   const dir = new Map<string, string>([[view.id, `p/${slug}/`]])
