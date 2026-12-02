@@ -105,4 +105,5 @@ export const en: Record<CanvasKey, string> = {
   'cv.prev': 'Previous',
   'cv.next': 'Next',
   'cv.background': 'Background',
+  'cv.exportPng': 'Save as PNG',
 }

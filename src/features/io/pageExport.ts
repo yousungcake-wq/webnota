@@ -207,3 +207,19 @@ export async function exportHtml(viewId: string): Promise<string> {
   download(name, html, 'text/html;charset=utf-8')
   return name
 }
+
+/** The canvas of a page as a PNG image (CV-15); returns the file name it saved. */
+export async function exportPng(viewId: string): Promise<string> {
+  const title = getView(viewDoc(viewId), viewId)?.title || 'Untitled'
+  const name = pageDocName(viewId)
+  const release = retainDoc(name)
+  try {
+    const doc = await openDoc(name)
+    const { boardToPng } = await import('@/features/canvas/png')
+    const file = `${safe(title)}.png`
+    download(file, await boardToPng(doc), 'image/png')
+    return file
+  } finally {
+    release()
+  }
+}

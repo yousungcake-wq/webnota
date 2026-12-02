@@ -103,5 +103,6 @@ export const ko = {
   'cv.prev': '이전',
   'cv.next': '다음',
   'cv.background': '배경',
+  'cv.exportPng': 'PNG로 저장',
 }
 export type CanvasKey = keyof typeof ko

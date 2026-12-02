@@ -19,6 +19,7 @@
 
 ## 알려진 문제·주의
 
+- **R5 캔버스 모드 (2026-12-02)**: 모델은 `core/model/surface.ts`·`mindmap.ts`, 화면은 `features/canvas`(지연 청크). `CanvasView.tsx`가 1,000줄을 넘어 lint 경고가 남아 있음 — 다음에 손댈 때 포인터 처리(`onPointerDown/Move/Up`)와 발표 모드를 훅으로 나눌 것. 요소 1,000개 전체 보기 상태 이동이 헤드리스 42ms/프레임(목표 60fps 미달, spec/10). 예전 `canvas`·`edges` 맵과 `core/model/canvas.ts`는 마이그레이션 원본으로 남겨 둠(지우지 말 것). 폰에서 길게 누른 뒤 손을 뗄 때 생기는 click은 한 번 삼킴(CanvasView의 hold 타이머).
 - **시작 번들은 CI 기준(`GITHUB_PAGES=true`)으로 재야 합니다.** 로컬 기본 빌드보다 0.1~0.2KB 큽니다 — M10-02~04 배포가 125.0KB로 멈췄던 원인. 확인: `GITHUB_PAGES=true npm run build && node scripts/check-size.mjs`. 2026-11-29 기준 123.1/125KB. 앱 시작(main·App)은 `@/features/spaces`를 정적 import하지 말고 `@/features/joining`(키·지연 로더)만 씁니다 — spaces index를 시작 번들에 넣으면 스페이스 메뉴까지 딸려 옴.
 - **M10 (알림)**: 리마인더 색인 `core/docs/reminderIndex.ts`(+나를 멘션 수집, 첫 스캔은 읽음 처리), 알림함 메시지 `core/store/events.ts`(참여 요청·참여됨·멘션), 푸시는 Worker `worker/src/push.ts`(Durable Object `PushTimer`·`VapidKeys`, 시각만 받음) + 서비스 워커 `public/push-sw.js`(IndexedDB `wn:push`에서 제목 읽음). 실제 푸시 서비스(FCM·Apple)로 보내는 것은 실기기에서만 확인 가능.
 

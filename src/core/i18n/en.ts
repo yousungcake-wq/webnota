@@ -66,6 +66,7 @@ export const en: Record<MessageKey, string> = {
   'newView.template': 'Templates',
   'page.templates': 'Start from a template',
   'page.print': 'Print / Save as PDF',
+  'page.exportPng': 'PNG image (canvas)',
   'page.exportHtml': 'HTML file',
   'page.exportDone': 'Saved {name}',
   'page.exportFailed': 'Export failed: {error}',

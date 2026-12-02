@@ -407,12 +407,13 @@
   bottom: 68px;
 }
 .phone .cv-selbar {
-  /* colors on one row, the tools under them when they do not fit */
+  /* one row that scrolls sideways: the board stays visible */
   left: 8px;
   right: 8px;
   top: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  justify-content: flex-start;
   max-width: max-content;
   margin: 0 auto;
   transform: none;
@@ -797,4 +798,12 @@ textarea.cv-frame-title.is-input {
   color: var(--text-2);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
+}
+.phone .cv-pop {
+  position: fixed;
+  top: 72px;
+  bottom: auto;
+}
+.phone .cv-selbar > * {
+  flex: none;
 }

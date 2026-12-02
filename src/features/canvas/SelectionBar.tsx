@@ -16,6 +16,7 @@ import {
   Copy,
   CornerDownRight,
   GripHorizontal,
+  ImageDown,
   Group,
   Layers,
   Lock,
@@ -324,6 +325,15 @@ export function SelectionBar({
             aria-pressed={locked}
             onClick={() => patchAll(cards, () => ({ locked: locked ? null : true }))}
             data-lock
+          />
+          <IconButton
+            size="sm"
+            icon={ImageDown}
+            label={ct('cv.exportPng')}
+            onClick={() =>
+              void import('./png').then(async (m) => m.saveBlob('canvas.png', await m.boardToPng(doc, ids)))
+            }
+            data-export-png
           />
           <IconButton
             size="sm"

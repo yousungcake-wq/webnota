@@ -73,6 +73,7 @@ export const ko = {
   'newView.template': '템플릿',
   'page.templates': '템플릿으로 시작',
   'page.print': '인쇄 / PDF로 저장',
+  'page.exportPng': 'PNG 이미지 (캔버스)',
   'page.exportHtml': 'HTML 파일',
   'page.exportDone': '{name}을(를) 저장했습니다',
   'page.exportFailed': '내보내지 못했습니다: {error}',

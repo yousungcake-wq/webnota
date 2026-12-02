@@ -288,6 +288,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         drag.current = null
         setPanning(false)
         navigator.vibrate?.(10)
+        // the lifting finger's click would land on the sheet that opens under it
+        const stop = (ev: Event) => {
+          ev.stopPropagation()
+          ev.preventDefault()
+          off()
+        }
+        const off = () => window.removeEventListener('click', stop, true)
+        window.addEventListener('click', stop, true)
+        window.addEventListener('pointerup', () => setTimeout(off, 400), { once: true })
         setMakeAt(p)
       }, 500)
     }

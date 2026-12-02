@@ -30,7 +30,7 @@ import { afterMenuClosed, renameView } from './rename'
 import { displayTitle } from './titles'
 
 /** Runs a page export (lazy io chunk) and reports the saved file. */
-export function runExport(kind: 'exportMarkdown' | 'exportHtml', id: string) {
+export function runExport(kind: 'exportMarkdown' | 'exportHtml' | 'exportPng', id: string) {
   void loadPageExport()
     .then((m) => m[kind](id))
     .then(
@@ -99,6 +99,9 @@ export function PageMenu({
             children: [
               { label: t('page.exportMarkdown'), onSelect: () => runExport('exportMarkdown', page.id) },
               { label: t('page.exportHtml'), onSelect: () => runExport('exportHtml', page.id) },
+              ...(page.mode === 'edgeless'
+                ? [{ label: t('page.exportPng'), onSelect: () => runExport('exportPng', page.id) }]
+                : []),
               {
                 label: t('page.print'),
                 // the printed page is the open one: open it first, wait for the menu to close

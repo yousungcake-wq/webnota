@@ -479,6 +479,14 @@ test('canvas from a template; found by search; exported as Markdown and HTML (CV
   const md = await exportAs('Markdown')
   expect(md.indexOf('주제')).toBeLessThan(md.indexOf('아이디어 1'))
   expect(md).toContain('---')
+  // PNG of the whole board
+  await page.locator('.topbar').getByRole('button', { name: '더보기' }).click()
+  await page.getByRole('menuitem', { name: '내보내기' }).click()
+  const pngDl = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'PNG 이미지 (캔버스)' }).click()
+  const png = readFileSync((await (await pngDl).path())!)
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  expect(png.length).toBeGreaterThan(5000)
   const html = await exportAs('HTML 파일')
   expect(html).toContain('class="cv-board"')
   expect((html.match(/class="cv-card/g) ?? []).length).toBe(6) // and the empty body note
@@ -491,10 +499,12 @@ test('canvas from a template; found by search; exported as Markdown and HTML (CV
   check()
 })
 
-test('500 cards and 300 arrows: panning keeps up, "fit" draws them all (spec/13 §4, R5-06)', async ({ page }) => {
+test('1,000 elements (notes, shapes, strokes, connectors): panning keeps up, "fit" draws them all (spec/13 §4, R5-14)', async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem('webnota:debug', 'seed-canvas'))
   await openApp(page)
-  await page.locator('.sidebar .tree-row', { hasText: 'QA canvas 500' }).click()
+  await page.locator('.sidebar .tree-row', { hasText: 'QA canvas 1000' }).click()
   const board = page.locator('[data-canvas]')
   await expect(board.locator('.cv-world .cv-card').first()).toBeVisible()
   // average frame while panning with the wheel, one step per frame
@@ -512,11 +522,12 @@ test('500 cards and 300 arrows: panning keeps up, "fit" draws them all (spec/13 
   const drawn = await board.locator('.cv-world .cv-card').count()
   const t0 = Date.now()
   await board.getByRole('button', { name: '전체 보기' }).click()
-  await expect(board.locator('.cv-world .cv-card')).toHaveCount(501) // and the body note
+  await expect(board.locator('.cv-world .cv-card')).toHaveCount(801) // 200 notes, 400 shapes, 200 strokes, the body
+  await expect(board.locator('path.cv-edge')).toHaveCount(200)
   const fitMs = Date.now() - t0
   const far = await pan()
   console.log(
-    `canvas 500: pan ${near.toFixed(1)}ms/frame (${drawn} drawn), fit ${fitMs}ms, pan all ${far.toFixed(1)}ms/frame`,
+    `canvas 1000: pan ${near.toFixed(1)}ms/frame (${drawn} drawn), fit ${fitMs}ms, pan all ${far.toFixed(1)}ms/frame`,
   )
   expect(drawn).toBeLessThan(200) // only what is near the screen
   expect(near).toBeLessThan(50)
