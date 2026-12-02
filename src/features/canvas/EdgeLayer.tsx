@@ -1,7 +1,21 @@
-import { useRef, useState } from 'react'
-import type { EdgeMeta } from '@/core/model/canvas'
+import { useEffect, useRef, useState } from 'react'
+import type * as Y from 'yjs'
+import { readEdges, type EdgeMeta } from '@/core/model/canvas'
 import { borderPoint, edgeLine, type Pt, type Rect } from './edgeGeom'
 import { ct } from './i18n'
+
+/** The page's arrows, kept current. An arrow shows only while both its cards exist: card changes re-read too. */
+export function useEdges(doc: Y.Doc): EdgeMeta[] {
+  const [edges, setEdges] = useState<EdgeMeta[]>(() => readEdges(doc))
+  useEffect(() => {
+    const maps = [doc.getMap('edges'), doc.getMap('canvas')]
+    const update = () => setEdges(readEdges(doc))
+    for (const m of maps) m.observeDeep(update)
+    update()
+    return () => maps.forEach((m) => m.unobserveDeep(update))
+  }, [doc])
+  return edges
+}
 
 /**
  * Arrows between cards (CV-06, spec/13 §5), in board coordinates inside the scaled board:

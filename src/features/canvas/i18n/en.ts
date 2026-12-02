@@ -34,4 +34,7 @@ export const en: Record<CanvasKey, string> = {
   'cv.rename': 'Label',
   'cv.tools': 'Canvas tools',
   'cv.selection': 'Selected cards',
+  'cv.make': 'Add',
+  'cv.edit': 'Edit',
+  'cv.editCard': 'Edit card',
 }

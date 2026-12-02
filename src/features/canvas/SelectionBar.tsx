@@ -1,4 +1,4 @@
-import { ArrowUpToLine, Copy, Trash2 } from 'lucide-react'
+import { ArrowUpToLine, Copy, Pencil, Trash2 } from 'lucide-react'
 import { t } from '@/core/i18n'
 import { NOTE_COLORS, type CardMeta, type NoteColor } from '@/core/model/canvas'
 import { IconButton } from '@/ui'
@@ -23,6 +23,7 @@ export function SelectionBar({
   onFront,
   onDuplicate,
   onRename,
+  onEdit,
   onDelete,
 }: {
   cards: CardMeta[]
@@ -31,6 +32,8 @@ export function SelectionBar({
   onFront: () => void
   onDuplicate: () => void
   onRename: () => void
+  /** Phones: open the one selected card in a sheet. */
+  onEdit?: () => void
   onDelete: () => void
 }) {
   const notes = cards.some((c) => c.type === 'note')
@@ -47,7 +50,7 @@ export function SelectionBar({
             key={c}
             type="button"
             className="cv-swatch"
-            style={{ background: NOTE_BG[c] }}
+            style={{ backgroundColor: NOTE_BG[c] }}
             aria-label={`${ct('cv.color')}: ${c === 'white' ? ct('cv.white') : t(`color.${c}`)}`}
             onClick={() => onColor(c)}
             data-note-color={c}
@@ -59,6 +62,7 @@ export function SelectionBar({
         </button>
       ) : (
         <>
+          {onEdit && <IconButton size="sm" icon={Pencil} label={ct('cv.edit')} onClick={onEdit} data-selection-edit />}
           <IconButton size="sm" icon={ArrowUpToLine} label={ct('cv.front')} onClick={onFront} />
           <IconButton size="sm" icon={Copy} label={ct('cv.duplicate')} onClick={onDuplicate} />
         </>

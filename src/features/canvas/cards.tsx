@@ -5,6 +5,7 @@ import { cardFragment, cardFragmentName, cardText, type CardMeta } from '@/core/
 import { useViews } from '@/core/store/views'
 import { loadDocIO, loadEditor } from '@/features/editor'
 import { useImageSrc } from '@/features/files'
+import { Sheet } from '@/ui'
 import { displayTitle, ViewIcon } from '@/features/page'
 import { ct } from './i18n'
 import type { Viewport } from './viewport'
@@ -202,5 +203,29 @@ export function EditingCard({
         />
       </Suspense>
     </div>
+  )
+}
+
+/** Phones (CV-08): the card's blocks in a bottom sheet, with the same editor. */
+export function CardSheet({
+  doc,
+  card,
+  pageId,
+  onClose,
+}: {
+  doc: Y.Doc
+  card: CardMeta | undefined
+  pageId: string
+  onClose: () => void
+}) {
+  if (!card) return null
+  return (
+    <Sheet title={ct('cv.editCard')} onClose={onClose} size="full">
+      <div className={`cv-sheet-card is-${card.type}`} data-color={card.color ?? undefined} data-sheet-card={card.id}>
+        <Suspense fallback={null}>
+          <CardEditor doc={doc} field={cardFragmentName(card.id)} pageId={pageId} compact />
+        </Suspense>
+      </div>
+    </Sheet>
   )
 }

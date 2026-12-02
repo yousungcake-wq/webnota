@@ -1,7 +1,5 @@
-import { FileText, Image as ImageIcon, Maximize2, Minus, Plus, StickyNote, Type } from 'lucide-react'
 import { use, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import * as Y from 'yjs'
-import { t } from '@/core/i18n'
 import {
   addCard,
   addEdge,
@@ -12,23 +10,22 @@ import {
   duplicateCards,
   moveCards,
   readCards,
-  readEdges,
   setCardColor,
   setCardWidth,
   setEdgeLabel,
   type CardMeta,
-  type EdgeMeta,
 } from '@/core/model/canvas'
 import { navigate } from '@/core/store/router'
 import { useLayout } from '@/platform/layout'
-import { IconButton, toast } from '@/ui'
-import { CardBox, EditingCard, hasBlocks } from './cards'
+import { CardBox, CardSheet, EditingCard, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
-import { EdgeLabels, EdgeLines } from './EdgeLayer'
+import { EdgeLabels, EdgeLines, useEdges } from './EdgeLayer'
 import { ct, loadCanvasMessages } from './i18n'
+import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind } from './MakeTools'
 import { PagePicker } from './PagePicker'
 import { SelectionBar } from './SelectionBar'
-import { fitBox, loadViewport, saveViewport, toWorld, zoomAt, type Viewport } from './viewport'
+import { useSavedViewport } from './useSavedViewport'
+import { fitBox, toWorld, zoomAt, type Viewport } from './viewport'
 import './canvas.css'
 
 /** Rough card height for culling and "fit" before the card has been measured. */
@@ -38,7 +35,7 @@ const MARGIN = 400
 
 type Drag =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
-  | { kind: 'move'; sx: number; sy: number; ids: string[]; moved: boolean }
+  | { kind: 'move'; sx: number; sy: number; ids: string[]; moved: boolean; reopen: string | null }
   | { kind: 'resize'; sx: number; id: string; w0: number }
   | { kind: 'marquee'; sx: number; sy: number; base: Set<string> }
   | { kind: 'connect'; from: string }
@@ -50,7 +47,14 @@ type Drag =
  */
 export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; pageId: string; readOnly: boolean }) {
   use(loadCanvasMessages())
-  const { isTouch } = useLayout()
+  const { isTouch, layout } = useLayout()
+  const phone = layout === 'phone'
+  // phones (CV-08): a selected card tapped again opens in a bottom sheet; a long press on the
+  // empty board opens the "make" menu there
+  const [sheetCard, setSheetCard] = useState<string | null>(null)
+  const [makeAt, setMakeAt] = useState<Pt | null>(null)
+  const placeAt = useRef<Pt | null>(null) // where a picked image or page goes (screen px)
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const rootRef = useRef<HTMLDivElement>(null)
   const [cards, setCards] = useState<CardMeta[]>(() => readCards(doc))
   useEffect(() => {
@@ -61,30 +65,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     return () => map.unobserveDeep(update)
   }, [doc])
 
-  const [edges, setEdges] = useState<EdgeMeta[]>(() => readEdges(doc))
-  useEffect(() => {
-    // an arrow shows only while both its cards exist: re-read on card changes too
-    const maps = [doc.getMap('edges'), doc.getMap('canvas')]
-    const update = () => setEdges(readEdges(doc))
-    for (const m of maps) m.observeDeep(update)
-    update()
-    return () => maps.forEach((m) => m.unobserveDeep(update))
-  }, [doc])
+  const edges = useEdges(doc)
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null)
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
   const [link, setLink] = useState<{ from: string; to: Pt } | null>(null) // an arrow being drawn
   const [picking, setPicking] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const [view, setView] = useState<Viewport>(() => loadViewport(pageId) ?? { x: 80, y: 60, z: 1 })
-  const viewRef = useRef(view)
-  useEffect(() => {
-    viewRef.current = view
-  }, [view])
-  useEffect(() => {
-    const t = setTimeout(() => saveViewport(pageId, view), 300)
-    return () => clearTimeout(t)
-  }, [pageId, view])
+  const [view, setView, viewRef] = useSavedViewport(pageId)
 
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<string | null>(null)
@@ -139,7 +127,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [setView])
 
   /** False for events from dialogs opened by the board (portals bubble through React's tree). */
   const onBoard = (e: { target: EventTarget }) => !!rootRef.current?.contains(e.target as Node)
@@ -171,6 +159,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         v: viewRef.current,
       }
       drag.current = null
+      clearTimeout(hold.current)
       setOffset(null)
       return
     }
@@ -201,8 +190,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
         if (next.has(id)) next.delete(id)
         else next.add(id)
       } else if (!selected.has(id)) next = new Set([id])
+      // a touch on the one selected card, released without moving, opens it (CV-08)
+      const reopen = isTouch && !e.shiftKey && selected.size === 1 && selected.has(id) ? id : null
       setSelected(next)
-      if (!readOnly && next.has(id)) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [...next], moved: false }
+      if (readOnly) {
+        if (reopen) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [], moved: false, reopen }
+      } else if (next.has(id)) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [...next], moved: false, reopen }
       return
     }
     if (e.shiftKey && !isTouch) {
@@ -211,6 +204,17 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
     drag.current = { kind: 'pan', sx: p.x, sy: p.y, vx: view.x, vy: view.y, moved: false }
     setPanning(true)
+    if (e.pointerType === 'touch' && !readOnly) {
+      clearTimeout(hold.current)
+      hold.current = setTimeout(() => {
+        const d = drag.current
+        if (d?.kind !== 'pan' || d.moved || pointers.current.size !== 1) return
+        drag.current = null
+        setPanning(false)
+        navigator.vibrate?.(10)
+        setMakeAt(p)
+      }, 500)
+    }
   }
 
   const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
@@ -233,13 +237,16 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (d.kind === 'connect') {
       setLink({ from: d.from, to: toWorld(viewRef.current, p.x, p.y) })
     } else if (d.kind === 'pan') {
-      if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > 3) d.moved = true
+      if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > (e.pointerType === 'touch' ? 8 : 3)) {
+        d.moved = true
+        clearTimeout(hold.current)
+      }
       setView((v) => ({ ...v, x: d.vx + p.x - d.sx, y: d.vy + p.y - d.sy }))
     } else if (d.kind === 'move') {
       const dx = (p.x - d.sx) / z
       const dy = (p.y - d.sy) / z
-      if (Math.abs(dx) + Math.abs(dy) > 2 / z) d.moved = true
-      if (d.moved) setOffset({ dx, dy })
+      if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 8 : 2) / z) d.moved = true
+      if (d.moved && d.ids.length) setOffset({ dx, dy })
     } else if (d.kind === 'resize') {
       setWidthDraft({ id: d.id, w: Math.max(120, d.w0 + (p.x - d.sx) / z) })
     } else if (d.kind === 'marquee') {
@@ -259,6 +266,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
 
   const endPointer = (e: RPointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId)
+    clearTimeout(hold.current)
     if (pinch.current) {
       if (pointers.current.size < 2) pinch.current = null
       return
@@ -271,8 +279,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const to = cardUnder(e.clientX, e.clientY)?.dataset.cardId
       if (to) addEdge(doc, d.from, to)
       setLink(null)
-    } else if (d.kind === 'move' && d.moved && offset) {
+    } else if (d.kind === 'move' && d.moved && offset && d.ids.length) {
       moveCards(doc, d.ids, offset.dx, offset.dy)
+    } else if (d.kind === 'move' && !d.moved && d.reopen && e.type === 'pointerup') {
+      openCard(d.reopen)
     } else if (d.kind === 'resize' && widthDraft) {
       setCardWidth(doc, widthDraft.id, widthDraft.w)
     } else if (d.kind === 'pan' && !d.moved && !e.shiftKey) {
@@ -302,7 +312,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       rootRef.current?.focus({ preventScroll: true }) // from a toolbar button: keys go to the board (Enter edits)
       return id
     },
-    [doc, readOnly],
+    [doc, readOnly, viewRef],
   )
 
   /** Double-click or Enter on a card: edit its blocks, or open the page it links to. */
@@ -315,28 +325,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
     if (readOnly || !hasBlocks(card)) return
     setSelected(new Set([id]))
-    setEditing(id)
+    if (phone) setSheetCard(id)
+    else setEditing(id)
   }
 
   /** Picked, dropped or pasted images become image cards (CV-07). */
   const addImages = async (files: File[], sx: number, sy: number) => {
     if (readOnly) return
-    const images = files.filter((f) => f.type.startsWith('image/'))
-    if (images.length < files.length) toast(ct('cv.notImage'), { tone: 'error' })
-    const { ingestFile, FileTooLargeError, MAX_FILE_MB } = await import('@/core/files/ingest')
-    let i = 0
-    for (const f of images) {
-      try {
-        const ref = await ingestFile(f, f.name)
-        const w = Math.min(360, Math.max(120, ref.width ?? 360))
-        newCardAt(sx + i * 24, sy + i * 24, { type: 'image', fileId: ref.id, w })
-        i++
-      } catch (err) {
-        toast(err instanceof FileTooLargeError ? t('files.tooLarge', { max: MAX_FILE_MB }) : t('files.error'), {
-          tone: 'error',
-        })
-      }
-    }
+    const added = await storeImages(files)
+    added.forEach((img, i) => newCardAt(sx + i * 24, sy + i * 24, { type: 'image', fileId: img.id, w: img.w }))
   }
 
   const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -457,6 +454,22 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }
   const selCards = cards.filter((c) => selected.has(c.id))
   const center = () => ({ x: size.w / 2, y: size.h / 2 })
+  /** Where the next picked image or page goes: the long-press spot, else the middle of the screen. */
+  const takePlace = () => {
+    const at = placeAt.current ?? center()
+    placeAt.current = null
+    return at
+  }
+  /** The toolbar and the long-press menu (CV-07, CV-08). */
+  const make = (kind: MakeKind, at: Pt = center()) => {
+    if (kind === 'card') newCardAt(at.x, at.y)
+    else if (kind === 'note') newCardAt(at.x, at.y, { type: 'note', color: 'yellow', w: 220 })
+    else {
+      placeAt.current = at
+      if (kind === 'image') fileInput.current?.click()
+      else setPicking(true)
+    }
+  }
 
   const onMeasure = useCallback((id: string, h: number) => setHeights((m) => (m[id] === h ? m : { ...m, [id]: h })), [])
 
@@ -553,51 +566,21 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           {ct('cv.selected', { n: selected.size })}
         </p>
       )}
-      <div className="cv-ui cv-zoom">
-        <IconButton size="sm" icon={Minus} label={ct('cv.zoomOut')} onClick={() => zoomBy(1 / 1.25)} />
-        <button
-          type="button"
-          className="cv-zoom-pct"
-          onClick={() => setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2))}
-          aria-label={ct('cv.zoomReset')}
-        >
-          {Math.round(view.z * 100)}%
-        </button>
-        <IconButton size="sm" icon={Plus} label={ct('cv.zoomIn')} onClick={() => zoomBy(1.25)} />
-        <IconButton size="sm" icon={Maximize2} label={ct('cv.fit')} onClick={fit} />
-      </div>
+      <ZoomBar
+        z={view.z}
+        onZoom={zoomBy}
+        onReset={() => setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2))}
+        onFit={fit}
+      />
       {!readOnly && (
-        <div className="cv-ui cv-tools" role="toolbar" aria-label={ct('cv.tools')}>
-          <button type="button" className="cv-tool" onClick={() => newCardAt(center().x, center().y)} data-add-card>
-            <Type size={16} aria-hidden /> {ct('cv.addCard')}
-          </button>
-          <button
-            type="button"
-            className="cv-tool"
-            onClick={() => newCardAt(center().x, center().y, { type: 'note', color: 'yellow', w: 220 })}
-            data-add-note
-          >
-            <StickyNote size={16} aria-hidden /> {ct('cv.addNote')}
-          </button>
-          <button type="button" className="cv-tool" onClick={() => fileInput.current?.click()} data-add-image>
-            <ImageIcon size={16} aria-hidden /> {ct('cv.addImage')}
-          </button>
-          <button type="button" className="cv-tool" onClick={() => setPicking(true)} data-add-page>
-            <FileText size={16} aria-hidden /> {ct('cv.addPage')}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])]
-              e.target.value = ''
-              void addImages(files, center().x, center().y)
-            }}
-          />
-        </div>
+        <MakeToolbar
+          onMake={(kind) => make(kind)}
+          fileInput={fileInput}
+          onFiles={(files) => {
+            const at = takePlace()
+            void addImages(files, at.x, at.y)
+          }}
+        />
       )}
       {!readOnly && (selCards.length > 0 || selectedEdge) && !editing && (
         <SelectionBar
@@ -607,6 +590,9 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           onFront={() => bringToFront(doc, [...selected])}
           onDuplicate={() => setSelected(new Set(duplicateCards(doc, [...selected])))}
           onRename={() => selectedEdge && setLabelEdit(selectedEdge)}
+          onEdit={
+            phone && selCards.length === 1 && hasBlocks(selCards[0]!) ? () => openCard(selCards[0]!.id) : undefined
+          }
           onDelete={() => {
             if (selectedEdge) {
               deleteEdges(doc, [selectedEdge])
@@ -621,11 +607,32 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       {picking && (
         <PagePicker
           exclude={pageId}
-          onPick={(id) => newCardAt(center().x, center().y, { type: 'page', pageId: id, w: 240 })}
+          onPick={(id) => {
+            const at = takePlace()
+            newCardAt(at.x, at.y, { type: 'page', pageId: id, w: 240 })
+          }}
           onClose={() => {
             setPicking(false)
             rootRef.current?.focus({ preventScroll: true })
           }}
+        />
+      )}
+      {makeAt && (
+        <MakeSheet
+          onPick={(kind) => {
+            const at = makeAt
+            setMakeAt(null)
+            make(kind, at)
+          }}
+          onClose={() => setMakeAt(null)}
+        />
+      )}
+      {sheetCard && (
+        <CardSheet
+          doc={doc}
+          card={cards.find((c) => c.id === sheetCard)}
+          pageId={pageId}
+          onClose={() => setSheetCard(null)}
         />
       )}
     </div>

@@ -355,12 +355,82 @@
 .cv-swatch:hover {
   box-shadow: 0 0 0 2px var(--accent);
 }
-.phone .cv-selbar .icon-btn,
-.phone .cv-swatch {
+.phone .cv-selbar .icon-btn {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* R5-04: phones — icon-only toolbar, the selection's tools above the zoom buttons */
 .phone .cv-tools {
+  left: 8px;
+  top: 8px;
+}
+.phone .cv-tool {
+  justify-content: center;
+  padding: 0;
+}
+.phone .cv-tool-label {
+  display: none;
+}
+.phone .cv-zoom {
+  right: 8px;
+  bottom: 8px;
+}
+.phone .cv-selbar {
+  /* colors on one row, the tools under them when they do not fit */
+  left: 8px;
+  right: 8px;
+  bottom: 68px;
   flex-wrap: wrap;
-  right: 16px;
+  justify-content: center;
+  max-width: max-content;
+  margin: 0 auto;
+  transform: none;
+}
+.phone .cv-swatch {
+  /* 44px to touch, a 30px dot to see */
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 7px var(--bg-elev),
+    inset 0 0 0 8px var(--border-strong);
+}
+.phone .cv-selbar .icon-btn {
+  flex: none;
+}
+.phone .cv-count {
+  top: 64px;
+}
+.cv-make {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 8px;
+}
+.cv-make-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cv-make-item:active,
+.cv-make-item:hover {
+  background: var(--bg-hover);
+}
+.cv-sheet-card {
+  min-height: 40vh;
+  padding: 4px 4px 24px;
+}
+.cv-sheet-card .wn-editor {
+  min-height: 30vh;
 }

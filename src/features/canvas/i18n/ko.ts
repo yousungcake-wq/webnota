@@ -32,5 +32,8 @@ export const ko = {
   'cv.rename': '이름',
   'cv.tools': '캔버스 도구',
   'cv.selection': '선택한 카드',
+  'cv.make': '만들기',
+  'cv.edit': '편집',
+  'cv.editCard': '카드 편집',
 }
 export type CanvasKey = keyof typeof ko
