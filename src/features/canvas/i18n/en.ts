@@ -17,7 +17,7 @@ export const en: Record<CanvasKey, string> = {
   'cv.duplicate': 'Duplicate',
   'cv.addNote': 'Sticky note',
   'cv.addImage': 'Image',
-  'cv.addPage': 'Page',
+  'cv.addPage': 'Page card',
   'cv.pickPage': 'Page to put on the canvas',
   'cv.searchPage': 'Find a page',
   'cv.noPages': 'No pages to add',
@@ -38,4 +38,7 @@ export const en: Record<CanvasKey, string> = {
   'cv.edit': 'Edit',
   'cv.editCard': 'Edit note',
   'cv.inPage': 'Show in page',
+  'cv.toolSelect': 'Select',
+  'cv.toolHand': 'Hand (pan)',
+  'cv.pageCard': 'Page card',
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { failOnConsoleErrors, openApp, reload } from './helpers'
+import { makeImage } from './media'
 
 async function newCanvas(page: Page) {
   await openApp(page)
@@ -72,6 +73,54 @@ test('canvas mode: the body is a note, new notes beside it, edit, move, undo; sh
   await expect(board).toBeVisible()
   await reload(page)
   await expect(page.locator('[data-canvas] .cv-card.is-body')).toContainText('Body text')
+  check()
+})
+
+test('toolbar: tools and keys (V/H/N), note tool places a note, hand pans, select drags a range; image and page cards (CV-04, CV-13, R5-09)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const notes = board.locator('.cv-world .cv-card:not(.is-body)')
+
+  // N, then a click: a note there; the tool goes back to select
+  await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40) // keys go to the board
+  await page.keyboard.press('n')
+  await expect(board.locator('[data-tool="note"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.click(box.x + 200, box.y + box.height - 160)
+  await expect(notes).toHaveCount(1)
+  await expect(board.locator('[data-tool="select"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await board.locator('[data-tool="note"]').click()
+  await page.mouse.click(box.x + 600, box.y + box.height - 160)
+  await expect(notes).toHaveCount(2)
+
+  // select: a drag on the empty board picks both notes
+  await page.mouse.move(box.x + 20, box.y + box.height - 200)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height - 70, { steps: 6 })
+  await page.mouse.up()
+  await expect(board.locator('.cv-card.is-selected')).toHaveCount(2)
+
+  // H: dragging pans the board
+  await page.keyboard.press('h')
+  const n0 = (await notes.first().boundingBox())!
+  await page.mouse.move(box.x + 400, box.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 450, box.y + 140, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await notes.first().boundingBox())!.x - n0.x)).toBe(50)
+  await page.keyboard.press('v')
+
+  // image and page cards from the toolbar
+  const chooser = page.waitForEvent('filechooser')
+  await board.locator('[data-add-image]').click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await makeImage(page, 600, 400) })
+  await expect(board.locator('.cv-card.is-image img.cv-image')).toHaveAttribute('src', /.+/)
+  await board.locator('[data-add-page]').click()
+  await page.getByRole('option').first().click()
+  await expect(board.locator('.cv-card.is-page')).toHaveCount(1)
   check()
 })
 

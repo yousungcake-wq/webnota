@@ -15,7 +15,7 @@ export const ko = {
   'cv.duplicate': '복제',
   'cv.addNote': '포스트잇',
   'cv.addImage': '이미지',
-  'cv.addPage': '페이지',
+  'cv.addPage': '페이지 카드',
   'cv.pickPage': '캔버스에 넣을 페이지',
   'cv.searchPage': '페이지 찾기',
   'cv.noPages': '넣을 페이지가 없어요',
@@ -36,5 +36,8 @@ export const ko = {
   'cv.edit': '편집',
   'cv.editCard': '노트 편집',
   'cv.inPage': '문서에 보이기',
+  'cv.toolSelect': '선택',
+  'cv.toolHand': '손 (화면 이동)',
+  'cv.pageCard': '페이지 카드',
 }
 export type CanvasKey = keyof typeof ko

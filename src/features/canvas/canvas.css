@@ -91,7 +91,7 @@
   box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent);
 }
 .cv-zoom {
-  right: 16px;
+  left: 16px;
   bottom: 16px;
 }
 .cv-zoom-pct {
@@ -110,8 +110,28 @@
   background: var(--bg-hover);
 }
 .cv-tools {
-  left: 16px;
-  top: 16px;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  gap: 2px;
+}
+.cv-tools .cv-tool {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+}
+.cv-tools-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+}
+.cv.is-hand {
+  cursor: grab;
+}
+.cv.is-making {
+  cursor: crosshair;
 }
 .cv-tool {
   display: inline-flex;
@@ -341,7 +361,7 @@
 /* the selection's tools */
 .cv-selbar {
   left: 50%;
-  bottom: 16px;
+  top: 16px;
   transform: translateX(-50%);
 }
 .cv-swatch {
@@ -363,7 +383,17 @@
 /* R5-04: phones — icon-only toolbar, the selection's tools above the zoom buttons */
 .phone .cv-tools {
   left: 8px;
-  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  max-width: max-content;
+  margin: 0 auto;
+  overflow-x: auto;
+  transform: none;
+}
+.phone .cv-tools .cv-tool {
+  flex: none;
+  width: 44px;
+  height: 44px;
 }
 .phone .cv-tool {
   justify-content: center;
@@ -373,14 +403,14 @@
   display: none;
 }
 .phone .cv-zoom {
-  right: 8px;
-  bottom: 8px;
+  left: 8px;
+  bottom: 68px;
 }
 .phone .cv-selbar {
   /* colors on one row, the tools under them when they do not fit */
   left: 8px;
   right: 8px;
-  bottom: 68px;
+  top: 8px;
   flex-wrap: wrap;
   justify-content: center;
   max-width: max-content;

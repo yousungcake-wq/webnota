@@ -1,41 +1,69 @@
-import { FileText, Image as ImageIcon, Maximize2, Minus, Plus, StickyNote, Type } from 'lucide-react'
+import { FileText, Hand, Image as ImageIcon, Maximize2, Minus, MousePointer2, Plus, StickyNote, type Type } from 'lucide-react'
 import type { RefObject } from 'react'
 import { t } from '@/core/i18n'
 import { IconButton, Sheet, toast } from '@/ui'
 import { ct } from './i18n'
 import type { CanvasKey } from './i18n/ko'
 
-/** What can be put on the board (CV-03, CV-07). */
-export type MakeKind = 'card' | 'note' | 'image' | 'page'
+/** What can be put on the board from the long-press menu (CV-13, CV-14). */
+export type MakeKind = 'note' | 'image' | 'page'
 const MAKE: { kind: MakeKind; label: CanvasKey; icon: typeof Type }[] = [
-  { kind: 'card', label: 'cv.addCard', icon: Type },
-  { kind: 'note', label: 'cv.addNote', icon: StickyNote },
+  { kind: 'note', label: 'cv.addCard', icon: StickyNote },
   { kind: 'image', label: 'cv.addImage', icon: ImageIcon },
   { kind: 'page', label: 'cv.addPage', icon: FileText },
 ]
 
-/** The board's toolbar (top left; icons only on phones). */
+/** Board tools (CV-04): a tool stays until used once (hand stays). */
+export type Tool = 'select' | 'hand' | 'note'
+export const TOOL_KEYS: Record<string, Tool> = { v: 'select', h: 'hand', n: 'note' }
+const TOOLS: { tool: Tool; label: CanvasKey; key: string; icon: typeof Type }[] = [
+  { tool: 'select', label: 'cv.toolSelect', key: 'V', icon: MousePointer2 },
+  { tool: 'hand', label: 'cv.toolHand', key: 'H', icon: Hand },
+  { tool: 'note', label: 'cv.addCard', key: 'N', icon: StickyNote },
+]
+
+/** The board's toolbar (bottom middle; scrolls sideways on phones). */
 export function MakeToolbar({
+  tool,
+  onTool,
   onMake,
   fileInput,
   onFiles,
 }: {
+  tool: Tool
+  onTool: (t: Tool) => void
   onMake: (kind: MakeKind) => void
   fileInput: RefObject<HTMLInputElement | null>
   onFiles: (files: File[]) => void
 }) {
   return (
     <div className="cv-ui cv-tools" role="toolbar" aria-label={ct('cv.tools')}>
-      {MAKE.map((m) => (
+      {TOOLS.map((m) => (
+        <button
+          key={m.tool}
+          type="button"
+          className={`cv-tool${tool === m.tool ? ' is-on' : ''}`}
+          aria-label={`${ct(m.label)} (${m.key})`}
+          title={`${ct(m.label)} (${m.key})`}
+          aria-pressed={tool === m.tool}
+          onClick={() => onTool(m.tool)}
+          data-tool={m.tool}
+        >
+          <m.icon size={18} aria-hidden />
+        </button>
+      ))}
+      <span className="cv-tools-sep" aria-hidden />
+      {MAKE.slice(1).map((m) => (
         <button
           key={m.kind}
           type="button"
           className="cv-tool"
           aria-label={ct(m.label)}
+          title={ct(m.label)}
           onClick={() => onMake(m.kind)}
           {...{ [`data-add-${m.kind}`]: '' }}
         >
-          <m.icon size={16} aria-hidden /> <span className="cv-tool-label">{ct(m.label)}</span>
+          <m.icon size={18} aria-hidden />
         </button>
       ))}
       <input
@@ -89,7 +117,7 @@ export async function storeImages(files: File[]): Promise<{ id: string; w: numbe
   return out
 }
 
-/** Zoom buttons (bottom right): −, the percentage (back to 100%), +, fit everything. */
+/** Zoom buttons (bottom left): −, the percentage (back to 100%), +, fit everything. */
 export function ZoomBar({
   z,
   onZoom,

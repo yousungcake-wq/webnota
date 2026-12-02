@@ -19,7 +19,8 @@ import { CardBox, CardSheet, EditingCard, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
 import { EdgeLabels, EdgeLines } from './EdgeLayer'
 import { ct, loadCanvasMessages } from './i18n'
-import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind } from './MakeTools'
+import { boardKey } from './boardKeys'
+import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind, type Tool } from './MakeTools'
 import { PagePicker } from './PagePicker'
 import { SelectionBar } from './SelectionBar'
 import { isBody, isBox, useElements } from './useElements'
@@ -61,6 +62,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
   const [link, setLink] = useState<{ from: string; to: Pt } | null>(null) // an arrow being drawn
   const [picking, setPicking] = useState(false)
+  const [tool, setTool] = useState<Tool>('select')
   const fileInput = useRef<HTMLInputElement>(null)
 
   const [view, setView, viewRef] = useSavedViewport(pageId)
@@ -170,7 +172,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       drag.current = { kind: 'resize', sx: p.x, id, w0: cards.find((c) => c.id === id)!.w }
       return
     }
-    if (card && !spaceDown.current && e.button === 0) {
+    if (tool === 'note' && e.button === 0 && !readOnly) {
+      newCardAt(p.x, p.y + 30) // the note's top edge at the pointer
+      setTool('select')
+      return
+    }
+    if (card && !spaceDown.current && e.button === 0 && tool === 'select') {
       const id = card.dataset.cardId!
       let next = selected
       if (e.shiftKey) {
@@ -186,8 +193,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       } else if (next.has(id)) drag.current = { kind: 'move', sx: p.x, sy: p.y, ids: [...next], moved: false, reopen }
       return
     }
-    if (e.shiftKey && !isTouch) {
-      drag.current = { kind: 'marquee', sx: p.x, sy: p.y, base: new Set(selected) }
+    // the select tool's drag on the empty board picks a range (CV-10); hand, space, middle button
+    // and touch pan
+    if (tool === 'select' && e.pointerType !== 'touch' && !spaceDown.current && e.button === 0) {
+      drag.current = { kind: 'marquee', sx: p.x, sy: p.y, base: new Set(e.shiftKey ? selected : []) }
+      if (!e.shiftKey) setSelected(new Set())
+      setSelectedEdge(null)
       return
     }
     drag.current = { kind: 'pan', sx: p.x, sy: p.y, vx: view.x, vy: view.y, moved: false }
@@ -356,65 +367,25 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!onBoard(e)) return
-    // typing in a card (R5-02) or a field stays there
+    // typing in a note or a field stays there
     if ((e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
-    const mod = e.metaKey || e.ctrlKey
-    if (e.key === ' ') {
-      spaceDown.current = true
-      return
-    }
-    if (e.key === 'Escape') {
-      setSelectedEdge(null)
-      return setSelected(new Set())
-    }
-    if (e.shiftKey && !mod && (e.code === 'Digit1' || e.code === 'Digit0')) {
-      e.preventDefault() // Shift+1: everything, Shift+0: 100% (CV-02)
-      return e.code === 'Digit1' ? fit() : setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2))
-    }
-    if (!readOnly && selectedEdge && (e.key === 'Delete' || e.key === 'Backspace')) {
-      e.preventDefault()
-      deleteElements(doc, [selectedEdge])
-      return setSelectedEdge(null)
-    }
-    if (!readOnly && selectedEdge && e.key === 'Enter') {
-      e.preventDefault()
-      return setLabelEdit(selectedEdge)
-    }
-    if (!readOnly && mod && e.key.toLowerCase() === 'z') {
-      e.preventDefault()
-      return e.shiftKey ? undo.redo() : undo.undo()
-    }
-    if (!readOnly && mod && e.key.toLowerCase() === 'y') {
-      e.preventDefault()
-      return undo.redo()
-    }
-    if (e.key === 'Enter' && selected.size === 1) {
-      e.preventDefault()
-      return openCard([...selected][0]!)
-    }
-    if (mod && e.key.toLowerCase() === 'a') {
-      e.preventDefault()
-      return setSelected(new Set(cards.map((c) => c.id)))
-    }
-    if (readOnly || !selected.size) return
-    const ids = [...selected]
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      e.preventDefault()
-      deleteElements(doc, ids)
-      setSelected(new Set())
-    } else if (mod && e.key.toLowerCase() === 'd') {
-      e.preventDefault()
-      setSelected(new Set(duplicateElements(doc, ids)))
-    } else if (mod && (e.key === ']' || e.key === '[')) {
-      e.preventDefault()
-      reorder(doc, ids, e.key === ']' ? (e.shiftKey ? 'front' : 'forward') : e.shiftKey ? 'back' : 'backward')
-    } else if (e.key.startsWith('Arrow')) {
-      e.preventDefault()
-      const step = e.shiftKey ? 10 : 1
-      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
-      const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-      moveElements(doc, ids, dx, dy)
-    }
+    if (e.key === ' ') spaceDown.current = true
+    else
+      boardKey(e, {
+        doc,
+        readOnly,
+        selected,
+        selectedEdge,
+        all: cards,
+        undo,
+        setSelected,
+        setSelectedEdge,
+        setLabelEdit,
+        setTool,
+        open: openCard,
+        fit,
+        zoom100: () => setView((v) => zoomAt(v, 1 / v.z, size.w / 2, size.h / 2)),
+      })
   }
 
   const fit = () => {
@@ -476,8 +447,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   }
   /** The toolbar and the long-press menu (CV-07, CV-08). */
   const make = (kind: MakeKind, at: Pt = center()) => {
-    if (kind === 'card') newCardAt(at.x, at.y)
-    else if (kind === 'note') newCardAt(at.x, at.y, { color: 'yellow', w: 220 })
+    if (kind === 'note') newCardAt(at.x, at.y)
     else {
       placeAt.current = at
       if (kind === 'image') fileInput.current?.click()
@@ -490,7 +460,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   return (
     <div
       ref={rootRef}
-      className={`cv${panning ? ' is-panning' : ''}`}
+      className={`cv${panning ? ' is-panning' : ''}${tool === 'hand' ? ' is-hand' : tool !== 'select' ? ' is-making' : ''}`}
       tabIndex={0}
       role="application"
       aria-label={ct('cv.label')}
@@ -585,6 +555,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       />
       {!readOnly && (
         <MakeToolbar
+          tool={tool}
+          onTool={(t) => {
+            setTool(t)
+            rootRef.current?.focus({ preventScroll: true })
+          }}
           onMake={(kind) => make(kind)}
           fileInput={fileInput}
           onFiles={(files) => {
