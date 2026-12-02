@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { failOnConsoleErrors, newPageFromSidebar, openApp, reload, waitForNewPage } from './helpers'
+import { failOnConsoleErrors, openApp, reload } from './helpers'
 
 async function newCanvas(page: Page) {
   await openApp(page)
