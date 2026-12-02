@@ -1,7 +1,7 @@
 export const ko = {
   'cv.label': '캔버스',
-  'cv.empty': '빈 곳을 두 번 눌러 노트를 만드세요',
-  'cv.emptyTouch': '빈 곳을 길게 눌러 노트를 만드세요',
+  'cv.empty': '빈 곳을 두 번 눌러 글을 쓰거나, 아래 도구로 노트·도형을 놓으세요',
+  'cv.emptyTouch': '빈 곳을 길게 눌러 노트·이미지를 놓으세요',
   'cv.addCard': '노트',
   'cv.zoomIn': '확대',
   'cv.zoomOut': '축소',
@@ -105,5 +105,8 @@ export const ko = {
   'cv.background': '배경',
   'cv.exportPng': 'PNG로 저장',
   'cv.autoNext': '옆에 추가 (끌어서 연결선)',
+  'cv.mindEmpty': '입력',
+  'cv.mindChild': '하위 가지 추가 (Tab)',
+  'cv.mindSibling': '같은 단계 가지 추가 (Enter)',
 }
 export type CanvasKey = keyof typeof ko

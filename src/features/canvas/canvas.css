@@ -440,6 +440,7 @@
 .cv-card.is-shape,
 .cv-card.is-brush,
 .cv-card.is-text {
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -469,11 +470,27 @@
   word-break: break-word;
 }
 .cv-text {
-  min-height: 32px;
+  min-height: 1.35em;
   padding: 2px 4px;
   line-height: 1.35;
   white-space: pre-wrap;
   word-break: break-word;
+}
+/* a text box that has not been given a width grows with its longest line */
+.cv-card.is-text.is-auto {
+  width: max-content;
+}
+.cv-card.is-text.is-auto .cv-text {
+  white-space: pre;
+}
+div.cv-text.is-input {
+  min-width: 1ch;
+  outline: 1.5px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+  cursor: text;
+  user-select: text;
+  caret-color: var(--accent);
 }
 .cv-text-empty {
   color: var(--text-3);
@@ -607,7 +624,6 @@ textarea.cv-shape-text.is-input {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  pointer-events: none !important;
 }
 .cv-frame-title {
   position: absolute;
@@ -903,4 +919,33 @@ textarea.cv-frame-title.is-input {
 }
 .cv-editing:not(.is-ready) {
   opacity: 0;
+}
+/* a note's images and videos while not edited (R5-16) */
+.cv-card-body .cv-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--bg-hover);
+  pointer-events: none;
+}
+.cv-card-body iframe.cv-media[style*='height'] {
+  aspect-ratio: auto;
+}
+.cv-card-body [data-image] img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.cv-auto.is-mind {
+  border-color: var(--border);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+.cv-auto.is-mind.is-right {
+  left: calc(100% + 22px);
+}
+.cv-auto.is-mind.is-bottom {
+  top: calc(100% + 18px);
 }

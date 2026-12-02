@@ -33,7 +33,7 @@ export function SelectionRect({
   mode: ResizeMode
   rotatable: boolean
   /** Arrow sides and their look: arrows for a shape, "+" for a note. */
-  auto: { sides: Side[]; kind: 'shape' | 'note' } | null
+  auto: { sides: Side[]; kind: 'shape' | 'note' | 'mind' } | null
   onAutoHover: (side: Side | null) => void
 }) {
   const edges = mode === 'all' ? EDGES : mode === 'cornersAndSides' ? (['e', 'w'] as Handle[]) : []
@@ -65,8 +65,8 @@ export function SelectionRect({
           type="button"
           className={`cv-auto is-${side} is-${auto.kind}`}
           data-auto={side}
-          aria-label={ct('cv.autoNext')}
-          title={ct('cv.autoNext')}
+          aria-label={ct(auto.kind === 'mind' ? (side === 'right' ? 'cv.mindChild' : 'cv.mindSibling') : 'cv.autoNext')}
+          title={ct(auto.kind === 'mind' ? (side === 'right' ? 'cv.mindChild' : 'cv.mindSibling') : 'cv.autoNext')}
           onPointerEnter={() => onAutoHover(side)}
           onPointerLeave={() => onAutoHover(null)}
         >

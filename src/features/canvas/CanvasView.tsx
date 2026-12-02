@@ -1,7 +1,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import * as Y from 'yjs'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { addMindChild, addMindmap, addMindSibling, mindNodes, mindOf } from '@/core/model/mindmap'
+import { addMindChild, addMindmap, addMindSibling, layoutMindmap, mindNodes, mindOf } from '@/core/model/mindmap'
 import { IconButton } from '@/ui'
 import {
   addElement,
@@ -25,7 +25,7 @@ import {
 import { navigate } from '@/core/store/router'
 import { useLayout } from '@/platform/layout'
 import { brushPath, lineVar, shapePath } from './bodies'
-import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
+import { autoWidth, CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
 import { AutoPanel } from './AutoPanel'
 import { nextBox, opposite } from './autoComplete'
@@ -44,6 +44,16 @@ import { isBody, isBox, useElements } from './useElements'
 import { useSavedViewport } from './useSavedViewport'
 import { fitBox, toWorld, zoomAt, type Viewport } from './viewport'
 import './canvas.css'
+
+/** A width that fits one line of text (mind map nodes), within bounds. */
+let measureCtx: CanvasRenderingContext2D | null = null
+function fitWidth(text: string, size: number): number {
+  measureCtx ??= document.createElement('canvas').getContext('2d')
+  if (!measureCtx) return 140
+  measureCtx.font = `${size}px ${getComputedStyle(document.body).fontFamily}`
+  const longest = Math.max(0, ...text.split('\n').map((l) => measureCtx!.measureText(l).width))
+  return Math.round(Math.min(360, Math.max(100, longest + 40)))
+}
 
 /** Cards this far (world px) outside the screen are still drawn: no pop-in while panning. */
 const MARGIN = 400
@@ -123,7 +133,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null) // a move in progress
-  const [sizeDrafts, setSizeDrafts] = useState<Map<string, Rect & { fs?: number }> | null>(null) // a resize in progress
+  const [sizeDrafts, setSizeDrafts] = useState<Map<string, Rect & { fs?: number; mh?: number }> | null>(null) // a resize in progress
   const [rotDraft, setRotDraft] = useState<{ id: string; deg: number } | null>(null)
   const [guides, setGuides] = useState<Guide[]>([])
   const [moveSet, setMoveSet] = useState<Set<string>>(new Set()) // what a move in progress shifts
@@ -140,10 +150,16 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const spaceDown = useRef(false)
   // measured card heights (culling, range select, fit)
   const [heights, setHeights] = useState<Record<string, number>>({})
+  const [widths, setWidths] = useState<Record<string, number>>({}) // text boxes as wide as their text
   /** An element's box as stored (notes and text: as measured). */
   const rectNow = useCallback(
-    (c: Element): Rect => ({ x: c.x, y: c.y, w: c.w, h: fixedHeight(c) ? c.h : (heights[c.id] ?? c.h) }),
-    [heights],
+    (c: Element): Rect => ({
+      x: c.x,
+      y: c.y,
+      w: autoWidth(c) ? (widths[c.id] ?? c.w) : c.w,
+      h: fixedHeight(c) ? c.h : (heights[c.id] ?? c.h),
+    }),
+    [heights, widths],
   )
   const [panning, setPanning] = useState(false)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -359,7 +375,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       setEndDraft({ id: d.id, which: d.which, end: s.end })
     } else if (d.kind === 'auto') {
       // dragged off an arrow (more than 8px): a connector from that side (CV-08)
-      if (Math.hypot(p.x - d.sx, p.y - d.sy) > 8) {
+      if (Math.hypot(p.x - d.sx, p.y - d.sy) > 8 && !mindOf(byId.get(d.id)!)) {
         const from: End = { id: d.id, side: d.side }
         drag.current = { kind: 'connect', from, sx: d.sx, sy: d.sy, auto: true }
         setAutoHover(null)
@@ -417,7 +433,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     } else if (d.kind === 'erase') {
       const id = cardUnder(e.clientX, e.clientY)?.dataset.cardId
       const c = id ? byId.get(id) : undefined
-      if (c && !isBody(c) && !c.locked && !d.ids.has(c.id)) {
+      if (c && !isBody(c) && !c.locked && c.type !== 'frame' && !d.ids.has(c.id)) {
         d.ids.add(c.id)
         setErasing(new Set(d.ids))
       }
@@ -502,6 +518,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
           w: Math.round(r.w),
           ...(fixedHeight(c) ? { h: Math.round(r.h) } : {}),
           ...(r.fs ? { fontSize: Math.round(r.fs) } : {}),
+          ...(r.mh ? { minH: Math.round(r.mh) } : {}),
+          ...(c.type === 'text' && Math.round(r.w) !== Math.round(rectNow(c).w) ? { autoW: false } : {}),
         }
       }
       updateElements(doc, patches)
@@ -565,12 +583,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const b = resizeBox(d.box, d.dir, dx, dy, !!ratio, min)
     const sx = b.w / d.box.w
     const sy = b.h / d.box.h
-    const out = new Map<string, Rect & { fs?: number }>()
+    const out = new Map<string, Rect & { fs?: number; mh?: number }>()
     for (const { e: c, r } of d.items) {
       const x = b.x + (r.x - d.box.x) * sx
       const y = b.y + (r.y - d.box.y) * sy
       const fs = c.type === 'text' && corner ? Number(c.props.fontSize ?? 20) * sx : undefined
-      out.set(c.id, { x, y, w: Math.max(16, r.w * sx), h: fixedHeight(c) ? Math.max(16, r.h * sy) : r.h, fs })
+      // notes and text boxes: dragged taller or shorter = their least height (content may need more)
+      const mh = !fixedHeight(c) && !fs && sy !== 1 ? Math.max(24, r.h * sy) : undefined
+      out.set(c.id, { x, y, w: Math.max(16, r.w * sx), h: fixedHeight(c) ? Math.max(16, r.h * sy) : r.h, fs, mh })
     }
     return out
   }
@@ -582,6 +602,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   const addNext = (id: string, side: Side) => {
     const src = byId.get(id)
     if (!src || readOnly) return
+    if (mindOf(src)) {
+      // a mind map node (CV-12): right = a child, below = a sibling
+      const nid = side === 'right' ? addMindChild(doc, id) : addMindSibling(doc, id)
+      if (nid) {
+        setSelected(new Set([nid]))
+        setTextEdit(nid)
+      }
+      return
+    }
     const r = rectNow(src)
     const at = nextBox(
       r,
@@ -606,7 +635,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       h: 1,
       from: { id, side },
       to: { id: nid, side: opposite(side) },
-      mode: 'elbow',
+      mode: 'curve',
       endCap: 'arrow',
     })
     setAutoHover(null)
@@ -617,7 +646,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
   /** The dashed preview while an arrow is hovered: where a click puts the next shape, and the line to it. */
   const autoPreview = (() => {
     const src = autoHover && selCards.length === 1 ? selCards[0]! : null
-    if (!src || src.type !== 'shape') return null
+    if (!src || src.type !== 'shape' || mindOf(src)) return null
     const r = rectNow(src)
     const at = nextBox(
       r,
@@ -628,7 +657,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const line = routePath(
       { p: sidePoint(r, autoHover!), n: N[autoHover!] },
       { p: sidePoint(at, opposite(autoHover!)), n: N[opposite(autoHover!)] },
-      'elbow',
+      'curve',
     )
     const shape = shapePath((src.props.shape as ShapeKind) ?? 'rect', at.w, at.h, 2)
     // the shape's outline, moved to its place
@@ -683,7 +712,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const el = getElement(doc, id)
       const field = el?.type === 'frame' ? 'title' : 'text'
       if (el?.type === 'text' && !(text ?? String(el.props.text ?? '')).trim()) deleteElements(doc, [id])
-      else if (el && text !== null && text !== el.props[field]) updateElement(doc, id, { [field]: text })
+      else if (el && text !== null && text !== el.props[field]) {
+        updateElement(doc, id, { [field]: text })
+        // a mind map node fits its text, and the map makes room (CV-12)
+        const mm = mindOf(el)
+        if (mm) {
+          updateElement(doc, id, { w: fitWidth(text, Number(el.props.fontSize ?? 15)) })
+          layoutMindmap(doc, mm.root)
+        }
+      }
       // a mind map node: Tab / Enter goes on to a new child / sibling (CV-12)
       const nid = next ? (next === 'child' ? addMindChild(doc, id) : addMindSibling(doc, id)) : null
       if (nid) {
@@ -748,7 +785,9 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       return
     }
     const card = cardUnder(e.clientX, e.clientY)
-    if (card) {
+    const inFrame =
+      card && byId.get(card.dataset.cardId!)?.type === 'frame' && !under(e.clientX, e.clientY, '[data-frame-title]')
+    if (card && !inFrame) {
       openCard(card.dataset.cardId!)
       return
     }
@@ -829,7 +868,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       if (!c) return null
       const moving = offset && moveSet.has(id)
       const sd = sizeDrafts?.get(id)
-      if (sd) return { x: sd.x, y: sd.y, w: sd.w, h: fixedHeight(c) ? sd.h : (heights[id] ?? c.h) }
+      if (sd) return { x: sd.x, y: sd.y, w: sd.w, h: fixedHeight(c) ? sd.h : Math.max(sd.mh ?? 0, heights[id] ?? c.h) }
       const r = rectNow(c)
       return moving ? { ...r, x: r.x + offset.dx, y: r.y + offset.dy } : r
     },
@@ -937,21 +976,22 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     const mode: ResizeMode = locked
       ? 'none'
       : one
-        ? fixedHeight(one)
+        ? fixedHeight(one) || one.type === 'note' || one.type === 'text'
           ? 'all'
-          : one.type === 'page'
-            ? 'cornersAndSides'
-            : 'cornersAndSides'
+          : 'cornersAndSides'
         : 'corners'
     const rotate = one ? (rotDraft?.id === one.id ? rotDraft.deg : one.rotate) : 0
+    const mind = one ? mindOf(one) : null
     const auto =
-      one && !one.locked && !sizeDrafts && !mindOf(one)
-        ? one.type === 'shape'
-          ? { sides: ['top', 'right', 'bottom', 'left'] as Side[], kind: 'shape' as const }
-          : one.type === 'note'
-            ? { sides: ['left', 'right'] as Side[], kind: 'note' as const }
-            : null
-        : null
+      one && !one.locked && !sizeDrafts && mind
+        ? { sides: (mind.parent ? ['right', 'bottom'] : ['right']) as Side[], kind: 'mind' as const }
+        : one && !one.locked && !sizeDrafts
+          ? one.type === 'shape'
+            ? { sides: ['top', 'right', 'bottom', 'left'] as Side[], kind: 'shape' as const }
+            : one.type === 'note'
+              ? { sides: ['left', 'right'] as Side[], kind: 'note' as const }
+              : null
+          : null
     return {
       box: { x: b.x * view.z + view.x, y: b.y * view.z + view.y, w: b.w * view.z, h: b.h * view.z },
       rotate,
@@ -1002,7 +1042,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     } else setTextEdit(nid)
   }
 
-  const onMeasure = useCallback((id: string, h: number) => setHeights((m) => (m[id] === h ? m : { ...m, [id]: h })), [])
+  const onMeasure = useCallback((id: string, h: number, w?: number) => {
+    setHeights((m) => (m[id] === h ? m : { ...m, [id]: h }))
+    if (w !== undefined) setWidths((m) => (m[id] === w ? m : { ...m, [id]: w }))
+  }, [])
 
   return (
     <div
@@ -1073,7 +1116,8 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               erasing={erasing.has(c.id)}
               selected={selected.has(c.id)}
               editing={editing === c.id && editShown === c.id}
-              minH={editing === c.id ? heights[c.id] : undefined}
+              minH={editing === c.id ? heights[c.id] : sd?.mh}
+              resizing={!!sd}
               readOnly={readOnly}
               onMeasure={onMeasure}
             />

@@ -528,6 +528,83 @@ test('arrows add the next shape or draw a connector; anchors snap; one selection
   check()
 })
 
+test('notes show their images when not edited; notes and text boxes resize up and down; text boxes fit their text; curves from arrows; mind map "+"; frames picked by their inside (R5-16)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const body = board.locator('.cv-card.is-body')
+
+  // an image in the body note: still shown after leaving the editor
+  await body.dblclick()
+  await expect(page.locator('.cv-editing .wn-editor')).toBeFocused()
+  await page.keyboard.type('/이미지')
+  await page.keyboard.press('Enter')
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('.cv-editing .image-empty').getByRole('button', { name: '업로드' }).click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await makeImage(page, 200, 100) })
+  await expect(page.locator('.cv-editing .image-frame img')).toHaveAttribute('src', /^blob:/)
+  await page.keyboard.press('Escape')
+  await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40)
+  await expect(body.locator('[data-image] img')).toHaveAttribute('src', /^blob:/)
+
+  // the body note dragged taller by its bottom edge
+  await body.click()
+  const h0 = (await body.boundingBox())!.height
+  const bottom = (await board.locator('[data-selrect] [data-resize="s"]').boundingBox())!
+  await page.mouse.move(bottom.x + bottom.width / 2, bottom.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(bottom.x + bottom.width / 2, bottom.y + 84, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await body.boundingBox())!.height - h0)).toBeGreaterThan(60)
+
+  // a text box as wide as its text
+  await page.mouse.dblclick(box.x + 120, box.y + box.height - 120)
+  await page.keyboard.type('Wide enough')
+  await page.keyboard.press('Escape')
+  const text = board.locator('.cv-card.is-text')
+  const w1 = (await text.boundingBox())!.width
+  await text.click()
+  await page.keyboard.press('Escape')
+  await text.dblclick()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' and then some more')
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await text.boundingBox())!.width).toBeGreaterThan(w1 + 50)
+
+  // a shape's arrow joins the next shape with a curve
+  await board.locator('[data-tool="shape"]').click()
+  await page.mouse.click(box.x + 600, box.y + box.height - 160)
+  await board.locator('[data-auto="right"]').click()
+  await page.keyboard.press('Escape')
+  await expect(board.locator('path.cv-edge').first()).toHaveAttribute('d', / C/)
+
+  // a mind map grows from its node's "+"
+  await page.keyboard.press('m')
+  await page.mouse.click(box.x + box.width - 300, box.y + 120)
+  const nodes = board.locator('.cv-card.is-shape .cv-shape-text')
+  const before = await nodes.count()
+  await board.locator('[data-auto="right"]').click()
+  await page.keyboard.type('More')
+  await page.keyboard.press('Escape')
+  await expect(nodes).toHaveCount(before + 1)
+  await board.locator('[data-auto="bottom"]').click()
+  await page.keyboard.press('Escape')
+  await expect(nodes).toHaveCount(before + 2)
+
+  // a frame is picked by a click inside it
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('f')
+  await page.mouse.click(box.x + 360, box.y + box.height - 330)
+  await page.keyboard.press('Escape')
+  const frame = board.locator('.cv-card.is-frame')
+  const fb = (await frame.boundingBox())!
+  await page.mouse.click(fb.x + 30, fb.y + fb.height - 30)
+  await expect(frame).toHaveClass(/is-selected/)
+  check()
+})
+
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)

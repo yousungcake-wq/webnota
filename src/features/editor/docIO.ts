@@ -146,3 +146,4 @@ export const CANVAS_CSS = `.cv-scroll{overflow:auto;margin:0 -24px;padding:0 24p
 .cv-card[data-color=purple]{background:#f6f3f9}.cv-card[data-color=orange]{background:#fbecdd}.cv-card[data-color=gray]{background:#f1f1ef}
 .cv-card[data-color=white]{background:#fff;border-color:#d0d7de}
 @media(prefers-color-scheme:dark){.cv-card{background:#161b22;border-color:#30363d}.cv-card.is-note{color:#1f2328}}`
+export { embedSource, videoSource } from './nodes/embedUrls'

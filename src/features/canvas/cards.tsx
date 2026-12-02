@@ -21,6 +21,10 @@ export const hasBlocks = (e: Element) => !!fragmentOf(e)
 const colorOf = (e: Element) => (e.type === 'note' && typeof e.props.color === 'string' ? e.props.color : undefined)
 /** Elements drawn at their stored height (the others fit their content). */
 export const fixedHeight = (e: Element) => e.type === 'shape' || e.type === 'brush' || e.type === 'frame'
+/** A text box nobody has given a width: as wide as its longest line (CV-06). */
+export const autoWidth = (e: Element) => e.type === 'text' && e.props.autoW !== false
+/** The least height a note or text box was dragged to (its content may make it taller). */
+export const minHeightOf = (e: Element) => (typeof e.props.minH === 'number' ? e.props.minH : undefined)
 
 /** One card on the board: its blocks drawn as plain HTML (the editor only for the card being edited). */
 export const CardBox = memo(function CardBox({
@@ -33,6 +37,7 @@ export const CardBox = memo(function CardBox({
   selected,
   hover = false,
   fontScale,
+  resizing = false,
   editing,
   minH,
   onMeasure,
@@ -53,10 +58,12 @@ export const CardBox = memo(function CardBox({
   hover?: boolean
   /** A text box's letters scaled while its corner is dragged. */
   fontScale?: number
+  /** Its box is being dragged to a size. */
+  resizing?: boolean
   editing: boolean
   minH: number | undefined
   readOnly: boolean
-  onMeasure: (id: string, h: number) => void
+  onMeasure: (id: string, h: number, w: number) => void
   /** Shapes and text boxes: their text is being edited. */
   textEditing?: boolean
   onText: (id: string, text: string | null, next?: 'child' | 'sibling') => void
@@ -67,21 +74,21 @@ export const CardBox = memo(function CardBox({
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(() => onMeasure(card.id, el.offsetHeight))
+    const ro = new ResizeObserver(() => onMeasure(card.id, el.offsetHeight, el.offsetWidth))
     ro.observe(el)
     return () => ro.disconnect()
   }, [card.id, onMeasure])
   return (
     <div
       ref={ref}
-      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}${hover ? ' is-hover' : ''}`}
+      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}${hover ? ' is-hover' : ''}${autoWidth(card) && !resizing ? ' is-auto' : ''}`}
       data-card-id={card.id}
       data-color={colorOf(card)}
       style={{
         left: x,
         top: y,
-        width: fontScale ? w / fontScale : w,
-        minHeight: minH,
+        width: autoWidth(card) && !resizing ? undefined : fontScale ? w / fontScale : w,
+        minHeight: minH ?? minHeightOf(card),
         height: fixedHeight(card) ? h : undefined,
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
         zoom: fontScale, // a text box's corner scales its letters (its width is divided back below)
@@ -109,10 +116,17 @@ export const CardBox = memo(function CardBox({
 
 function BlocksBody({ doc, field }: { doc: Y.Doc; field: string }) {
   const html = useCardHtml(doc, field)
+  const ref = useRef<HTMLDivElement>(null)
   const text = html ? (doc.getXmlFragment(field).toDOM().textContent?.trim() ?? '') : ''
+  // the static copy has file ids, not addresses: show its images and videos as the editor does
+  useEffect(() => {
+    const el = ref.current
+    if (el && html) void showMedia(el)
+  }, [html])
   return html ? (
     // the schema's own markup (docToHtml), like an export: no editing, no script
     <div
+      ref={ref}
       className="cv-card-body wn-editor"
       aria-label={text.split('\n')[0] || undefined}
       dangerouslySetInnerHTML={{ __html: html }}
@@ -120,6 +134,52 @@ function BlocksBody({ doc, field }: { doc: Y.Doc; field: string }) {
   ) : (
     <div className="cv-card-body is-empty">{html === null ? '' : ct('cv.cardEmpty')}</div>
   )
+}
+
+const fileUrl = async (src: string) => {
+  if (/^(https?:|blob:|data:)/i.test(src)) return src
+  try {
+    return (await (await import('@/core/files/cache')).loadFile(src)).url
+  } catch {
+    return null
+  }
+}
+
+/** Images (workspace files), videos and embeds in a note's static copy, filled in (CV-03). */
+async function showMedia(el: HTMLElement) {
+  const io = await loadDocIO()
+  for (const fig of el.querySelectorAll<HTMLElement>('[data-image]')) {
+    const src = fig.getAttribute('data-file')
+    const img = fig.querySelector('img')
+    if (!src || !img) continue
+    img.draggable = false
+    const w = fig.getAttribute('data-width')
+    if (w) img.style.width = `${w}%`
+    const url = await fileUrl(src)
+    if (url && el.contains(img)) img.src = url
+  }
+  for (const box of el.querySelectorAll<HTMLElement>('[data-video], [data-embed]')) {
+    const raw = box.getAttribute('data-src') ?? box.textContent?.trim() ?? ''
+    const video = box.hasAttribute('data-video') ? io.videoSource(raw) : null
+    const page = video ? null : io.embedSource(raw)
+    box.textContent = ''
+    if (video?.kind === 'file') {
+      const url = await fileUrl(video.src)
+      if (!url || !el.contains(box)) continue
+      const v = Object.assign(document.createElement('video'), { src: url, muted: true, preload: 'metadata' })
+      v.className = 'cv-media'
+      box.append(v)
+    } else if (video || page) {
+      const f = document.createElement('iframe')
+      f.src = (video ?? page)!.src
+      f.loading = 'lazy'
+      f.className = 'cv-media'
+      f.setAttribute('allow', 'fullscreen; picture-in-picture')
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+      if (page) f.style.height = `${page.height}px`
+      box.append(f)
+    }
+  }
 }
 
 function ImageBody({ fileId }: { fileId: string | null }) {

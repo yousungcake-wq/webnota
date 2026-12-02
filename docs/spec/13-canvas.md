@@ -34,10 +34,10 @@ doc/<id> (Y.Doc)
 ├─ surface: Y.Map<elementId, Y.Map>
 │    공통: type, x, y, w, h(노트·글상자는 내용에 맞춤), z: FracKey, rotate?, locked?, group?: groupId,
 │          createdAt, createdBy
-│    note:      fragment ('default' | 'note:<id>'), color, inPage: boolean, pageOrder: FracKey
+│    note:      fragment ('default' | 'note:<id>'), color, inPage: boolean, pageOrder: FracKey, minH? (위아래로 끈 최소 높이)
 │    shape:     shape 'rect'|'round'|'ellipse'|'diamond'|'triangle', fill, stroke, strokeWidth,
 │               strokeStyle 'solid'|'dash'|'none', text, fontSize, textColor, textAlign
-│    text:      text, fontSize, bold, color, textAlign
+│    text:      text, fontSize, bold, color, textAlign, autoW? (false = 폭을 정함, 없으면 글 폭), minH?
 │    connector: from {id?, side?, pos?: [rx, ry], x?, y?}, to {…}, mode 'straight'|'elbow'|'curve' (새 연결선은 curve),
 │               stroke, strokeWidth, strokeStyle, startCap, endCap ('none'|'arrow'|'triangle'|'circle'|'diamond'),
 │               label
@@ -82,6 +82,7 @@ doc/<id> (Y.Doc)
 - 옆에 추가 화살표(R5-15): 도형 하나를 고르면 네 변 바깥에 화살표, 노트는 좌우에 "+". 올리고 잠시 기다리면 다음 도형 자리가 점선으로 보이고, 누르면 그 방향 100px 옆(겹치면 옆으로 비켜서)에 같은 모양·색 도형 + 꺾은선 연결선 + 바로 글 입력, 노트는 새 노트 + 바로 편집. 8px 넘게 끌면 그 변에서 연결선이 나오고, 빈 곳에 놓으면 끝에 둘 것(도형 5종·노트·글상자)을 고르는 작은 판이 뜹니다(Esc·바깥 클릭이면 끝이 떠 있는 채로).
 - 연결선 끝 붙이기(R5-15): 끄는 끝이 요소 상자 10px 안에 들어오면 그 요소의 네 변 가운데 점(앵커)이 보이고, 8px(화면) 안이면 앵커에 붙음, 테두리 8px 안이면 그 점에 고정(`pos`, 요소 크기 기준 비율), 요소 안이면 요소에 붙되 자리는 그때그때 가장 알맞은 변. 곡선은 변에서 수직으로 나가고 들어옵니다. `pos`를 모르는 앱(v30 초기)은 테두리 자동으로 그립니다.
 - 마우스를 올린 요소는 얇은 테두리. Ctrl/⌘+휠 한 칸은 최대 10%, Shift+휠은 가로 이동. 노트 편집은 에디터가 뜬 뒤에 그려진 사본을 감춰 깜빡이지 않습니다.
+- 사용 피드백(R5-16): 노트를 편집하지 않을 때도 이미지(작업 공간 파일)·영상·임베드가 보입니다(정적 사본에 파일 주소를 채움, 판 위에서는 재생·조작 없음). 노트·글상자는 위아래로도 끌 수 있고 그 높이가 최소 높이(`minH`). 글상자는 폭을 정하기 전까지 가장 긴 줄만큼 넓고, 편집은 그 자리의 글이 그대로 편집 상태가 됩니다(테두리 표시). 옆에 추가 화살표의 연결선은 곡선. 마인드맵 노드를 고르면 오른쪽 "+"(하위 가지)·아래 "+"(같은 단계, 중심 제외), 빈 가지는 "입력" 안내, 글을 쓰면 노드 폭이 글에 맞고 다시 배치. 프레임은 안쪽 빈 곳을 눌러도 선택되고 끌면 안의 것과 함께 움직임(안쪽 두 번 클릭 = 글상자, 제목 두 번 클릭 = 이름), 지우개는 프레임을 지우지 않음.
 - 터치 영역 44px(spec/12). 손잡이·연결점은 터치에서 크게.
 - 판 배경은 점 격자. 맞춤선: 옮기는 요소의 가장자리·가운데가 다른 요소와 5px(화면) 안이면 붙고 선이 보임.
 

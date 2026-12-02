@@ -2,8 +2,8 @@ import type { CanvasKey } from './ko'
 
 export const en: Record<CanvasKey, string> = {
   'cv.label': 'Canvas',
-  'cv.empty': 'Double-click the empty board to add a note',
-  'cv.emptyTouch': 'Long-press the empty board to add a note',
+  'cv.empty': 'Double-click to write, or place notes and shapes with the tools below',
+  'cv.emptyTouch': 'Long-press the board to place a note or an image',
   'cv.addCard': 'Note',
   'cv.zoomIn': 'Zoom in',
   'cv.zoomOut': 'Zoom out',
@@ -107,4 +107,7 @@ export const en: Record<CanvasKey, string> = {
   'cv.background': 'Background',
   'cv.exportPng': 'Save as PNG',
   'cv.autoNext': 'Add next (drag to connect)',
+  'cv.mindEmpty': 'Type',
+  'cv.mindChild': 'Add child (Tab)',
+  'cv.mindSibling': 'Add sibling (Enter)',
 }

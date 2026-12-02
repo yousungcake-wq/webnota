@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Element, ShapeKind } from '@/core/model/surface'
 import { ct } from './i18n'
 
@@ -94,6 +94,7 @@ export function TextBody({ e, w, editing, onText, inShape }: BodyProps & { inSha
     textAlign: str(e.props.textAlign, inShape ? 'center' : 'left') as 'left',
   }
   const cls = inShape ? 'cv-shape-text' : 'cv-text'
+  if (editing && !inShape) return <TextEditable id={e.id} text={text} style={style} onText={onText} />
   if (editing)
     return (
       <TextInput
@@ -107,7 +108,16 @@ export function TextBody({ e, w, editing, onText, inShape }: BodyProps & { inSha
     )
   return (
     <div className={cls} style={style}>
-      {text || (inShape ? '' : <span className="cv-text-empty">{ct('cv.textEmpty')}</span>)}
+      {text ||
+        (inShape ? (
+          e.props.mm ? (
+            <span className="cv-text-empty">{ct('cv.mindEmpty')}</span>
+          ) : (
+            ''
+          )
+        ) : (
+          <span className="cv-text-empty">{ct('cv.textEmpty')}</span>
+        ))}
     </div>
   )
 }
@@ -191,5 +201,66 @@ export function FrameBody({
         </div>
       )}
     </>
+  )
+}
+
+/**
+ * A text box being written (CV-06): the text itself becomes editable where it stands — same
+ * font, same place, its box growing with the line — outlined while editing.
+ */
+function TextEditable({
+  id,
+  text,
+  style,
+  onText,
+}: {
+  id: string
+  text: string
+  style: React.CSSProperties
+  onText: (id: string, text: string | null) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const done = useRef(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.textContent = text
+    el.focus({ preventScroll: true })
+    // the caret at the end (a new box: empty)
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    range.collapse(false)
+    const sel = getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+    // only once: the text is the box's own from here on
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const finish = () => {
+    if (done.current) return
+    done.current = true
+    onText(id, (ref.current?.innerText ?? '').replace(/\n$/, ''))
+  }
+  return (
+    <div
+      ref={ref}
+      className="cv-text is-input"
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      role="textbox"
+      aria-multiline
+      aria-label={ct('cv.text')}
+      data-no-board
+      style={style}
+      onBlur={finish}
+      onPointerDown={(ev) => ev.stopPropagation()}
+      onKeyDown={(ev) => {
+        ev.stopPropagation()
+        if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey))) {
+          ev.preventDefault()
+          finish()
+        }
+      }}
+    />
   )
 }
