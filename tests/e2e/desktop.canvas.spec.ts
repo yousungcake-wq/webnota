@@ -21,8 +21,9 @@ test('canvas mode: the body is a note, new notes beside it, edit, move, undo; sh
   await expect(body).toHaveCount(1)
   const box = (await board.boundingBox())!
 
-  // double-click on the empty board (below the body note) makes a note there
-  await page.mouse.dblclick(box.x + 300, box.y + box.height - 60)
+  // the note tool, then a click on the empty board (below the body note): a note there
+  await board.locator('[data-tool="note"]').click()
+  await page.mouse.click(box.x + 300, box.y + box.height - 90)
   const notes = board.locator('.cv-world .cv-card:not(.is-body)')
   await expect(notes).toHaveCount(1)
   const note = notes.first()
@@ -121,6 +122,77 @@ test('toolbar: tools and keys (V/H/N), note tool places a note, hand pans, selec
   await board.locator('[data-add-page]').click()
   await page.getByRole('option').first().click()
   await expect(board.locator('.cv-card.is-page')).toHaveCount(1)
+  check()
+})
+
+test('shapes with text, text boxes, pen and highlighter, eraser (CV-05~07, R5-10)', async ({ page }) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+  const yLow = box.y + box.height - 150
+  await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40)
+
+  // S, an ellipse, dragged to 200 × 100 (at 100%)
+  await page.keyboard.press('s')
+  await board.locator('[data-shape-kind="ellipse"]').click()
+  await page.mouse.move(box.x + 100, yLow)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 200, yLow + 50, { steps: 3 })
+  await page.mouse.move(box.x + 300, yLow + 100, { steps: 3 })
+  await page.mouse.up()
+  const shape = board.locator('.cv-card.is-shape')
+  await expect(shape).toHaveCount(1)
+  expect(Math.round((await shape.boundingBox())!.width)).toBe(200)
+  await expect(shape.locator('path')).toHaveAttribute('d', /a/)
+  // double-click: write in it
+  await shape.dblclick()
+  await page.keyboard.type('Idea')
+  await page.keyboard.press('Escape')
+  await expect(shape.locator('.cv-shape-text')).toHaveText('Idea')
+  // its color
+  await board.locator('[data-paint="green"]').click()
+  await expect(shape.locator('path')).toHaveAttribute('fill', 'var(--c-green-bg)')
+
+  // a double-click on the empty board writes a text box; an empty one goes away
+  await page.mouse.dblclick(box.x + 450, yLow)
+  await page.keyboard.type('Hello')
+  await page.keyboard.press('Escape')
+  await expect(board.locator('.cv-card.is-text')).toHaveText('Hello')
+  await page.keyboard.press('t')
+  await page.mouse.click(box.x + 650, yLow)
+  await expect(board.locator('.cv-card.is-text')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await expect(board.locator('.cv-card.is-text')).toHaveCount(1)
+
+  // P: two strokes (the pen stays), one with the highlighter
+  await page.keyboard.press('p')
+  for (const [x, hl] of [
+    [100, false],
+    [300, true],
+  ] as const) {
+    if (hl) await board.locator('[data-highlighter]').click()
+    await page.mouse.move(box.x + x, box.y + 120)
+    await page.mouse.down()
+    await page.mouse.move(box.x + x + 60, box.y + 160, { steps: 5 })
+    await page.mouse.move(box.x + x + 120, box.y + 120, { steps: 5 })
+    await page.mouse.up()
+  }
+  const strokes = board.locator('.cv-card.is-brush')
+  await expect(strokes).toHaveCount(2)
+  await expect(strokes.nth(1).locator('path')).toHaveAttribute('stroke-opacity', '0.4')
+
+  // E: rub over the first stroke
+  await page.keyboard.press('e')
+  const s0 = (await strokes.first().boundingBox())!
+  await page.mouse.move(s0.x - 10, s0.y + s0.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(s0.x + s0.width / 2, s0.y + s0.height - 4, { steps: 8 })
+  await page.mouse.up()
+  await expect(strokes).toHaveCount(1)
+
+  await reload(page)
+  await expect(board.locator('.cv-shape-text')).toHaveText('Idea')
+  await expect(board.locator('.cv-card.is-text')).toHaveText('Hello')
   check()
 })
 

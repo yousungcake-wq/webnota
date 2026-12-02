@@ -7,6 +7,7 @@ import { loadDocIO, loadEditor } from '@/features/editor'
 import { useImageSrc } from '@/features/files'
 import { Sheet } from '@/ui'
 import { displayTitle, ViewIcon } from '@/features/page'
+import { BrushBody, ShapeBody, TextBody } from './bodies'
 import { ct } from './i18n'
 import type { Viewport } from './viewport'
 
@@ -17,7 +18,9 @@ export const fragmentOf = (e: Element) =>
   e.type === 'note' && typeof e.props.fragment === 'string' ? e.props.fragment : ''
 /** Elements with blocks (the others are an image or a page link). */
 export const hasBlocks = (e: Element) => !!fragmentOf(e)
-const colorOf = (e: Element) => (typeof e.props.color === 'string' ? e.props.color : undefined)
+const colorOf = (e: Element) => (e.type === 'note' && typeof e.props.color === 'string' ? e.props.color : undefined)
+/** Elements drawn at their stored height (the others fit their content). */
+export const fixedHeight = (e: Element) => e.type === 'shape' || e.type === 'brush'
 
 /** One card on the board: its blocks drawn as plain HTML (the editor only for the card being edited). */
 export const CardBox = memo(function CardBox({
@@ -26,18 +29,24 @@ export const CardBox = memo(function CardBox({
   x,
   y,
   w,
+  h,
   selected,
   connectable,
   editing,
   minH,
   readOnly,
   onMeasure,
+  textEditing = false,
+  onText,
+  erasing = false,
 }: {
   doc: Y.Doc
   card: Element
   x: number
   y: number
   w: number
+  /** Shapes and strokes: the height as drawn now. */
+  h: number
   selected: boolean
   /** The one selected card: show the arrow handle. */
   connectable: boolean
@@ -45,6 +54,10 @@ export const CardBox = memo(function CardBox({
   minH: number | undefined
   readOnly: boolean
   onMeasure: (id: string, h: number) => void
+  /** Shapes and text boxes: their text is being edited. */
+  textEditing?: boolean
+  onText: (id: string, text: string | null) => void
+  erasing?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -57,21 +70,29 @@ export const CardBox = memo(function CardBox({
   return (
     <div
       ref={ref}
-      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}`}
+      className={`cv-card is-${card.type}${card.props.fragment === 'default' ? ' is-body' : ''}${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}${erasing ? ' is-erasing' : ''}`}
       data-card-id={card.id}
       data-color={colorOf(card)}
-      style={{ left: x, top: y, width: w, minHeight: minH }}
+      style={{ left: x, top: y, width: w, minHeight: minH, height: fixedHeight(card) ? h : undefined }}
       role="group"
     >
       {card.type === 'image' ? (
         <ImageBody fileId={typeof card.props.fileId === 'string' ? card.props.fileId : null} />
       ) : card.type === 'page' ? (
         <PageBody pageId={typeof card.props.pageId === 'string' ? card.props.pageId : null} />
+      ) : card.type === 'shape' ? (
+        <ShapeBody e={card} w={w} h={h} editing={textEditing} onText={onText} />
+      ) : card.type === 'text' ? (
+        <TextBody e={card} w={w} editing={textEditing} onText={onText} />
+      ) : card.type === 'brush' ? (
+        <BrushBody e={card} w={w} h={h} />
       ) : (
         <BlocksBody doc={doc} field={fragmentOf(card)} />
       )}
       {!readOnly && selected && <div className="cv-resize" data-resize aria-label={ct('cv.resize')} />}
-      {!readOnly && connectable && <div className="cv-connect" data-connect title={ct('cv.connect')} />}
+      {!readOnly && connectable && card.type !== 'brush' && (
+        <div className="cv-connect" data-connect title={ct('cv.connect')} />
+      )}
     </div>
   )
 })

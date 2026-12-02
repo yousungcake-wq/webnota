@@ -1,4 +1,25 @@
-import { FileText, Hand, Image as ImageIcon, Maximize2, Minus, MousePointer2, Plus, StickyNote, type Type } from 'lucide-react'
+import {
+  Circle,
+  Diamond,
+  Eraser,
+  FileText,
+  Hand,
+  Highlighter,
+  Image as ImageIcon,
+  Maximize2,
+  Minus,
+  MousePointer2,
+  PenLine,
+  Plus,
+  RectangleHorizontal,
+  Shapes,
+  Square,
+  StickyNote,
+  Triangle,
+  Type,
+} from 'lucide-react'
+import type { ShapeKind } from '@/core/model/surface'
+import { lineVar, PALETTE, type PaletteColor } from './bodies'
 import type { RefObject } from 'react'
 import { t } from '@/core/i18n'
 import { IconButton, Sheet, toast } from '@/ui'
@@ -14,23 +35,56 @@ const MAKE: { kind: MakeKind; label: CanvasKey; icon: typeof Type }[] = [
 ]
 
 /** Board tools (CV-04): a tool stays until used once (hand stays). */
-export type Tool = 'select' | 'hand' | 'note'
-export const TOOL_KEYS: Record<string, Tool> = { v: 'select', h: 'hand', n: 'note' }
+export type Tool = 'select' | 'hand' | 'note' | 'text' | 'shape' | 'pen' | 'eraser'
+export const TOOL_KEYS: Record<string, Tool> = {
+  v: 'select',
+  h: 'hand',
+  n: 'note',
+  t: 'text',
+  s: 'shape',
+  p: 'pen',
+  e: 'eraser',
+}
+/** Tools that stay after use (the others go back to select). */
+export const STAYS = new Set<Tool>(['select', 'hand', 'pen', 'eraser'])
+export interface PenStyle {
+  color: PaletteColor
+  highlighter: boolean
+}
+const SHAPES: { kind: ShapeKind; label: CanvasKey; icon: typeof Type }[] = [
+  { kind: 'rect', label: 'cv.shapeRect', icon: Square },
+  { kind: 'round', label: 'cv.shapeRound', icon: RectangleHorizontal },
+  { kind: 'ellipse', label: 'cv.shapeEllipse', icon: Circle },
+  { kind: 'diamond', label: 'cv.shapeDiamond', icon: Diamond },
+  { kind: 'triangle', label: 'cv.shapeTriangle', icon: Triangle },
+]
 const TOOLS: { tool: Tool; label: CanvasKey; key: string; icon: typeof Type }[] = [
   { tool: 'select', label: 'cv.toolSelect', key: 'V', icon: MousePointer2 },
   { tool: 'hand', label: 'cv.toolHand', key: 'H', icon: Hand },
   { tool: 'note', label: 'cv.addCard', key: 'N', icon: StickyNote },
+  { tool: 'text', label: 'cv.toolText', key: 'T', icon: Type },
+  { tool: 'shape', label: 'cv.toolShape', key: 'S', icon: Shapes },
+  { tool: 'pen', label: 'cv.toolPen', key: 'P', icon: PenLine },
+  { tool: 'eraser', label: 'cv.toolEraser', key: 'E', icon: Eraser },
 ]
 
 /** The board's toolbar (bottom middle; scrolls sideways on phones). */
 export function MakeToolbar({
   tool,
   onTool,
+  shape,
+  onShape,
+  pen,
+  onPen,
   onMake,
   fileInput,
   onFiles,
 }: {
   tool: Tool
+  shape: ShapeKind
+  onShape: (k: ShapeKind) => void
+  pen: PenStyle
+  onPen: (p: PenStyle) => void
   onTool: (t: Tool) => void
   onMake: (kind: MakeKind) => void
   fileInput: RefObject<HTMLInputElement | null>
@@ -38,6 +92,51 @@ export function MakeToolbar({
 }) {
   return (
     <div className="cv-ui cv-tools" role="toolbar" aria-label={ct('cv.tools')}>
+      {tool === 'shape' && (
+        <div className="cv-subtools" role="group" aria-label={ct('cv.toolShape')}>
+          {SHAPES.map((m) => (
+            <button
+              key={m.kind}
+              type="button"
+              className={`cv-tool${shape === m.kind ? ' is-on' : ''}`}
+              aria-label={ct(m.label)}
+              title={ct(m.label)}
+              aria-pressed={shape === m.kind}
+              onClick={() => onShape(m.kind)}
+              data-shape-kind={m.kind}
+            >
+              <m.icon size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+      {tool === 'pen' && (
+        <div className="cv-subtools" role="group" aria-label={ct('cv.toolPen')}>
+          {PALETTE.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`cv-swatch${pen.color === c ? ' is-on' : ''}`}
+              style={{ backgroundColor: lineVar(c) }}
+              aria-label={`${ct('cv.color')}: ${t(`color.${c}`)}`}
+              aria-pressed={pen.color === c}
+              onClick={() => onPen({ ...pen, color: c })}
+              data-pen-color={c}
+            />
+          ))}
+          <button
+            type="button"
+            className={`cv-tool${pen.highlighter ? ' is-on' : ''}`}
+            aria-pressed={pen.highlighter}
+            aria-label={ct('cv.highlighter')}
+            title={ct('cv.highlighter')}
+            onClick={() => onPen({ ...pen, highlighter: !pen.highlighter })}
+            data-highlighter
+          >
+            <Highlighter size={18} aria-hidden />
+          </button>
+        </div>
+      )}
       {TOOLS.map((m) => (
         <button
           key={m.tool}

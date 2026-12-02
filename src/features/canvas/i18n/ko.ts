@@ -39,5 +39,18 @@ export const ko = {
   'cv.toolSelect': '선택',
   'cv.toolHand': '손 (화면 이동)',
   'cv.pageCard': '페이지 카드',
+  'cv.toolText': '글상자',
+  'cv.toolShape': '도형',
+  'cv.toolPen': '펜',
+  'cv.toolEraser': '지우개',
+  'cv.highlighter': '형광펜',
+  'cv.shapeRect': '사각형',
+  'cv.shapeRound': '둥근 사각형',
+  'cv.shapeEllipse': '타원',
+  'cv.shapeDiamond': '마름모',
+  'cv.shapeTriangle': '삼각형',
+  'cv.text': '글',
+  'cv.textEmpty': '글 입력',
+  'cv.paint': '색',
 }
 export type CanvasKey = keyof typeof ko

@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import {
   addElement,
   deleteElements,
+  getElement,
   duplicateElements,
   moveElements,
   readElements,
@@ -12,15 +13,18 @@ import {
   updateElement,
   updateElements,
   type NewElement,
+  type ShapeKind,
 } from '@/core/model/surface'
 import { navigate } from '@/core/store/router'
 import { useLayout } from '@/platform/layout'
-import { CardBox, CardSheet, EditingCard, fragmentOf, hasBlocks } from './cards'
+import { brushPath, lineVar } from './bodies'
+import { CardBox, CardSheet, EditingCard, fixedHeight, fragmentOf, hasBlocks } from './cards'
 import type { Pt, Rect } from './edgeGeom'
 import { EdgeLabels, EdgeLines } from './EdgeLayer'
 import { ct, loadCanvasMessages } from './i18n'
 import { boardKey } from './boardKeys'
-import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind, type Tool } from './MakeTools'
+import { addShape, addStroke, addTextAt } from './makers'
+import { MakeSheet, MakeToolbar, storeImages, ZoomBar, type MakeKind, type PenStyle, type Tool } from './MakeTools'
 import { PagePicker } from './PagePicker'
 import { SelectionBar } from './SelectionBar'
 import { isBody, isBox, useElements } from './useElements'
@@ -34,7 +38,10 @@ const MARGIN = 400
 type Drag =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
   | { kind: 'move'; sx: number; sy: number; ids: string[]; moved: boolean; reopen: string | null }
-  | { kind: 'resize'; sx: number; id: string; w0: number }
+  | { kind: 'resize'; sx: number; sy: number; id: string; w0: number; h0: number; fixed: boolean }
+  | { kind: 'create'; sx: number; sy: number }
+  | { kind: 'draw'; pts: number[] }
+  | { kind: 'erase'; ids: Set<string> }
   | { kind: 'marquee'; sx: number; sy: number; base: Set<string> }
   | { kind: 'connect'; from: string }
 
@@ -81,7 +88,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     rootRef.current?.focus({ preventScroll: true })
   }, [])
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null) // a move in progress
-  const [widthDraft, setWidthDraft] = useState<{ id: string; w: number } | null>(null)
+  const [sizeDraft, setSizeDraft] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [textEdit, setTextEdit] = useState<string | null>(null) // a shape's or text box's text (CV-05, CV-06)
+  const [stroke, setStroke] = useState<number[] | null>(null) // a pen stroke being drawn (world points)
+  const [erasing, setErasing] = useState<Set<string>>(new Set())
+  const [shapeKind, setShapeKind] = useState<ShapeKind>('rect')
+  const [pen, setPen] = useState<PenStyle>({ color: 'gray', highlighter: false })
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const drag = useRef<Drag | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -169,13 +181,21 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     }
     if (resize && card && !readOnly && !byId.get(card.dataset.cardId!)?.locked) {
       const id = card.dataset.cardId!
-      drag.current = { kind: 'resize', sx: p.x, id, w0: cards.find((c) => c.id === id)!.w }
+      const c = byId.get(id)!
+      drag.current = {
+        kind: 'resize',
+        sx: p.x,
+        sy: p.y,
+        id,
+        w0: c.w,
+        h0: fixedHeight(c) ? c.h : (heights[id] ?? c.h),
+        fixed: fixedHeight(c),
+      }
       return
     }
-    if (tool === 'note' && e.button === 0 && !readOnly) {
-      newCardAt(p.x, p.y + 30) // the note's top edge at the pointer
-      setTool('select')
-      return
+    if (tool !== 'select' && tool !== 'hand' && e.button === 0 && !readOnly && !spaceDown.current) {
+      if (tool === 'text') e.preventDefault() // no focus move to the board: the new text box keeps it
+      if (startTool(p)) return
     }
     if (card && !spaceDown.current && e.button === 0 && tool === 'select') {
       const id = card.dataset.cardId!
@@ -247,7 +267,27 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 8 : 2) / z) d.moved = true
       if (d.moved && d.ids.length) setOffset({ dx, dy })
     } else if (d.kind === 'resize') {
-      setWidthDraft({ id: d.id, w: Math.max(120, d.w0 + (p.x - d.sx) / z) })
+      let w = Math.max(d.fixed ? 16 : 120, d.w0 + (p.x - d.sx) / z)
+      let h = Math.max(16, d.h0 + (p.y - d.sy) / z)
+      if (d.fixed && e.shiftKey) {
+        const k = Math.max(w / d.w0, h / d.h0) // Shift: keep the proportions
+        w = d.w0 * k
+        h = d.h0 * k
+      }
+      setSizeDraft({ id: d.id, w, h: d.fixed ? h : d.h0 })
+    } else if (d.kind === 'create') {
+      setMarquee({ x: Math.min(d.sx, p.x), y: Math.min(d.sy, p.y), w: Math.abs(p.x - d.sx), h: Math.abs(p.y - d.sy) })
+    } else if (d.kind === 'draw') {
+      const w = toWorld(viewRef.current, p.x, p.y)
+      d.pts.push(Math.round(w.x * 10) / 10, Math.round(w.y * 10) / 10)
+      setStroke([...d.pts])
+    } else if (d.kind === 'erase') {
+      const id = cardUnder(e.clientX, e.clientY)?.dataset.cardId
+      const c = id ? byId.get(id) : undefined
+      if (c && !isBody(c) && !c.locked && !d.ids.has(c.id)) {
+        d.ids.add(c.id)
+        setErasing(new Set(d.ids))
+      }
     } else if (d.kind === 'marquee') {
       const box = { x: Math.min(d.sx, p.x), y: Math.min(d.sy, p.y), w: Math.abs(p.x - d.sx), h: Math.abs(p.y - d.sy) }
       setMarquee(box)
@@ -293,13 +333,24 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       moveElements(doc, d.ids, offset.dx, offset.dy)
     } else if (d.kind === 'move' && !d.moved && d.reopen && e.type === 'pointerup') {
       openCard(d.reopen)
-    } else if (d.kind === 'resize' && widthDraft) {
-      updateElement(doc, widthDraft.id, { w: Math.round(widthDraft.w) })
+    } else if (d.kind === 'resize' && sizeDraft) {
+      const c = byId.get(sizeDraft.id)
+      const patch: Record<string, number> = { w: Math.round(sizeDraft.w) }
+      if (c && fixedHeight(c)) patch.h = Math.round(sizeDraft.h)
+      updateElement(doc, sizeDraft.id, patch)
+    } else if (d.kind === 'create') {
+      endCreate(d, local(e))
+    } else if (d.kind === 'draw') {
+      addStroke(doc, d.pts, pen)
+      setStroke(null)
+    } else if (d.kind === 'erase') {
+      if (d.ids.size) deleteElements(doc, [...d.ids])
+      setErasing(new Set())
     } else if (d.kind === 'pan' && !d.moved && !e.shiftKey) {
       setSelected(new Set()) // a click on the empty board
     }
     setOffset(null)
-    setWidthDraft(null)
+    setSizeDraft(null)
     setMarquee(null)
   }
 
@@ -325,6 +376,49 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     [doc, readOnly, viewRef],
   )
 
+  /** A tool pressed on the board (CV-04): makes its element, or starts a drag; false = not handled. */
+  const startTool = (p: Pt): boolean => {
+    const w = toWorld(viewRef.current, p.x, p.y)
+    if (tool === 'note')
+      newCardAt(p.x, p.y + 30) // the note's top edge at the pointer
+    else if (tool === 'text') addText(p)
+    else if (tool === 'shape') {
+      drag.current = { kind: 'create', sx: p.x, sy: p.y }
+      return true
+    } else if (tool === 'pen') {
+      drag.current = { kind: 'draw', pts: [w.x, w.y] }
+      setStroke([w.x, w.y])
+      return true
+    } else if (tool === 'eraser') {
+      drag.current = { kind: 'erase', ids: new Set() }
+      return true
+    } else return false
+    setTool('select')
+    return true
+  }
+  const endCreate = (d: { sx: number; sy: number }, p: Pt) => {
+    const id = addShape(doc, toWorld(viewRef.current, d.sx, d.sy), toWorld(viewRef.current, p.x, p.y), shapeKind)
+    setSelected(new Set([id]))
+    setTool('select')
+  }
+  const addText = (p: Pt) => {
+    if (readOnly) return
+    const id = addTextAt(doc, toWorld(viewRef.current, p.x, p.y))
+    setSelected(new Set([id]))
+    setTextEdit(id)
+  }
+  /** A shape's or text box's text written (null: left unchanged); an empty text box goes away. */
+  const onText = useCallback(
+    (id: string, text: string | null) => {
+      setTextEdit(null)
+      const el = getElement(doc, id)
+      if (el?.type === 'text' && !(text ?? String(el.props.text ?? '')).trim()) deleteElements(doc, [id])
+      else if (el && text !== null && text !== el.props.text) updateElement(doc, id, { text })
+      rootRef.current?.focus({ preventScroll: true })
+    },
+    [doc],
+  )
+
   /** Double-click or Enter on a card: edit its blocks, or open the page it links to. */
   const openCard = (id: string) => {
     const card = cards.find((c) => c.id === id)
@@ -332,6 +426,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
     if (card.type === 'page') {
       if (typeof card.props.pageId === 'string') navigate({ name: 'page', id: card.props.pageId })
       return
+    }
+    if (!readOnly && (card.type === 'shape' || card.type === 'text')) {
+      setSelected(new Set([id]))
+      return setTextEdit(id)
     }
     if (readOnly || !hasBlocks(card)) return
     setSelected(new Set([id]))
@@ -362,7 +460,7 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       return
     }
     const p = local(e)
-    newCardAt(p.x, p.y)
+    addText(p) // CV-06: a double-click on the empty board writes there
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -426,11 +524,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       return {
         x: moving ? c.x + offset.dx : c.x,
         y: moving ? c.y + offset.dy : c.y,
-        w: widthDraft?.id === id ? widthDraft.w : c.w,
-        h: heights[id] ?? c.h,
+        w: sizeDraft?.id === id ? sizeDraft.w : c.w,
+        h: sizeDraft?.id === id && fixedHeight(c) ? sizeDraft.h : fixedHeight(c) ? c.h : (heights[id] ?? c.h),
       }
     },
-    [byId, offset, selected, widthDraft, heights],
+    [byId, offset, selected, sizeDraft, heights],
   )
   const renameEdge = useCallback((id: string, label: string) => updateElement(doc, id, { label: label.trim() }), [doc])
   const labelDone = useCallback(() => {
@@ -505,7 +603,11 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
               card={c}
               x={moving ? c.x + offset.dx : c.x}
               y={moving ? c.y + offset.dy : c.y}
-              w={widthDraft?.id === c.id ? widthDraft.w : c.w}
+              w={sizeDraft?.id === c.id ? sizeDraft.w : c.w}
+              h={sizeDraft?.id === c.id ? sizeDraft.h : c.h}
+              textEditing={textEdit === c.id}
+              onText={onText}
+              erasing={erasing.has(c.id)}
               selected={selected.has(c.id)}
               connectable={selected.size === 1 && selected.has(c.id) && !offset}
               editing={editing === c.id}
@@ -515,6 +617,19 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
             />
           )
         })}
+        {stroke && (
+          <svg className="cv-live" aria-hidden>
+            <path
+              d={brushPath(stroke)}
+              fill="none"
+              stroke={lineVar(pen.color)}
+              strokeOpacity={pen.highlighter ? 0.4 : 1}
+              strokeWidth={pen.highlighter ? 16 : 3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
         <EdgeLabels
           edges={edges}
           rectOf={rectOf}
@@ -555,6 +670,10 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       />
       {!readOnly && (
         <MakeToolbar
+          shape={shapeKind}
+          onShape={setShapeKind}
+          pen={pen}
+          onPen={setPen}
           tool={tool}
           onTool={(t) => {
             setTool(t)
@@ -576,6 +695,17 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
             updateElements(
               doc,
               Object.fromEntries(selCards.filter((c) => c.type === 'note').map((c) => [c.id, { color }])),
+            )
+          }
+          onPaint={(color) =>
+            updateElements(
+              doc,
+              Object.fromEntries(
+                selCards.map((c) => [
+                  c.id,
+                  c.type === 'shape' ? { fill: color, stroke: color, textColor: color } : { color },
+                ]),
+              ),
             )
           }
           onFront={() => reorder(doc, [...selected], 'front')}

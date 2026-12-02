@@ -3,6 +3,7 @@ import { t } from '@/core/i18n'
 import { NOTE_COLORS, type NoteColor } from '@/core/model/canvas'
 import type { Element } from '@/core/model/surface'
 import { IconButton } from '@/ui'
+import { lineVar, PALETTE, type PaletteColor } from './bodies'
 import { ct } from './i18n'
 
 const NOTE_BG: Record<NoteColor, string> = {
@@ -21,6 +22,7 @@ export function SelectionBar({
   cards,
   edge,
   onColor,
+  onPaint,
   onFront,
   onDuplicate,
   onRename,
@@ -32,6 +34,8 @@ export function SelectionBar({
   cards: Element[]
   edge: boolean
   onColor: (c: NoteColor) => void
+  /** Shapes, text boxes and strokes: their color (CV-05~07). */
+  onPaint: (c: PaletteColor) => void
   onFront: () => void
   onDuplicate: () => void
   onRename: () => void
@@ -43,6 +47,7 @@ export function SelectionBar({
   onDelete: () => void
 }) {
   const notes = cards.some((c) => c.type === 'note')
+  const paintable = !notes && cards.some((c) => c.type === 'shape' || c.type === 'text' || c.type === 'brush')
   return (
     <div
       className="cv-ui cv-selbar"
@@ -60,6 +65,18 @@ export function SelectionBar({
             aria-label={`${ct('cv.color')}: ${c === 'white' ? ct('cv.white') : t(`color.${c}`)}`}
             onClick={() => onColor(c)}
             data-note-color={c}
+          />
+        ))}
+      {paintable &&
+        PALETTE.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className="cv-swatch"
+            style={{ backgroundColor: lineVar(c) }}
+            aria-label={`${ct('cv.paint')}: ${t(`color.${c}`)}`}
+            onClick={() => onPaint(c)}
+            data-paint={c}
           />
         ))}
       {edge ? (
