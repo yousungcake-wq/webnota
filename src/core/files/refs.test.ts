@@ -36,6 +36,13 @@ describe('file references (SY-04 cleanup, M3-10)', () => {
     const doc = new Y.Doc() // loaded from bytes: only names in the update exist
     Y.applyUpdate(doc, Y.encodeStateAsUpdate(src))
     expect([...fileRefsInDoc(doc)].sort()).toEqual([id('1'), id('2')])
+    // canvas mode (R5-07): image elements and notes' blocks
+    const img = new Y.Map()
+    img.set('type', 'image')
+    img.set('fileId', id('3'))
+    doc.getMap('surface').set('i1', img)
+    doc.getXmlFragment('note:n1').insert(0, [el('image', { src: id('4') })])
+    expect([...fileRefsInDoc(doc)].sort()).toEqual([id('1'), id('2'), id('3'), id('4')])
   })
   it('finds view and space icons', () => {
     const ws = new Y.Doc()

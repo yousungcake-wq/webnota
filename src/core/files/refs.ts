@@ -38,7 +38,13 @@ export function fileRefsInDoc(doc: Y.Doc, out = new Set<string>()): Set<string> 
   walk(doc.getXmlFragment('default'), out)
   // canvas pages (R5, spec/13): image cards' files and every card's blocks
   const cards = new Set<string>()
-  for (const name of doc.share.keys()) if (name.startsWith('card:')) cards.add(name)
+  for (const name of doc.share.keys()) if (name.startsWith('card:') || name.startsWith('note:')) cards.add(name)
+  // canvas mode (R5-07): image elements
+  if (doc.share.has('surface'))
+    doc.getMap<unknown>('surface').forEach((m) => {
+      const f = m instanceof Y.Map ? m.get('fileId') : null
+      if (typeof f === 'string' && FILE_ID.test(f)) out.add(f)
+    })
   if (doc.share.has('canvas'))
     doc.getMap<Y.Map<unknown>>('canvas').forEach((m, id) => {
       cards.add(`card:${id}`)
