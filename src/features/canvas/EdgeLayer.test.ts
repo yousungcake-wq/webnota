@@ -3,7 +3,19 @@ import type { Element } from '@/core/model/surface'
 import { connectorLine, linePath } from './EdgeLayer'
 
 const conn = (props: Record<string, unknown>) =>
-  ({ id: 'c', type: 'connector', x: 0, y: 0, w: 1, h: 1, z: '', rotate: 0, locked: false, group: null, props }) as Element
+  ({
+    id: 'c',
+    type: 'connector',
+    x: 0,
+    y: 0,
+    w: 1,
+    h: 1,
+    z: '',
+    rotate: 0,
+    locked: false,
+    group: null,
+    props,
+  }) as Element
 
 describe('connectors', () => {
   it('draws straight, elbow and curve paths', () => {
