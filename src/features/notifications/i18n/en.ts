@@ -29,4 +29,8 @@ export const en: Record<NotifKey, string> = {
   'notif.request': '{who} asks to join the space "{space}"',
   'notif.joined': 'You joined the space "{space}"',
   'notif.requestHint': 'Open to allow or decline',
+  'notif.boardPost': '{who} posted: {post}',
+  'notif.boardComment': '{who} commented on your post "{post}"',
+  'notif.boardReply': '{who} replied to your comment on "{post}"',
+  'notif.boardMention': '{who} mentioned you in a comment on "{post}"',
 }

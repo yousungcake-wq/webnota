@@ -116,11 +116,17 @@ export function openMention(e: Extract<InboxEvent, { kind: 'mention' }>) {
 async function newMentions() {
   const done = fired()
   const read = new Set(readStore.get())
-  const fresh = eventsStore.get().filter((e) => e.kind === 'mention' && !done.has(e.key) && !read.has(e.key))
+  const fresh = eventsStore
+    .get()
+    .filter((e) => (e.kind === 'mention' || e.kind === 'board') && !done.has(e.key) && !read.has(e.key))
   if (!fresh.length) return
   markFired(fresh.map((e) => e.key))
   await loadNotifMessages()
   for (const e of fresh) {
+    if (e.kind === 'board') {
+      boardAlert(e)
+      continue
+    }
     if (e.kind !== 'mention') continue
     const page = findView(e.viewId)?.title || nt('notif.untitled')
     const text = nt('notif.mentioned', { page })
@@ -159,4 +165,27 @@ export function startAlerts() {
   void mirror()
   // pushes while closed (M10-03): keep the worker's times current
   void import('./push').then((m) => m.watchTimes())
+}
+
+/** Board news (R6): a toast, or a system notification while the app is in the background. */
+function boardAlert(e: Extract<InboxEvent, { kind: 'board' }>) {
+  const open = () => {
+    markRead([e.key])
+    navigate({ name: 'page', id: e.viewId })
+  }
+  void import('./NotificationsView').then(({ eventText }) => {
+    const text = eventText(e)
+    if (document.visibilityState === 'hidden' && systemOn()) {
+      const n = new Notification(text, {
+        body: e.text,
+        tag: e.key,
+        icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
+      })
+      n.onclick = () => {
+        window.focus()
+        open()
+        n.close()
+      }
+    } else toast(text, { action: { label: nt('notif.open'), onClick: open } })
+  })
 }

@@ -25,5 +25,9 @@ export const ko = {
   'notif.request': '{who}님이 "{space}" 스페이스에 들어오고 싶어해요',
   'notif.joined': '"{space}" 스페이스에 들어왔어요',
   'notif.requestHint': '열어서 허용하거나 거절하세요',
+  'notif.boardPost': '{who}님이 새 글을 올렸어요: {post}',
+  'notif.boardComment': '{who}님이 내 글 "{post}"에 댓글을 달았어요',
+  'notif.boardReply': '{who}님이 "{post}"의 내 댓글에 답글을 달았어요',
+  'notif.boardMention': '{who}님이 "{post}" 댓글에서 나를 불렀어요',
 }
 export type NotifKey = keyof typeof ko

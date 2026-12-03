@@ -4,6 +4,7 @@ import { markRead, remindersStore } from '../store/reminders'
 import { databaseIdOf } from '../model/views'
 import { mentionsOf, remindersInPage, remindersInRows, type Reminder } from '../model/reminders'
 import { onAnyDocUpdate, openDoc, pageDocName, retainDoc } from './registry'
+import { collectComments, collectNewPosts } from './boardIndex'
 import { inSpace, spaceOfDb } from './route'
 import { wsKey } from './slots'
 import { parseSpaceDoc } from './spaceDocs'
@@ -76,9 +77,16 @@ function collectMentions(doc: Y.Doc, viewId: string) {
 async function reindex(name: string, doc: Y.Doc) {
   const inner = parseSpaceDoc(name).name
   let found: Reminder[] = []
+  if (inner === 'space' || inner === 'workspace') {
+    // new posts on my boards (R6)
+    if (me) collectNewPosts(allViews(), me)
+    return
+  }
   if (inner.startsWith('doc/')) {
     found = remindersInPage(doc, inner.slice(4))
     collectMentions(doc, inner.slice(4))
+    const post = allViews().find((v) => v.id === inner.slice(4))
+    if (me && post?.post) collectComments(doc, post, me)
   } else if (inner.startsWith('dbr/')) {
     const dbId = inner.split('/')[1]!
     const view = viewOfDb(dbId)
@@ -105,7 +113,7 @@ function later(name: string, doc: Y.Doc) {
     name,
     setTimeout(() => {
       pending.delete(name)
-      void reindex(name, doc).catch(() => {})
+      void reindex(name, doc).catch((e) => console.warn('REINDEX', name, e))
     }, 400),
   )
 }

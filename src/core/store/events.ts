@@ -10,6 +10,16 @@ export type InboxEvent =
   | { kind: 'request'; key: string; at: number; spaceId: string; space: string; who: string }
   | { kind: 'joined'; key: string; at: number; spaceId: string; space: string }
   | { kind: 'mention'; key: string; at: number; viewId: string; blockId: string | null; text: string }
+  | {
+      /** Board news (R6, spec/14 BD-07): a new post, a comment on my post, a reply to me, a mention. */
+      kind: 'board'
+      what: 'post' | 'comment' | 'reply' | 'mention'
+      key: string
+      at: number
+      viewId: string
+      who: string
+      text: string
+    }
 
 const KEY = () => wsKey('notif-events')
 function load(): InboxEvent[] {

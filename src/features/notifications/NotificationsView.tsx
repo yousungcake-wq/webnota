@@ -1,4 +1,4 @@
-import { AtSign, Bell, CheckCheck, UserPlus, Users } from 'lucide-react'
+import { AtSign, Bell, CheckCheck, MessageSquare, Newspaper, UserPlus, Users } from 'lucide-react'
 import { lazy, Suspense, use, useEffect, useState } from 'react'
 import { findView } from '@/core/docs/workspace'
 import { dateDefaults } from '@/core/model/dateDefaults'
@@ -62,20 +62,28 @@ export default function NotificationsView() {
   const openEvent = (e: InboxEvent) => {
     if (e.kind === 'mention') return openMention(e)
     markRead([e.key])
+    if (e.kind === 'board') return navigate({ name: 'page', id: e.viewId })
     setCurrentSpace(e.spaceId)
     if (e.kind === 'request') setSpaceOpen(e.spaceId)
     else navigate({ name: 'home' })
   }
   const eventItem = (e: InboxEvent) => {
     const isUnread = !read.has(e.key)
-    const Icon = e.kind === 'mention' ? AtSign : e.kind === 'request' ? UserPlus : Users
-    const text =
-      e.kind === 'mention'
-        ? nt('notif.mentioned', { page: findView(e.viewId)?.title || nt('notif.untitled') })
-        : e.kind === 'request'
-          ? nt('notif.request', { who: e.who, space: e.space })
-          : nt('notif.joined', { space: e.space })
-    const sub = e.kind === 'mention' ? e.text : e.kind === 'request' ? nt('notif.requestHint') : ''
+    const Icon =
+      e.kind === 'board'
+        ? e.what === 'post'
+          ? Newspaper
+          : e.what === 'mention'
+            ? AtSign
+            : MessageSquare
+        : e.kind === 'mention'
+          ? AtSign
+          : e.kind === 'request'
+            ? UserPlus
+            : Users
+    const text = eventText(e)
+    const sub =
+      e.kind === 'mention' || e.kind === 'board' ? e.text : e.kind === 'request' ? nt('notif.requestHint') : ''
     return (
       <li key={e.key}>
         <button
@@ -159,4 +167,23 @@ export default function NotificationsView() {
       )}
     </div>
   )
+}
+
+/** The line an inbox message shows. */
+export function eventText(e: InboxEvent): string {
+  if (e.kind === 'board') {
+    const post = findView(e.viewId)?.title || nt('notif.untitled')
+    return e.what === 'post'
+      ? nt('notif.boardPost', { who: e.who, post })
+      : e.what === 'comment'
+        ? nt('notif.boardComment', { who: e.who, post })
+        : e.what === 'reply'
+          ? nt('notif.boardReply', { who: e.who, post })
+          : nt('notif.boardMention', { who: e.who, post })
+  }
+  return e.kind === 'mention'
+    ? nt('notif.mentioned', { page: findView(e.viewId)?.title || nt('notif.untitled') })
+    : e.kind === 'request'
+      ? nt('notif.request', { who: e.who, space: e.space })
+      : nt('notif.joined', { space: e.space })
 }
