@@ -12,7 +12,7 @@ export function flattenTree(views: ViewMeta[], spaceId: string, expanded: Set<st
   const children = new Map<string, ViewMeta[]>()
   const roots: ViewMeta[] = []
   for (const v of views) {
-    if (v.deletedAt || v.spaceId !== spaceId) continue
+    if (v.deletedAt || v.spaceId !== spaceId || v.post) continue // a board's posts live on the board (R6)
     if (v.parentId) children.set(v.parentId, [...(children.get(v.parentId) ?? []), v])
     else roots.push(v)
   }

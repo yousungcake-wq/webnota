@@ -123,5 +123,12 @@ export const ko = {
   'invite.byId': '아이디로 초대',
   'share.copyLinkHint':
     '이미 멤버인 사람에게 이 페이지를 바로 열어 줄 때 써요. 새 사람을 들이려면 위의 "사람 초대하기"를 쓰세요.',
+  'space.board': '게시판 사용',
+  'space.boardHint':
+    '스페이스 맨 위에 카페처럼 글·댓글을 올리는 게시판을 둡니다. 멤버 모두가 글을 쓰고, 공지는 관리자만 올려요.',
+  'space.boardName': '게시판',
+  'space.boardOffTitle': '게시판을 끌까요?',
+  'space.boardOffBody': '게시판과 글이 휴지통으로 가요. 휴지통에서 되돌릴 수 있어요.',
+  'space.boardOff': '끄기',
 }
 export type ShareKey = keyof typeof ko

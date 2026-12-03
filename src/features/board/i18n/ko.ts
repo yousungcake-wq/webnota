@@ -1,0 +1,20 @@
+export const ko = {
+  'bd.title': '게시판',
+  'bd.write': '글쓰기',
+  'bd.search': '제목·글쓴이 찾기',
+  'bd.empty': '아직 글이 없어요. 첫 글을 써 보세요',
+  'bd.noMatch': '찾는 글이 없어요',
+  'bd.notice': '공지',
+  'bd.untitled': '제목 없음',
+  'bd.colTitle': '제목',
+  'bd.colAuthor': '글쓴이',
+  'bd.colDate': '날짜',
+  'bd.colLikes': '공감',
+  'bd.comments': '댓글 {n}개',
+  'bd.likes': '공감 {n}',
+  'bd.prev': '이전 페이지',
+  'bd.next': '다음 페이지',
+  'bd.page': '{n} / {total} 쪽',
+  'bd.count': '글 {n}개',
+}
+export type BoardKey = keyof typeof ko

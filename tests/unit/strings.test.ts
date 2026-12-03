@@ -23,6 +23,7 @@ const ALLOW = new Set([
   'features/notifications/i18n/ko.ts', // lazy notifications dictionary (M10)
   'features/settings/changelog.ts', // bilingual change log (M11-04)
   'features/canvas/i18n/ko.ts', // lazy canvas dictionary (R5)
+  'features/board/i18n/ko.ts', // lazy board dictionary (R6)
 ])
 
 function files(dir: string): string[] {

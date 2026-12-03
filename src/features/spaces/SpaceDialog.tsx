@@ -1,6 +1,10 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { use, useState } from 'react'
-import { ws } from '@/core/docs/workspace'
+import { spaceDoc, ws } from '@/core/docs/workspace'
+import { boardOf, disableBoard, enableBoard } from '@/core/model/board'
+import { useStore } from '@/core/store/useStore'
+import { useViews } from '@/core/store/views'
+import { readOnlySpacesStore } from './readOnly'
 import { t } from '@/core/i18n'
 import { loadShareMessages, sh } from './i18n'
 import { createSpace, deleteSpace, listSpaces, moveSpace, updateSpace, type IconValue } from '@/core/model/views'
@@ -117,6 +121,7 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
         {!shared && !existing?.repo && (
           <Switch checked={priv} onChange={setPriv} label={t('space.private')} description={t('space.privateHint')} />
         )}
+        {existing?.repo && <BoardSwitch spaceId={existing.id} />}
         {existing?.repo && <SpaceMembers spaceId={existing.id} repo={existing.repo} />}
         {existing && (
           <div className="space-form-actions">
@@ -153,5 +158,29 @@ export default function SpaceDialog({ spaceId, onClose }: { spaceId: string | nu
         )}
       </form>
     </Dialog>
+  )
+}
+
+/** A shared space's board on or off (R6, spec/14 BD-01): on adds it at the top, off sends it to the trash. */
+function BoardSwitch({ spaceId }: { spaceId: string }) {
+  const board = boardOf(useViews(), spaceId)
+  const guest = useStore(readOnlySpacesStore).includes(spaceId)
+  return (
+    <Switch
+      checked={!!board}
+      disabled={guest}
+      label={sh('space.board')}
+      description={sh('space.boardHint')}
+      onChange={(on) => {
+        if (on) enableBoard(spaceDoc(spaceId), spaceId, sh('space.boardName'))
+        else if (board)
+          void confirmDialog({
+            title: sh('space.boardOffTitle'),
+            message: sh('space.boardOffBody'),
+            confirmLabel: sh('space.boardOff'),
+            danger: true,
+          }).then((ok) => ok && disableBoard(spaceDoc(spaceId), board.id))
+      }}
+    />
   )
 }

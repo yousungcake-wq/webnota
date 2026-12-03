@@ -12,9 +12,9 @@ import {
   Star,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
+import { getLoadedDoc, openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
 import { viewDoc, ws } from '@/core/docs/workspace'
-import { ancestorsOf, getView, updateView, type ViewMeta, type ViewMode } from '@/core/model/views'
+import { ancestorsOf, getCurrentUser, getView, updateView, type ViewMeta, type ViewMode } from '@/core/model/views'
 import { useY } from '@/core/store/useY'
 import { displayTitle } from './titles'
 import { openIconPicker } from './overlays'
@@ -26,6 +26,7 @@ import { useStore } from '@/core/store/useStore'
 import { goBack, href, navigate, useRoute } from '@/core/store/router'
 import { loadEditor } from '@/features/editor'
 import { loadCanvasView, loadPageNotes } from '@/features/canvas'
+import { loadBoardView } from '@/features/board'
 import { loadDatabase } from '@/features/database'
 import * as Y from 'yjs'
 import { setCover } from '@/core/model/page'
@@ -52,6 +53,7 @@ const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })))
 const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.DatabaseView })))
 const CanvasView = lazy(loadCanvasView) // R5
 const PageNotes = lazy(loadPageNotes)
+const BoardView = lazy(loadBoardView) // R6
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
 const CollabPeople = lazy(loadCollabPeople)
@@ -97,12 +99,31 @@ export function PageView({
     const scroller = scrollRef.current
     return () => keepPosition(id, scroller, editorRef.current)
   }, [id])
+  // a board post left with no title and no text is not kept (R6, spec/14 BD-03)
+  const isPost = !!page?.post
+  useEffect(() => {
+    if (!isPost) return
+    return () => {
+      const v = getView(viewDoc(id), id)
+      const d = getLoadedDoc(pageDocName(id)) ?? null
+      const empty =
+        !v?.title.trim() &&
+        (!d ||
+          !d
+            .getXmlFragment('default')
+            .toString()
+            .replace(/<[^>]+>/g, '')
+            .trim())
+      if (v && !v.deletedAt && empty && v.createdBy === getCurrentUser() && d) void deleteForever(id)
+    }
+  }, [id, isPost])
 
   const isDb = page?.kind === 'database'
+  const isBoard = page?.kind === 'board' // R6: a shared space's board
   // document or canvas mode (CV-01): the last one opened, synced; a pick shows at once
   const [modePick, setModePick] = useState<{ id: string; mode: ViewMode } | null>(null)
   const mode = modePick?.id === id ? modePick.mode : (page?.mode ?? 'page')
-  const isCanvas = !isDb && mode === 'edgeless'
+  const isCanvas = !isDb && !isBoard && !page?.post && mode === 'edgeless'
   useEffect(() => {
     if (isDb) return // a database keeps its data in db/<id> (spec/02 §4), not a page doc
     let alive = true
@@ -142,7 +163,7 @@ export function PageView({
   )
   // Alt(⌥)+S switches the mode, from anywhere on the page (CV-01)
   useEffect(() => {
-    if (isDb || !page) return
+    if (isDb || isBoard || page?.post || !page) return
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyS') return
       e.preventDefault()
@@ -150,7 +171,7 @@ export function PageView({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isDb, page, mode, switchMode])
+  }, [isDb, isBoard, page, mode, switchMode])
 
   if (!page) {
     return (
@@ -189,7 +210,7 @@ export function PageView({
               <CollabPeople spaceId={spaceOfView(page.id)!} />
             </Suspense>
           )}
-          {!isDb && !inTrash && (
+          {!isDb && !isBoard && !page.post && !inTrash && (
             <div className="cv-mode-switch" role="group" aria-label={t('page.mode')}>
               <IconButton
                 size="sm"
@@ -319,7 +340,13 @@ export function PageView({
               ed.commands.focus('start')
             }}
           />
-          {isDb ? (
+          {isBoard ? (
+            <Suspense fallback={<Skeleton className="editor-loading" />}>
+              <ErrorBoundary key={id} title={t('error.editor')}>
+                <BoardView key={id} board={page} readOnly={readOnly} />
+              </ErrorBoundary>
+            </Suspense>
+          ) : isDb ? (
             <Suspense fallback={<Skeleton className="editor-loading" />}>
               <ErrorBoundary key={id} title={t('error.database')}>
                 <DatabaseView key={id} view={page} readOnly={readOnly} />

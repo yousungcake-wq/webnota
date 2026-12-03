@@ -123,4 +123,11 @@ export const en: Record<ShareKey, string> = {
   'links.hint': 'Whoever gets this link joins this space by signing in. Send it in a chat.',
   'share.copyLinkHint':
     'For people already in this space: opens this page. To bring someone new in, use "Invite people" above.',
+  'space.board': 'Board',
+  'space.boardHint':
+    'A board at the top of the space where members post and comment, like a forum. Everyone can post; only admins pin notices.',
+  'space.boardName': 'Board',
+  'space.boardOffTitle': 'Turn the board off?',
+  'space.boardOffBody': 'The board and its posts go to the trash. You can restore them from there.',
+  'space.boardOff': 'Turn off',
 }

@@ -12,7 +12,7 @@ const BUDGETS = {
   initial: { kb: 125 }, // React 19 (~60KB) + Yjs + y-indexeddb + shell; see spec/10 §1.1
   // CSS loaded at start (DECISIONS 022); `css` is every stylesheet, most of them lazy feature CSS
   cssInitial: { kb: 10 },
-  css: { kb: 35 },
+  css: { kb: 37 }, // R6-02: + board (lazy)
   editor: { kb: 210, entry: 'src/features/editor/Editor.tsx', after: 'pageView' }, // opened only from the page screen
   // page screen (title, banners, cover hooks), fetched as soon as the app starts (feedback 7: initial budget)
   pageView: { kb: 14, entry: 'src/features/page/PageView.tsx' }, // R5-08: + the page/canvas mode switch (R5-04: the database entry wrappers)

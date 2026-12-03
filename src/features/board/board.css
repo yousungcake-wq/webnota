@@ -1,0 +1,134 @@
+/* shared space boards (R6, spec/14) */
+.bd {
+  margin-top: 8px;
+}
+.bd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.bd-count {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.bd-search {
+  flex: 1;
+  max-width: 280px;
+  margin-left: auto;
+}
+.bd-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-strong);
+}
+.bd-head,
+.bd-link {
+  display: grid;
+  grid-template-columns: 1fr 120px 84px 56px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.bd-head {
+  min-height: 36px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--border);
+}
+.bd-row {
+  border-bottom: 1px solid var(--border);
+}
+.bd-row.is-notice {
+  background: var(--bg-hover);
+}
+.bd-link {
+  color: inherit;
+  text-decoration: none;
+}
+.bd-link:hover .bd-post-title {
+  text-decoration: underline;
+}
+.bd-c-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.bd-post-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bd-notice {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 600;
+}
+.bd-comments,
+.bd-c-likes {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.bd-c-author,
+.bd-c-date {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bd-empty {
+  padding: 40px 0;
+  color: var(--text-2);
+  text-align: center;
+}
+.bd-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+/* phones: two lines per post */
+.phone .bd-head {
+  display: none;
+}
+.phone .bd-link {
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'title title title'
+    'author date likes';
+  gap: 2px 8px;
+  padding: 10px 4px;
+}
+.phone .bd-c-title {
+  grid-area: title;
+}
+.phone .bd-c-author {
+  grid-area: author;
+}
+.phone .bd-c-date {
+  grid-area: date;
+}
+.phone .bd-c-likes {
+  grid-area: likes;
+}
+.phone .bd-search {
+  max-width: none;
+}
