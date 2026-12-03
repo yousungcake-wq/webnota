@@ -26,7 +26,7 @@ import { useStore } from '@/core/store/useStore'
 import { goBack, href, navigate, useRoute } from '@/core/store/router'
 import { loadEditor } from '@/features/editor'
 import { loadCanvasView, loadPageNotes } from '@/features/canvas'
-import { loadBoardView } from '@/features/board'
+import { loadBoardView, loadPostPanel } from '@/features/board'
 import { loadDatabase } from '@/features/database'
 import * as Y from 'yjs'
 import { setCover } from '@/core/model/page'
@@ -54,6 +54,8 @@ const DatabaseView = lazy(() => loadDatabase().then((m) => ({ default: m.Databas
 const CanvasView = lazy(loadCanvasView) // R5
 const PageNotes = lazy(loadPageNotes)
 const BoardView = lazy(loadBoardView) // R6
+const PostInfo = lazy(() => loadPostPanel().then((m) => ({ default: m.PostInfo })))
+const PostFooter = lazy(() => loadPostPanel().then((m) => ({ default: m.PostFooter })))
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
 const CollabPeople = lazy(loadCollabPeople)
@@ -154,6 +156,8 @@ export function PageView({
   const guest = useStore(readOnlySpacesStore).includes(spaceOfView(id) ?? '')
   const schemaReadOnly = useStore(schemaStore).readOnly
   const readOnly = schemaReadOnly || !!page?.locked || inTrash || guest
+  // a board post: only its author edits it; others read, like and comment (R6, spec/14 BD-04)
+  const notAuthor = !!page?.post && page.createdBy !== getCurrentUser()
   const switchMode = useCallback(
     (next: ViewMode) => {
       setModePick({ id, mode: next })
@@ -330,6 +334,7 @@ export function PageView({
             key={page.id}
             page={page}
             inTrash={inTrash}
+            notAuthor={notAuthor}
             onAddCover={doc && !cover && !isCanvas ? () => setCover(doc, { type: 'gradient', value: 'g1' }) : undefined}
             onEnter={() => {
               const ed = editorRef.current
@@ -340,6 +345,11 @@ export function PageView({
               ed.commands.focus('start')
             }}
           />
+          {page.post && (
+            <Suspense fallback={null}>
+              <PostInfo post={page} readOnly={readOnly} />
+            </Suspense>
+          )}
           {isBoard ? (
             <Suspense fallback={<Skeleton className="editor-loading" />}>
               <ErrorBoundary key={id} title={t('error.editor')}>
@@ -367,11 +377,12 @@ export function PageView({
                   pageId={id}
                   focusBlock={block}
                   onReady={onReady}
-                  locked={page.locked || inTrash || guest}
+                  locked={page.locked || inTrash || guest || notAuthor}
                 />
               </ErrorBoundary>
               {doc.share.has('surface') && <PageNotes doc={doc} pageId={id} locked={page.locked || inTrash || guest} />}
-              {!readOnly && <TemplateStrip doc={doc} viewId={id} />}
+              {!readOnly && !page.post && <TemplateStrip doc={doc} viewId={id} />}
+              {page.post && <PostFooter post={page} doc={doc} readOnly={readOnly} />}
             </Suspense>
           ) : (
             <Skeleton className="editor-loading" />
@@ -385,11 +396,13 @@ export function PageView({
 function PageHead({
   page,
   inTrash,
+  notAuthor = false,
   onEnter,
   onAddCover,
 }: {
   page: ViewMeta
   inTrash: boolean
+  notAuthor?: boolean
   onEnter: () => void
   onAddCover?: () => void
 }) {
@@ -397,7 +410,7 @@ function PageHead({
   const focused = useRef(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const guest = useStore(readOnlySpacesStore).includes(spaceOfView(page.id) ?? '')
-  const readOnly = useStore(schemaStore).readOnly || page.locked || inTrash || guest
+  const readOnly = useStore(schemaStore).readOnly || page.locked || inTrash || guest || notAuthor
   const renaming = useStore(renameStore, (r) => r?.id === page.id && r.where === 'page')
   useEffect(() => {
     if (!renaming) return

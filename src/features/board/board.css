@@ -132,3 +132,151 @@
 .phone .bd-search {
   max-width: none;
 }
+
+/* a post (R6-03, R6-04) */
+.bd-post-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: -4px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.bd-post-author {
+  color: var(--text);
+  font-weight: 600;
+}
+.bd-post-note {
+  color: var(--text-3);
+}
+.bd-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.bd-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.bd-like-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+.bd-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.bd-like.is-on {
+  border-color: var(--c-red-text);
+  color: var(--c-red-text);
+}
+.bd-comments-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-md, 16px);
+}
+.bd-comments-title span {
+  color: var(--accent);
+}
+.bd-thread-list,
+.bd-replies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bd-thread {
+  border-bottom: 1px solid var(--border);
+}
+.bd-replies {
+  padding-left: 24px;
+}
+.bd-comment {
+  padding: 12px 0;
+}
+.bd-comment.is-deleted {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.bd-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+.bd-comment-author {
+  font-weight: 600;
+}
+.bd-comment-date,
+.bd-reply-mark {
+  color: var(--text-3);
+}
+.bd-comment-text {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bd-comment-actions {
+  display: flex;
+  gap: 4px;
+}
+.bd-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.bd-mini:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.bd-mini.is-on {
+  color: var(--c-red-text);
+}
+.bd-composer {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+}
+.bd-composer-input {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.bd-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.phone .bd-mini {
+  min-height: 44px;
+}
