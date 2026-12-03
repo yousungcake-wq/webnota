@@ -280,3 +280,40 @@
 .phone .bd-mini {
   min-height: 44px;
 }
+.bd-count,
+.bd-bar > button {
+  flex: none;
+  white-space: nowrap;
+}
+.phone .bd-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.phone .bd-search {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+}
+.bd-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  background: var(--bg-elev);
+  color: var(--text-3);
+}
+.bd-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.phone .bd-search {
+  height: 44px;
+}

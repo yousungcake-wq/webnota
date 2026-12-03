@@ -5,7 +5,7 @@
 ## 현재 위치
 
 - **단계**: R 시리즈 (1.0.0 = M0~M11 완료, 기록은 docs/archive). 착수할 R은 사용자와 정함 — 제안 R1~R6은 docs/ROADMAP.md. M11·M10 실기기 확인(docs/QA.md) 사용자 확인 대기
-- **진행 상황**: M0 26/26, M1 21/21, M2 21/21, M3 12/12, M4 16/16, M5 13/13, M6 11/11, M7 14/14, M8 13/13 완료. M9 18/18 완료(2026-11-28 계획 수정: 빠른 동기화·초대 링크, DECISIONS 024·025). M9.2·M9.3 완료. M10 6/6, M11 11/11 완료(1.0.0). R5 18/18 (무한 캔버스). 사용자 피드백 1·2차 반영 완료
+- **진행 상황**: M0 26/26, M1 21/21, M2 21/21, M3 12/12, M4 16/16, M5 13/13, M6 11/11, M7 14/14, M8 13/13 완료. M9 18/18 완료(2026-11-28 계획 수정: 빠른 동기화·초대 링크, DECISIONS 024·025). M9.2·M9.3 완료. M10 6/6, M11 11/11 완료(1.0.0). R5 18/18 (무한 캔버스), R6 6/6 (공유 스페이스 게시판). 사용자 피드백 1·2차 반영 완료
 - **진행 중 항목**: (없음)
 - **다음 할 일**: R6-06 폰·e2e·QA
 - **CI**: https://github.com/yousungcake-wq/webnota/actions (main 푸시 시 verify + e2e + 배포)
@@ -19,6 +19,7 @@
 
 ## 알려진 문제·주의
 
+- **R6 게시판 (2026-12-03)**: 모델 `core/model/board.ts`, 알림 `core/docs/boardIndex.ts`(리마인더 색인의 reindex에서 부름 — 공유 스페이스 문서 `space`가 바뀌면 새 글, 글 문서가 바뀌면 댓글), 화면 `features/board`(BoardView·PostPanel, 지연). 글 = `post: true` 문서 뷰(사이드바 `flatten.ts`에서 빠짐), 빈 글은 PageView가 떠날 때 지움. 권한(글쓴이만 편집, 관리자만 공지)은 앱이 지키는 약속. e2e 도우미 `tests/e2e/boardHelpers.ts`.
 - **R5 캔버스 모드 (2026-12-02)**: 모델은 `core/model/surface.ts`·`mindmap.ts`, 화면은 `features/canvas`(지연 청크). `CanvasView.tsx`가 1,000줄을 넘어 lint 경고가 남아 있음 — 다음에 손댈 때 포인터 처리(`onPointerDown/Move/Up`)와 발표 모드를 훅으로 나눌 것. 요소 1,000개 전체 보기 상태 이동이 헤드리스 42ms/프레임(목표 60fps 미달, spec/10). 예전 `canvas`·`edges` 맵과 `core/model/canvas.ts`는 마이그레이션 원본으로 남겨 둠(지우지 말 것). 폰에서 길게 누른 뒤 손을 뗄 때 생기는 click은 한 번 삼킴(CanvasView의 hold 타이머).
 - **시작 번들은 CI 기준(`GITHUB_PAGES=true`)으로 재야 합니다.** 로컬 기본 빌드보다 0.1~0.2KB 큽니다 — M10-02~04 배포가 125.0KB로 멈췄던 원인. 확인: `GITHUB_PAGES=true npm run build && node scripts/check-size.mjs`. 2026-11-29 기준 123.1/125KB. 앱 시작(main·App)은 `@/features/spaces`를 정적 import하지 말고 `@/features/joining`(키·지연 로더)만 씁니다 — spaces index를 시작 번들에 넣으면 스페이스 메뉴까지 딸려 옴.
 - **M10 (알림)**: 리마인더 색인 `core/docs/reminderIndex.ts`(+나를 멘션 수집, 첫 스캔은 읽음 처리), 알림함 메시지 `core/store/events.ts`(참여 요청·참여됨·멘션), 푸시는 Worker `worker/src/push.ts`(Durable Object `PushTimer`·`VapidKeys`, 시각만 받음) + 서비스 워커 `public/push-sw.js`(IndexedDB `wn:push`에서 제목 읽음). 실제 푸시 서비스(FCM·Apple)로 보내는 것은 실기기에서만 확인 가능.
