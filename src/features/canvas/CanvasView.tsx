@@ -185,13 +185,15 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       e.preventDefault()
       const p = local(e)
       const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
-      if (e.ctrlKey || e.metaKey) {
-        // a wheel notch zooms 10% at most; a trackpad pinch (small steps) follows the fingers
+      // the wheel zooms (there is nothing to scroll down to): a notch is 10% at most, a trackpad
+      // pinch (small steps) follows the fingers. Shift+wheel and sideways trackpad swipes pan.
+      if (e.shiftKey) setView((v) => ({ ...v, x: v.x - (e.deltaX || e.deltaY) * px }))
+      else if (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaX) > Math.abs(e.deltaY))
+        setView((v) => ({ ...v, x: v.x - e.deltaX * px }))
+      else {
         const d = Math.max(-10, Math.min(10, e.deltaY * px))
         setView((v) => zoomAt(v, 1 - d / 100, p.x, p.y))
-      } else if (e.shiftKey && !e.deltaX)
-        setView((v) => ({ ...v, x: v.x - e.deltaY * px })) // Shift+wheel: sideways
-      else setView((v) => ({ ...v, x: v.x - e.deltaX * px, y: v.y - e.deltaY * px }))
+      }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -431,6 +433,12 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       d.pts.push(Math.round(w.x * 10) / 10, Math.round(w.y * 10) / 10)
       setStroke([...d.pts])
     } else if (d.kind === 'erase') {
+      // a connector rubbed over goes too
+      const line = under(e.clientX, e.clientY, '.cv-edge-hit')?.dataset.edgeId
+      if (line && !d.ids.has(line)) {
+        d.ids.add(line)
+        setErasing(new Set(d.ids))
+      }
       const id = cardUnder(e.clientX, e.clientY)?.dataset.cardId
       const c = id ? byId.get(id) : undefined
       if (c && !isBody(c) && !c.locked && c.type !== 'frame' && !d.ids.has(c.id)) {
@@ -590,7 +598,14 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       const fs = c.type === 'text' && corner ? Number(c.props.fontSize ?? 20) * sx : undefined
       // notes and text boxes: dragged taller or shorter = their least height (content may need more)
       const mh = !fixedHeight(c) && !fs && sy !== 1 ? Math.max(24, r.h * sy) : undefined
-      out.set(c.id, { x, y, w: Math.max(16, r.w * sx), h: fixedHeight(c) ? Math.max(16, r.h * sy) : r.h, fs, mh })
+      out.set(c.id, {
+        x,
+        y,
+        w: Math.max(16, r.w * sx),
+        h: fixedHeight(c) ? Math.max(16, r.h * sy) : fs ? r.h * sx : r.h,
+        fs,
+        mh,
+      })
     }
     return out
   }
@@ -868,7 +883,13 @@ export default function CanvasView({ doc, pageId, readOnly }: { doc: Y.Doc; page
       if (!c) return null
       const moving = offset && moveSet.has(id)
       const sd = sizeDrafts?.get(id)
-      if (sd) return { x: sd.x, y: sd.y, w: sd.w, h: fixedHeight(c) ? sd.h : Math.max(sd.mh ?? 0, heights[id] ?? c.h) }
+      if (sd)
+        return {
+          x: sd.x,
+          y: sd.y,
+          w: sd.w,
+          h: fixedHeight(c) ? sd.h : Math.max(sd.mh ?? 0, sd.fs ? sd.h : 0, heights[id] ?? c.h),
+        }
       const r = rectNow(c)
       return moving ? { ...r, x: r.x + offset.dx, y: r.y + offset.dy } : r
     },

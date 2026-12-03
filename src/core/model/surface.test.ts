@@ -48,14 +48,14 @@ describe('canvas mode surface (R5-07, spec/13 §2)', () => {
     expect(getElement(doc, body)!.props.fragment).toBe(BODY_FRAGMENT)
   })
 
-  it('a deleted element leaves its connectors with a free end where it was', () => {
+  it('a deleted element takes its connectors with it', () => {
     const doc = new Y.Doc()
     const a = shape(doc, 0, 0)
     const b = shape(doc, 400, 0)
     const c = addElement(doc, { type: 'connector', x: 0, y: 0, w: 1, h: 1, from: { id: a }, to: { id: b } })
-    deleteElements(doc, [b])
-    expect(getElement(doc, c)!.props.to).toEqual({ x: 450, y: 30 })
-    expect(getElement(doc, c)!.props.from).toEqual({ id: a })
+    expect(deleteElements(doc, [b]).sort()).toEqual([b, c].sort())
+    expect(getElement(doc, c)).toBeNull()
+    expect(getElement(doc, a)).not.toBeNull()
   })
 
   it('reorders layers, groups and ungroups', () => {

@@ -87,11 +87,10 @@ export const CardBox = memo(function CardBox({
       style={{
         left: x,
         top: y,
-        width: autoWidth(card) && !resizing ? undefined : fontScale ? w / fontScale : w,
+        width: autoWidth(card) && !resizing ? undefined : w,
         minHeight: minH ?? minHeightOf(card),
         height: fixedHeight(card) ? h : undefined,
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
-        zoom: fontScale, // a text box's corner scales its letters (its width is divided back below)
       }}
       role="group"
     >
@@ -102,7 +101,17 @@ export const CardBox = memo(function CardBox({
       ) : card.type === 'shape' ? (
         <ShapeBody e={card} w={w} h={h} editing={textEditing} onText={onText} />
       ) : card.type === 'text' ? (
-        <TextBody e={card} w={w} editing={textEditing} onText={onText} />
+        <TextBody
+          // a corner being dragged scales the letters: drawn at that size, so the box grows with them
+          e={
+            fontScale
+              ? { ...card, props: { ...card.props, fontSize: Number(card.props.fontSize ?? 20) * fontScale } }
+              : card
+          }
+          w={w}
+          editing={textEditing}
+          onText={onText}
+        />
       ) : card.type === 'brush' ? (
         <BrushBody e={card} w={w} h={h} />
       ) : card.type === 'frame' ? (

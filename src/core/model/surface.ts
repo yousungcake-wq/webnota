@@ -175,26 +175,26 @@ export function ensureBodyNote(doc: Y.Doc): string {
   return addElement(doc, { type: 'note', x: 0, y: 0, w: 720, h: 400, fragment: BODY_FRAGMENT, color: 'white' })
 }
 
-const center = (e: Element) => ({ x: Math.round(e.x + e.w / 2), y: Math.round(e.y + e.h / 2) })
-
 /**
  * Deletes elements (the body note is kept). Notes' blocks are emptied; a group's members stay
- * (ungrouped); connectors attached to a deleted element keep a free end where it was.
+ * (ungrouped); connectors attached to a deleted element are deleted with it.
  */
 export function deleteElements(doc: Y.Doc, ids: string[]) {
   assertWritable()
   const gone = new Set<string>()
   doc.transact(() => {
-    for (const id of ids) {
+    const drop = new Set(ids)
+    // a connector to a deleted element goes with it (spec/13 §2)
+    surfaceOf(doc).forEach((m, cid) => {
+      if (!(m instanceof Y.Map) || m.get('type') !== 'connector') return
+      if (['from', 'to'].some((k) => drop.has((m.get(k) as End | undefined)?.id ?? ''))) drop.add(cid)
+    })
+    for (const id of drop) {
       const e = getElement(doc, id)
       if (!e || (e.type === 'note' && e.props.fragment === BODY_FRAGMENT)) continue
       gone.add(id)
-      const at = center(e)
       surfaceOf(doc).forEach((m) => {
-        if (!(m instanceof Y.Map)) return
-        if (m.get('group') === id) m.delete('group')
-        if (m.get('type') !== 'connector') return
-        for (const k of ['from', 'to']) if ((m.get(k) as End | undefined)?.id === id) m.set(k, { ...at })
+        if (m instanceof Y.Map && m.get('group') === id) m.delete('group')
       })
       surfaceOf(doc).delete(id)
       if (e.type === 'note' && typeof e.props.fragment === 'string') {

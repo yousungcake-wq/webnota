@@ -707,29 +707,29 @@ textarea.cv-frame-title.is-input {
 }
 .cv-sel-edge.is-n,
 .cv-sel-edge.is-s {
-  left: 0;
-  right: 0;
-  height: 8px;
+  left: 8px;
+  right: 8px;
+  height: 10px;
   cursor: ns-resize;
 }
 .cv-sel-edge.is-e,
 .cv-sel-edge.is-w {
-  top: 0;
-  bottom: 0;
-  width: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 10px;
   cursor: ew-resize;
 }
 .cv-sel-edge.is-n {
-  top: -4px;
+  top: -9px;
 }
 .cv-sel-edge.is-s {
-  bottom: -4px;
+  bottom: -9px;
 }
 .cv-sel-edge.is-w {
-  left: -4px;
+  left: -9px;
 }
 .cv-sel-edge.is-e {
-  right: -4px;
+  right: -9px;
 }
 .cv-sel-corner {
   position: absolute;
@@ -751,6 +751,12 @@ textarea.cv-frame-title.is-input {
 .cv-sel-corner.is-sw {
   left: 0;
   bottom: 0;
+}
+.cv-sel-handle::before {
+  /* a larger area to grab than the dot */
+  position: absolute;
+  inset: -6px;
+  content: '';
 }
 .cv-sel-handle {
   position: absolute;
@@ -779,20 +785,20 @@ textarea.cv-frame-title.is-input {
   cursor: grab;
 }
 .cv-sel-corner.is-nw .cv-sel-rotate {
-  left: -20px;
-  top: -20px;
+  left: -28px;
+  top: -28px;
 }
 .cv-sel-corner.is-ne .cv-sel-rotate {
-  left: 2px;
-  top: -20px;
+  left: 10px;
+  top: -28px;
 }
 .cv-sel-corner.is-se .cv-sel-rotate {
-  left: 2px;
-  top: 2px;
+  left: 10px;
+  top: 10px;
 }
 .cv-sel-corner.is-sw .cv-sel-rotate {
-  left: -20px;
-  top: 2px;
+  left: -28px;
+  top: 10px;
 }
 .phone .cv-sel-handle {
   left: -11px;

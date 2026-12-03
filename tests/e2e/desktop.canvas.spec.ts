@@ -605,6 +605,52 @@ test('notes show their images when not edited; notes and text boxes resize up an
   check()
 })
 
+test('text box corner keeps the letters inside; the wheel zooms; deleting an element takes its connectors (R5-17)', async ({
+  page,
+}) => {
+  const check = failOnConsoleErrors(page)
+  const board = await newCanvas(page)
+  const box = (await board.boundingBox())!
+
+  // the wheel zooms around the pointer
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, -100)
+  await expect(board.locator('.cv-zoom-pct')).toHaveText('110%')
+  await board.getByRole('button', { name: '100%로' }).click()
+
+  // a text box's corner: the letters grow and stay inside the box
+  await page.mouse.dblclick(box.x + 150, box.y + box.height - 200)
+  await page.keyboard.type('Grow me')
+  await page.keyboard.press('Escape')
+  const text = board.locator('.cv-card.is-text')
+  await text.click()
+  const corner = (await board.locator('[data-selrect] [data-resize="se"]').boundingBox())!
+  await page.mouse.move(corner.x + 6, corner.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(corner.x + 60, corner.y + 30, { steps: 3 })
+  await page.mouse.move(corner.x + 120, corner.y + 60, { steps: 3 })
+  const sel = (await board.locator('[data-selrect]').boundingBox())!
+  const inner = (await text.locator('.cv-text').boundingBox())!
+  expect(inner.y + inner.height).toBeLessThanOrEqual(sel.y + sel.height + 2)
+  expect(inner.x + inner.width).toBeLessThanOrEqual(sel.x + sel.width + 2)
+  await page.mouse.up()
+  await expect
+    .poll(async () => Number((await text.locator('.cv-text').getAttribute('style'))?.match(/font-size: (\d+)/)?.[1]))
+    .toBeGreaterThan(20)
+
+  // two shapes joined; the second deleted: its connector goes too
+  await board.locator('[data-tool="shape"]').click()
+  await page.mouse.click(box.x + 500, box.y + box.height - 200)
+  await board.locator('[data-auto="right"]').click()
+  await page.keyboard.press('Escape')
+  await expect(board.locator('path.cv-edge')).toHaveCount(1)
+  await board.locator('.cv-card.is-shape').nth(1).click()
+  await page.keyboard.press('Delete')
+  await expect(board.locator('.cv-card.is-shape')).toHaveCount(1)
+  await expect(board.locator('path.cv-edge')).toHaveCount(0)
+  check()
+})
+
 test('canvas from a template; found by search; exported as Markdown and HTML (CV-09, R5-05)', async ({ page }) => {
   const check = failOnConsoleErrors(page)
   await openApp(page)
