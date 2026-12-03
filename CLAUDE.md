@@ -58,6 +58,7 @@ npm run e2e                # Playwright Test (tests/e2e, 데스크탑·Pixel 7·
 | `docs/spec/11-engineering.md` | 코드 규칙, 테스트, 완료 정의 |
 | `docs/spec/12-design-system.md` | 토큰, 컴포넌트, 반응형 |
 | `docs/spec/13-canvas.md` | 무한 캔버스 (R5) |
+| `docs/spec/14-board.md` | 공유 스페이스 게시판 (R6) |
 | `docs/DECISIONS.md` | 결정 기록 — 큰 결정은 여기에 추가 |
 | `docs/QA.md` | 실기기 체크리스트 |
 

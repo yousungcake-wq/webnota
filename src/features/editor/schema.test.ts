@@ -109,6 +109,9 @@ MARKS_AT_VERSION[29] = MARKS_AT_VERSION[28]
 // v30 (R5-08): canvas mode — no new node or mark types.
 NODES_AT_VERSION[30] = NODES_AT_VERSION[29]
 MARKS_AT_VERSION[30] = MARKS_AT_VERSION[29]
+// v31 (R6-01): boards — no new node or mark types.
+NODES_AT_VERSION[31] = NODES_AT_VERSION[30]
+MARKS_AT_VERSION[31] = MARKS_AT_VERSION[30]
 
 describe('editor schema vs schemaVersion', () => {
   const schema = docSchema()

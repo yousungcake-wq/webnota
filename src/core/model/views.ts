@@ -13,9 +13,9 @@ export { ReadOnlyError } from './guard'
 export type IconValue =
   { type: 'emoji'; value: string } | { type: 'icon'; value: string; color?: string } | { type: 'file'; value: string }
 
-export type ViewKind = 'document' | 'database'
-/** Kinds this app shows ('canvas': a v29 canvas page, shown as a document in canvas mode). */
-const KINDS = new Set<string>(['document', 'database', 'canvas'])
+export type ViewKind = 'document' | 'database' | 'board'
+/** Kinds this app shows ('canvas': a v29 canvas page, shown as a document in canvas mode; 'board': R6). */
+const KINDS = new Set<string>(['document', 'database', 'canvas', 'board'])
 /** How a document is shown (R5, spec/13): as a page or on the canvas. */
 export type ViewMode = 'page' | 'edgeless'
 export type ViewLayout = 'document' | 'grid' | 'board' | 'calendar' | 'canvas'
@@ -26,6 +26,15 @@ export interface ViewMeta {
   layout: ViewLayout
   /** Documents: the mode last opened (CV-01). */
   mode: ViewMode
+  /** A post of a board (R6, spec/14): a document under the board, not in the sidebar tree. */
+  post: boolean
+  /** A post pinned to the top of its board as a notice. */
+  pinned: boolean
+  /** A post's comment and like counts, for the board's list. */
+  commentCount: number
+  likeCount: number
+  /** A board's administrators besides the repository owner (who turned it on). */
+  admins: string[]
   /** kind=database: the database the view shows (M5-01: several views may share one). */
   databaseId: string | null
   /** An inline database view inside a document (M5-10): not in the sidebar. */
@@ -227,14 +236,29 @@ function resolveSpaces(doc: Y.Doc): Map<string, string> {
   return out
 }
 
+/** A board's admins: the same array object for the same names (lists compare views item by item). */
+const adminLists = new Map<string, string[]>()
+function readAdmins(v: unknown): string[] {
+  const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  const key = list.join('\n')
+  let out = adminLists.get(key)
+  if (!out) adminLists.set(key, (out = list))
+  return out
+}
+
 function toMeta(doc: Y.Doc, id: string, m: YMap, spaceIds: Map<string, string>, favs?: Y.Map<string>): ViewMeta {
   const parent = m.get('parentId')
   const str = (k: string) => (typeof m.get(k) === 'string' ? (m.get(k) as string) : '')
   const num = (k: string) => (typeof m.get(k) === 'number' ? (m.get(k) as number) : 0)
   return {
     id,
-    kind: m.get('kind') === 'database' ? 'database' : 'document',
+    kind: m.get('kind') === 'database' ? 'database' : m.get('kind') === 'board' ? 'board' : 'document',
     layout: (m.get('kind') === 'canvas' ? 'document' : str('layout') || 'document') as ViewLayout,
+    post: m.get('post') === true,
+    pinned: m.get('pinned') === true,
+    commentCount: num('comments'),
+    likeCount: num('likes'),
+    admins: readAdmins(m.get('admins')),
     mode: m.get('mode') === 'edgeless' || m.get('kind') === 'canvas' ? 'edgeless' : 'page',
     databaseId: str('databaseId') || null,
     embedded: m.get('embedded') === true,

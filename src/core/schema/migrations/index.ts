@@ -28,6 +28,7 @@ import { v27PersonMention } from './027-person-mention'
 import { v28Reminders } from './028-reminders'
 import { v29Canvas } from './029-canvas'
 import { v30CanvasMode } from './030-canvas-mode'
+import { v31Board } from './031-board'
 
 /**
  * Migration registry: exactly one entry per version from 2 up to SCHEMA_VERSION,
@@ -73,4 +74,5 @@ export const MIGRATIONS: Migration[] = [
   v28Reminders, // M10-00: date cell reminder (version stamp only)
   v29Canvas, // R5-01: canvas pages (version stamp only)
   v30CanvasMode, // R5-08: canvas pages → documents in canvas mode
+  v31Board, // R6-01: boards and posts (version stamp only)
 ]
