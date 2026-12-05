@@ -37,5 +37,14 @@ export const ko = {
   'bd.deleted': '삭제된 댓글입니다',
   'bd.deleteCommentTitle': '댓글을 지울까요?',
   'bd.readOnlyNote': '글쓴이만 고칠 수 있어요',
+  'bd.titlePlaceholder': '제목을 입력하세요',
+  'bd.draftNote': '이 기기에만 임시 저장돼요. "등록"을 눌러야 게시판에 올라갑니다.',
+  'bd.publish': '등록',
+  'bd.saveEdit': '수정 완료',
+  'bd.edit': '수정',
+  'bd.discardTitle': '쓰던 글을 버릴까요?',
+  'bd.cancelEditTitle': '고친 내용을 버릴까요?',
+  'bd.discardBody': '임시 저장한 내용이 지워져요.',
+  'bd.discard': '버리기',
 }
 export type BoardKey = keyof typeof ko

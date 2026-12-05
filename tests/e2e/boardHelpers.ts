@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { openApp } from './helpers'
 import { connectFake, FakeGithub } from './fakeGithub'
 
@@ -25,4 +25,18 @@ export async function sharedSpaceWithBoard(page: Page, name = 'Crew') {
   await dialog.getByRole('switch', { name: '게시판 사용' }).click()
   await dialog.getByRole('button', { name: '취소' }).click()
   return { gh, section, row: section.locator('.tree-row', { hasText: '게시판' }) }
+}
+
+/** "Write" on the open board → title and body in the composer → "Post"; lands on the post. */
+export async function writePost(page: Page, title: string, body: string) {
+  await page.locator('[data-board-write]').click()
+  const t = page.locator('[data-post-title]')
+  await expect(t).toBeEnabled()
+  await t.fill(title)
+  await page.locator('.bd-compose .ProseMirror').click()
+  await page.keyboard.type(body)
+  await page.locator('[data-post-publish]').click()
+  await expect(page.locator('[data-post-compose]')).toHaveCount(0)
+  await expect(page.locator('[data-post-info]')).toBeVisible()
+  await expect(page.locator('.page-title')).toHaveValue(title)
 }

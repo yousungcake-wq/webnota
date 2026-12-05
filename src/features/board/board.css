@@ -317,3 +317,28 @@
 .phone .bd-search {
   height: 44px;
 }
+
+/* writing a post on a draft (R6, BD-03) */
+.bd-compose-title {
+  width: 100%;
+}
+.bd-compose-note {
+  margin: 4px 0 12px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.bd-compose-body {
+  min-height: 240px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.bd-compose-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.phone .bd-compose-actions .btn {
+  min-height: 44px;
+}

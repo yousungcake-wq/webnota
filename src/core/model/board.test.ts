@@ -110,4 +110,32 @@ describe('boards (R6, spec/14)', () => {
     ).toEqual(['from a', 'from b'])
     expect(readComments(b)).toHaveLength(2)
   })
+
+  it('a draft is written apart and goes into the post at once; an edit draft starts from the post', async () => {
+    const { draftEmpty, draftStarted, draftTitle, replacePostBody, setDraftTitle, startEditDraft } =
+      await import('./board')
+    const draft = new Y.Doc()
+    expect(draftEmpty(draft)).toBe(true)
+    setDraftTitle(draft, 'Hello')
+    const p = new Y.XmlElement('paragraph')
+    p.insert(0, [new Y.XmlText('body text')])
+    draft.getXmlFragment('default').insert(0, [p])
+    const post = new Y.Doc()
+    replacePostBody(post, draft)
+    expect(post.getXmlFragment('default').toString()).toContain('body text')
+
+    const edit = new Y.Doc()
+    expect(draftStarted(edit)).toBe(false)
+    startEditDraft(edit, 'Hello', post)
+    expect(draftTitle(edit)).toBe('Hello')
+    expect(edit.getXmlFragment('default').toString()).toContain('body text')
+    expect(draftStarted(edit)).toBe(true)
+    replacePostBody(post, edit) // the same text again: replaced, not doubled
+    expect(
+      post
+        .getXmlFragment('default')
+        .toString()
+        .match(/body text/g),
+    ).toHaveLength(1)
+  })
 })

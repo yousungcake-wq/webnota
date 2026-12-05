@@ -1,4 +1,4 @@
-import { CornerDownRight, Heart, List, Pin, PinOff, Trash2 } from 'lucide-react'
+import { CornerDownRight, Heart, List, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { use, useEffect, useMemo, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { viewDoc } from '@/core/docs/workspace'
@@ -22,6 +22,7 @@ import { useSpaces, useViews } from '@/core/store/views'
 import { moveToTrash } from '@/features/page'
 import { Button, confirmDialog, IconButton } from '@/ui'
 import { postDate } from './BoardView'
+import { postEditStore } from './editState'
 import { bt, loadBoardMessages } from './i18n'
 import './board.css'
 
@@ -67,8 +68,12 @@ export function PostInfo({ post, readOnly }: { post: ViewMeta; readOnly: boolean
         {postDate(post.createdAt)}
         {edited && ` · ${bt('bd.edited')}`}
       </span>
-      {!author && !readOnly && <span className="bd-post-note">{bt('bd.readOnlyNote')}</span>}
       <span className="bd-post-actions">
+        {!readOnly && author && (
+          <Button size="sm" variant="ghost" icon={Pencil} onClick={() => postEditStore.set(post.id)} data-post-edit>
+            {bt('bd.edit')}
+          </Button>
+        )}
         {!readOnly && admin && (
           <IconButton
             size="sm"

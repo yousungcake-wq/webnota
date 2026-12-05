@@ -12,7 +12,7 @@ import {
   Star,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { getLoadedDoc, openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
+import { openDoc, pageDocName, retainDoc } from '@/core/docs/registry'
 import { viewDoc, ws } from '@/core/docs/workspace'
 import { ancestorsOf, getCurrentUser, getView, updateView, type ViewMeta, type ViewMode } from '@/core/model/views'
 import { useY } from '@/core/store/useY'
@@ -26,7 +26,7 @@ import { useStore } from '@/core/store/useStore'
 import { goBack, href, navigate, useRoute } from '@/core/store/router'
 import { loadEditor } from '@/features/editor'
 import { loadCanvasView, loadPageNotes } from '@/features/canvas'
-import { loadBoardView, loadPostPanel } from '@/features/board'
+import { loadBoardView, loadPostComposer, loadPostPanel, postEditStore } from '@/features/board'
 import { loadDatabase } from '@/features/database'
 import * as Y from 'yjs'
 import { setCover } from '@/core/model/page'
@@ -56,6 +56,7 @@ const PageNotes = lazy(loadPageNotes)
 const BoardView = lazy(loadBoardView) // R6
 const PostInfo = lazy(() => loadPostPanel().then((m) => ({ default: m.PostInfo })))
 const PostFooter = lazy(() => loadPostPanel().then((m) => ({ default: m.PostFooter })))
+const PostEditing = lazy(() => loadPostComposer().then((m) => ({ default: m.PostEditing })))
 const PageCover = lazy(() => import('./PageCover').then((m) => ({ default: m.PageCover })))
 const PageStylePanel = lazy(() => import('./pageStyleViews').then((m) => ({ default: m.PageStylePanel })))
 const CollabPeople = lazy(loadCollabPeople)
@@ -101,24 +102,6 @@ export function PageView({
     const scroller = scrollRef.current
     return () => keepPosition(id, scroller, editorRef.current)
   }, [id])
-  // a board post left with no title and no text is not kept (R6, spec/14 BD-03)
-  const isPost = !!page?.post
-  useEffect(() => {
-    if (!isPost) return
-    return () => {
-      const v = getView(viewDoc(id), id)
-      const d = getLoadedDoc(pageDocName(id)) ?? null
-      const empty =
-        !v?.title.trim() &&
-        (!d ||
-          !d
-            .getXmlFragment('default')
-            .toString()
-            .replace(/<[^>]+>/g, '')
-            .trim())
-      if (v && !v.deletedAt && empty && v.createdBy === getCurrentUser() && d) void deleteForever(id)
-    }
-  }, [id, isPost])
 
   const isDb = page?.kind === 'database'
   const isBoard = page?.kind === 'board' // R6: a shared space's board
@@ -156,8 +139,10 @@ export function PageView({
   const guest = useStore(readOnlySpacesStore).includes(spaceOfView(id) ?? '')
   const schemaReadOnly = useStore(schemaStore).readOnly
   const readOnly = schemaReadOnly || !!page?.locked || inTrash || guest
-  // a board post: only its author edits it; others read, like and comment (R6, spec/14 BD-04)
-  const notAuthor = !!page?.post && page.createdBy !== getCurrentUser()
+  // a board post reads as posted; its author edits it on a draft ("Edit" → "Save", R6, spec/14 BD-04)
+  const notAuthor = !!page?.post
+  const editingPost = useStore(postEditStore) === id && !!page?.post && page.createdBy === getCurrentUser()
+  const postBoard = page?.post ? (pages.find((v) => v.id === page.parentId) ?? null) : null
   const switchMode = useCallback(
     (next: ViewMode) => {
       setModePick({ id, mode: next })
@@ -330,62 +315,74 @@ export function PageView({
           data-size={style.fontSize}
           data-line={style.lineHeight}
         >
-          <PageHead
-            key={page.id}
-            page={page}
-            inTrash={inTrash}
-            notAuthor={notAuthor}
-            onAddCover={doc && !cover && !isCanvas ? () => setCover(doc, { type: 'gradient', value: 'g1' }) : undefined}
-            onEnter={() => {
-              const ed = editorRef.current
-              if (!ed) return
-              // Focus synchronously (inside the key/tap gesture) so mobile keyboards stay open
-              // and no keystrokes land in the title; then place the caret.
-              ed.view.dom.focus({ preventScroll: true })
-              ed.commands.focus('start')
-            }}
-          />
-          {page.post && (
-            <Suspense fallback={null}>
-              <PostInfo post={page} readOnly={readOnly} />
-            </Suspense>
-          )}
-          {isBoard ? (
+          {editingPost && postBoard ? (
             <Suspense fallback={<Skeleton className="editor-loading" />}>
-              <ErrorBoundary key={id} title={t('error.editor')}>
-                <BoardView key={id} board={page} readOnly={readOnly} />
-              </ErrorBoundary>
-            </Suspense>
-          ) : isDb ? (
-            <Suspense fallback={<Skeleton className="editor-loading" />}>
-              <ErrorBoundary key={id} title={t('error.database')}>
-                <DatabaseView key={id} view={page} readOnly={readOnly} />
-              </ErrorBoundary>
-            </Suspense>
-          ) : doc && isCanvas ? (
-            <Suspense fallback={<Skeleton className="editor-loading" />}>
-              <ErrorBoundary key={id} title={t('error.editor')}>
-                <CanvasView key={id} doc={doc} pageId={id} readOnly={readOnly} />
-              </ErrorBoundary>
-            </Suspense>
-          ) : doc ? (
-            <Suspense fallback={<Skeleton className="editor-loading" />}>
-              <ErrorBoundary key={id} title={t('error.editor')}>
-                <Editor
-                  key={id}
-                  doc={doc}
-                  pageId={id}
-                  focusBlock={block}
-                  onReady={onReady}
-                  locked={page.locked || inTrash || guest || notAuthor}
-                />
-              </ErrorBoundary>
-              {doc.share.has('surface') && <PageNotes doc={doc} pageId={id} locked={page.locked || inTrash || guest} />}
-              {!readOnly && !page.post && <TemplateStrip doc={doc} viewId={id} />}
-              {page.post && <PostFooter post={page} doc={doc} readOnly={readOnly} />}
+              <PostEditing board={postBoard} post={page} />
             </Suspense>
           ) : (
-            <Skeleton className="editor-loading" />
+            <>
+              <PageHead
+                key={page.id}
+                page={page}
+                inTrash={inTrash}
+                notAuthor={notAuthor}
+                onAddCover={
+                  doc && !cover && !isCanvas ? () => setCover(doc, { type: 'gradient', value: 'g1' }) : undefined
+                }
+                onEnter={() => {
+                  const ed = editorRef.current
+                  if (!ed) return
+                  // Focus synchronously (inside the key/tap gesture) so mobile keyboards stay open
+                  // and no keystrokes land in the title; then place the caret.
+                  ed.view.dom.focus({ preventScroll: true })
+                  ed.commands.focus('start')
+                }}
+              />
+              {page.post && (
+                <Suspense fallback={null}>
+                  <PostInfo post={page} readOnly={readOnly} />
+                </Suspense>
+              )}
+              {isBoard ? (
+                <Suspense fallback={<Skeleton className="editor-loading" />}>
+                  <ErrorBoundary key={id} title={t('error.editor')}>
+                    <BoardView key={id} board={page} readOnly={readOnly} />
+                  </ErrorBoundary>
+                </Suspense>
+              ) : isDb ? (
+                <Suspense fallback={<Skeleton className="editor-loading" />}>
+                  <ErrorBoundary key={id} title={t('error.database')}>
+                    <DatabaseView key={id} view={page} readOnly={readOnly} />
+                  </ErrorBoundary>
+                </Suspense>
+              ) : doc && isCanvas ? (
+                <Suspense fallback={<Skeleton className="editor-loading" />}>
+                  <ErrorBoundary key={id} title={t('error.editor')}>
+                    <CanvasView key={id} doc={doc} pageId={id} readOnly={readOnly} />
+                  </ErrorBoundary>
+                </Suspense>
+              ) : doc ? (
+                <Suspense fallback={<Skeleton className="editor-loading" />}>
+                  <ErrorBoundary key={id} title={t('error.editor')}>
+                    <Editor
+                      key={id}
+                      doc={doc}
+                      pageId={id}
+                      focusBlock={block}
+                      onReady={onReady}
+                      locked={page.locked || inTrash || guest || notAuthor}
+                    />
+                  </ErrorBoundary>
+                  {doc.share.has('surface') && (
+                    <PageNotes doc={doc} pageId={id} locked={page.locked || inTrash || guest} />
+                  )}
+                  {!readOnly && !page.post && <TemplateStrip doc={doc} viewId={id} />}
+                  {page.post && <PostFooter post={page} doc={doc} readOnly={readOnly} />}
+                </Suspense>
+              ) : (
+                <Skeleton className="editor-loading" />
+              )}
+            </>
           )}
         </div>
       </div>

@@ -1,15 +1,14 @@
 import { ChevronLeft, ChevronRight, Heart, MessageSquare, PenSquare, Pin, Search } from 'lucide-react'
 import { use, useMemo, useState } from 'react'
-import { viewDoc } from '@/core/docs/workspace'
 import { getLang } from '@/core/i18n'
-import { addPost, listPosts } from '@/core/model/board'
+import { listPosts } from '@/core/model/board'
 import type { ViewMeta } from '@/core/model/views'
-import { href, navigate } from '@/core/store/router'
+import { href } from '@/core/store/router'
 import { useViews } from '@/core/store/views'
-import { renameStore } from '@/features/page'
 import { hangulIncludes } from '@/core/text/hangul'
 import { Button, IconButton } from '@/ui'
 import { bt, loadBoardMessages } from './i18n'
+import PostComposer from './PostComposer'
 import './board.css'
 
 const PER_PAGE = 20
@@ -40,11 +39,10 @@ export default function BoardView({ board, readOnly }: { board: ViewMeta; readOn
   const at = Math.min(page, pages - 1)
   const rows = shown.slice(at * PER_PAGE, (at + 1) * PER_PAGE)
 
-  const write = () => {
-    const id = addPost(viewDoc(board.id), board.id)
-    navigate({ name: 'page', id })
-    renameStore.set({ id, where: 'page' }) // the title first
-  }
+  // writing happens on a draft on this device; the post appears when it is posted (BD-03)
+  const [composing, setComposing] = useState(false)
+  if (composing) return <PostComposer board={board} onClose={() => setComposing(false)} />
+  const write = () => setComposing(true)
 
   return (
     <div className="bd" data-board>

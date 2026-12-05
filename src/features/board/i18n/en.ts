@@ -39,4 +39,13 @@ export const en: Record<BoardKey, string> = {
   'bd.deleted': 'This comment was deleted',
   'bd.deleteCommentTitle': 'Delete this comment?',
   'bd.readOnlyNote': 'Only the author can edit',
+  'bd.titlePlaceholder': 'Title',
+  'bd.draftNote': 'Saved on this device only. Nothing is posted until you press "Post".',
+  'bd.publish': 'Post',
+  'bd.saveEdit': 'Save',
+  'bd.edit': 'Edit',
+  'bd.discardTitle': 'Discard this draft?',
+  'bd.cancelEditTitle': 'Discard your changes?',
+  'bd.discardBody': 'The draft saved on this device is removed.',
+  'bd.discard': 'Discard',
 }

@@ -51,10 +51,10 @@ export const disableBoard = (doc: Y.Doc, boardId: string) => trashView(doc, boar
 export const isBoardAdmin = (board: ViewMeta | null, login: string, repoOwner: string | null) =>
   !!board && !!login && (login === repoOwner || board.admins.includes(login))
 
-/** A new post on a board (empty title and body); returns its view id. */
-export function addPost(doc: Y.Doc, boardId: string): string {
+/** A new post on a board, as it is posted (its body goes in with `replacePostBody`); returns its view id. */
+export function addPost(doc: Y.Doc, boardId: string, title = ''): string {
   assertWritable()
-  const id = createView(doc, { parentId: boardId })
+  const id = createView(doc, { parentId: boardId, title })
   viewsOf(doc).get(id)!.set('post', true)
   return id
 }
@@ -209,4 +209,46 @@ export function mentionedLogins(text: string): string[] {
   const out = new Set<string>()
   for (const m of text.matchAll(/(^|[^\w@])@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/g)) out.add(m[2]!)
   return [...out]
+}
+
+// ---------- drafts (written on this device, posted at once) ----------
+
+const DRAFT_META = 'draft'
+
+/** A draft's title (kept in the draft document). */
+export const draftTitle = (draft: Y.Doc) => String(draft.getMap(DRAFT_META).get('title') ?? '')
+export const setDraftTitle = (draft: Y.Doc, title: string) => draft.getMap(DRAFT_META).set('title', title)
+/** Whether an edit draft was already filled from its post (so reopening keeps the changes). */
+export const draftStarted = (draft: Y.Doc) => draft.getMap(DRAFT_META).get('from') !== undefined
+
+/** Fills an edit draft from its post: the title and a copy of the body. */
+export function startEditDraft(draft: Y.Doc, title: string, post: Y.Doc) {
+  draft.transact(() => {
+    draft.getMap(DRAFT_META).set('title', title)
+    draft.getMap(DRAFT_META).set('from', Date.now())
+    copyBody(post, draft)
+  })
+}
+
+/** Whether a draft has anything in it. */
+export const draftEmpty = (draft: Y.Doc) =>
+  !draftTitle(draft).trim() &&
+  !draft
+    .getXmlFragment('default')
+    .toString()
+    .replace(/<[^>]+>/g, '')
+    .trim()
+
+function copyBody(from: Y.Doc, to: Y.Doc) {
+  const src = from.getXmlFragment('default')
+  const dst = to.getXmlFragment('default')
+  if (dst.length) dst.delete(0, dst.length)
+  const nodes = src.toArray().map((n) => (n as Y.XmlElement | Y.XmlText).clone())
+  if (nodes.length) dst.insert(0, nodes)
+}
+
+/** A post's body replaced by a draft's, in one change (BD-03, BD-04). */
+export function replacePostBody(post: Y.Doc, draft: Y.Doc) {
+  assertWritable()
+  post.transact(() => copyBody(draft, post))
 }

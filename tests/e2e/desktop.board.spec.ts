@@ -1,37 +1,55 @@
 import { expect, test } from '@playwright/test'
-import { sharedSpaceWithBoard } from './boardHelpers'
+import { sharedSpaceWithBoard, writePost } from './boardHelpers'
 import { failOnConsoleErrors } from './helpers'
 
-test('a shared space board: turned on at the top, posts listed newest first and kept out of the sidebar, empty posts dropped (BD-01~03, R6-02)', async ({
+test('a shared space board: turned on at the top; a post is written on a draft and appears only when posted; newest first, out of the sidebar (BD-01~03, R6-02)', async ({
   page,
 }) => {
   const check = failOnConsoleErrors(page, [/status of 404/])
-  const { section, row } = await sharedSpaceWithBoard(page)
+  const { section, row, gh } = await sharedSpaceWithBoard(page)
+  const docsInRepo = () =>
+    gh.server
+      .repo('tester/webnota-space-crew')!
+      .files()
+      .filter((f) => f.startsWith('data/docs/'))
   await expect(row).toBeVisible()
   await row.click()
   const board = page.locator('[data-board]')
   await expect(board).toContainText('아직 글이 없어요')
 
-  // write two posts
-  for (const title of ['첫 글', '두 번째 글']) {
-    await board.locator('[data-board-write]').click()
-    await expect(page.locator('.page-title')).toBeFocused()
-    await page.fill('.page-title', title)
-    await page.locator('.wn-editor').click()
-    await page.keyboard.type(`${title} 본문`)
-    await row.click()
-  }
+  // a draft is not on the board: leaving keeps it on this device, "Write" picks it up again
+  await board.locator('[data-board-write]').click()
+  await page.locator('[data-post-title]').fill('첫 글')
+  await page.locator('.bd-compose .ProseMirror').click()
+  await page.keyboard.type('첫 글 본문')
+  const before = docsInRepo().length
+  await page.waitForTimeout(4000) // a sync round: the draft does not go anywhere
+  expect(docsInRepo()).toHaveLength(before)
+  await page.locator('.sidebar .tree-row', { hasText: '시작하기' }).click()
+  await row.click()
   const rows = board.locator('.bd-row')
+  await expect(rows).toHaveCount(0)
+  await board.locator('[data-board-write]').click()
+  await expect(page.locator('[data-post-title]')).toHaveValue('첫 글')
+  await expect(page.locator('.bd-compose .ProseMirror')).toContainText('첫 글 본문')
+  await page.locator('[data-post-publish]').click()
+  await expect(page.locator('[data-post-compose]')).toHaveCount(0)
+  await expect(page.locator('.page-title')).toHaveValue('첫 글')
+  await expect(page.locator('.page-body .wn-editor').first()).toContainText('첫 글 본문')
+  await row.click()
+  await writePost(page, '두 번째 글', '두 번째 글 본문')
+  await row.click()
   await expect(rows).toHaveCount(2)
   await expect(rows.first()).toContainText('두 번째 글')
   await expect(rows.first()).toContainText('tester')
   // posts are not sidebar pages
   await expect(section.locator('.tree-row')).toHaveCount(1)
 
-  // a post left empty is not kept
+  // a draft thrown away
   await board.locator('[data-board-write]').click()
-  await expect(page.locator('.page-title')).toBeFocused()
-  await row.click()
+  await page.locator('[data-post-title]').fill('버릴 글')
+  await page.locator('[data-post-cancel]').click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '버리기' }).click()
   await expect(rows).toHaveCount(2)
 
   // find by title
@@ -48,12 +66,14 @@ test('a post: author and date, back to the list, pin as notice, like; comments w
   await row.click()
   const board = page.locator('[data-board]')
   for (const title of ['공지할 글', '보통 글']) {
-    await board.locator('[data-board-write]').click()
-    await expect(page.locator('.page-title')).toBeFocused()
-    await page.fill('.page-title', title)
-    await page.locator('.wn-editor').click()
-    await page.keyboard.type('본문')
+    await writePost(page, title, '본문')
     if (title === '공지할 글') {
+      // edit: on a draft too, saved with "Save"
+      await page.locator('[data-post-edit]').click()
+      await page.locator('[data-post-title]').fill('공지할 글 (수정)')
+      await page.locator('[data-post-publish]').click()
+      await expect(page.locator('[data-post-compose]')).toHaveCount(0)
+      await expect(page.locator('.page-title')).toHaveValue('공지할 글 (수정)')
       // the post's info line; the repository owner pins it
       const info = page.locator('[data-post-info]')
       await expect(info).toContainText('tester')
@@ -89,7 +109,7 @@ test('a post: author and date, back to the list, pin as notice, like; comments w
   const rows = board.locator('.bd-row')
   await expect(rows).toHaveCount(2)
   await expect(rows.first()).toHaveClass(/is-notice/)
-  await expect(rows.first()).toContainText('공지할 글')
+  await expect(rows.first()).toContainText('공지할 글 (수정)')
   await expect(rows.nth(1).locator('.bd-comments')).toContainText('2')
   await expect(rows.nth(1).locator('.bd-c-likes')).toContainText('1')
   check()
